@@ -3,7 +3,7 @@ import { Heart, Star, Sparkles, Film, Quote, ChevronDown, ChevronUp } from 'luci
 import { AppHeader } from '../components/ui/AppHeader';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { useOSStore } from '../store/useOSStore';
-import { resolveMediaUrl } from '../utils/mediaResolver';
+import { resolveMediaAvif, resolveMediaUrl } from '../utils/mediaResolver';
 
 export const FavoritesApp: React.FC = () => {
   const { theme } = useOSStore();
@@ -33,15 +33,18 @@ export const FavoritesApp: React.FC = () => {
             >
               {show.posterSrc && (
                 <div className="w-full h-36 bg-zinc-950 relative overflow-hidden">
-                  <img
-                    src={resolveMediaUrl(show.posterSrc, 'favorites')}
-                    alt={show.title}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
+                  <picture className="contents">
+                    <source srcSet={resolveMediaAvif(show.posterSrc, 'favorites')} type="image/avif" />
+                    <img
+                      src={resolveMediaUrl(show.posterSrc, 'favorites')}
+                      alt={show.title}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  </picture>
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between">
                     <div>

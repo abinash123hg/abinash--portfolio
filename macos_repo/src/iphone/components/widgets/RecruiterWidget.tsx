@@ -1,4 +1,4 @@
-﻿import React from 'react';
+﻿﻿﻿﻿import React from 'react';
 import { WidgetSize } from '../../data/widgetsRegistry';
 import { CheckCircle2 } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';

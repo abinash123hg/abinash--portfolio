@@ -102,7 +102,9 @@ export const SafariApp: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'iframe' | 'reader'>('iframe');
+  const [viewMode, setViewMode] = useState<'iframe' | 'reader'>(() =>
+    /github\.com|linkedin\.com/i.test(safariUrl || '') ? 'reader' : 'iframe'
+  );
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const currentUrl = history[historyIndex] || 'home';
@@ -133,6 +135,12 @@ export const SafariApp: React.FC = () => {
     }
 
     setIsLoading(true);
+    // GitHub and LinkedIn refuse to render inside a frame, so open their native reader view.
+    if (/github\.com|linkedin\.com/i.test(cleanUrl)) {
+      setViewMode('reader');
+    } else {
+      setViewMode('iframe');
+    }
     // Push to history after current index
     setHistory((prev) => {
       const next = prev.slice(0, historyIndex + 1);
@@ -152,6 +160,7 @@ export const SafariApp: React.FC = () => {
       setHistoryIndex(prevIdx);
       const url = history[prevIdx];
       setSafariNavigation(url);
+      setViewMode(/github\.com|linkedin\.com/i.test(url) ? 'reader' : 'iframe');
       setIsLoading(true);
       setTimeout(() => setIsLoading(false), 300);
     }
@@ -163,6 +172,7 @@ export const SafariApp: React.FC = () => {
       setHistoryIndex(nextIdx);
       const url = history[nextIdx];
       setSafariNavigation(url);
+      setViewMode(/github\.com|linkedin\.com/i.test(url) ? 'reader' : 'iframe');
       setIsLoading(true);
       setTimeout(() => setIsLoading(false), 300);
     }
@@ -202,22 +212,11 @@ export const SafariApp: React.FC = () => {
     }
   };
 
-  // Helper to extract clean domain for address pill
-  const getDomain = (urlStr: string) => {
-    if (isHomePage) return 'Search or enter website name';
-    try {
-      const parsed = new URL(urlStr);
-      return parsed.hostname.replace('www.', '');
-    } catch {
-      return urlStr;
-    }
-  };
-
   const isGitHub = currentUrl.toLowerCase().includes('github.com');
   const isLinkedIn = currentUrl.toLowerCase().includes('linkedin.com');
 
   return (
-    <div className={`flex-1 min-h-0 w-full flex flex-col justify-between overflow-hidden pb-16 select-none ${
+    <div className={`flex-1 min-h-0 w-full flex flex-col justify-between overflow-hidden select-none ${
       isDark ? 'bg-zinc-950 text-white' : 'bg-zinc-100 text-zinc-900'
     }`}>
       {/* Safari Glass Header & Search / Address Bar */}
@@ -369,36 +368,6 @@ export const SafariApp: React.FC = () => {
         ) : (
           /* Live Browser Web View (iframe + Smart Reader Fallback) */
           <div className="flex-1 min-h-0 w-full flex flex-col relative bg-white">
-            {/* Embedded Web View Status Pill */}
-            <div className="bg-zinc-900 px-3 py-1.5 text-white text-[11px] flex items-center justify-between border-b border-white/10 shrink-0">
-              <div className="flex items-center gap-1.5 truncate max-w-[220px]">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="truncate text-zinc-300 font-mono text-[10px]">{getDomain(currentUrl)}</span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {(isGitHub || isLinkedIn) && (
-                  <button
-                    onClick={() => setViewMode(viewMode === 'iframe' ? 'reader' : 'iframe')}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all ${
-                      viewMode === 'reader'
-                        ? 'bg-blue-600 text-white border-blue-500'
-                        : 'bg-zinc-800 text-zinc-300 border-white/10 hover:bg-zinc-700'
-                    }`}
-                  >
-                    {viewMode === 'reader' ? 'Live Frame' : 'Reader View'}
-                  </button>
-                )}
-                <button
-                  onClick={handleOpenExternal}
-                  className="p-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"
-                  title="Open in new window"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
             {/* Either Render Smart Mobile Reader OR Live Iframe */}
             {viewMode === 'reader' && (isGitHub || isLinkedIn) ? (
               <div className="flex-1 overflow-y-auto no-scrollbar p-4 bg-zinc-950 text-white space-y-4">
@@ -466,30 +435,6 @@ export const SafariApp: React.FC = () => {
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
                   onLoad={() => setIsLoading(false)}
                 />
-
-                {/* Subtle overlay hint if the remote server blocks framing */}
-                {(isGitHub || isLinkedIn) && (
-                  <div className="absolute bottom-2 left-3 right-3 p-2.5 rounded-xl bg-zinc-900/90 border border-white/15 text-white shadow-xl backdrop-blur-md flex items-center justify-between">
-                    <span className="text-[10px] text-zinc-300">
-                      If page restricts iframe embedding:
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => setViewMode('reader')}
-                        className="text-[10px] font-bold px-2 py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors"
-                      >
-                        Reader Mode
-                      </button>
-                      <button
-                        onClick={handleOpenExternal}
-                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors flex items-center gap-1"
-                      >
-                        <span>Open Ext</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
           </div>
@@ -529,6 +474,18 @@ export const SafariApp: React.FC = () => {
         >
           {copiedLink ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : <Share2 className="w-5 h-5" />}
         </button>
+
+        {(isGitHub || isLinkedIn) && (
+          <button
+            onClick={() => setViewMode(viewMode === 'iframe' ? 'reader' : 'iframe')}
+            className={`p-2 rounded-full transition-all active:scale-95 ${
+              viewMode === 'reader' ? 'text-blue-500 bg-blue-500/15' : 'text-blue-500 hover:bg-blue-500/15'
+            }`}
+            title={viewMode === 'reader' ? 'Show live page' : 'Show reader view'}
+          >
+            <BookOpen className="w-5 h-5" />
+          </button>
+        )}
 
         <button
           onClick={handleGoHome}

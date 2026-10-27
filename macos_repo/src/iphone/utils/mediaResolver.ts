@@ -24,8 +24,7 @@ const LOCAL_MEDIA_ALIASES: Record<string, string> = {
   '7310.jpg': '/assets/photos/7310.jpg',
 };
 
-export const resolveMediaUrl = (filename: string, subfolder?: string): string => {
-  if (!filename) return '';
+export const resolveMediaUrl = (filename: string, subfolder?: string): string => {  if (!filename) return '';
   if (filename.startsWith('http://') || filename.startsWith('https://')) {
     const remoteName = decodeURIComponent(filename.split('?')[0].split('/').pop() || '');
     if (LOCAL_MEDIA_ALIASES[remoteName]) return LOCAL_MEDIA_ALIASES[remoteName];
@@ -52,8 +51,9 @@ export const resolveMediaUrl = (filename: string, subfolder?: string): string =>
   }
 
   if (subfolder) {
-    const cleanSub = subfolder.replace(/^\/+|\/+$/g, '');
-    return `/${cleanSub}/${cleanName}`;
+    const cleanSub = subfolder.replace(/^\/+|\/+$/g, '').replace(/^assets\//, '');
+    if (cleanName.startsWith(cleanSub + '/')) return `/assets/${cleanName}`;
+    return `/assets/${cleanSub}/${cleanName}`;
   }
 
   // Auto-detect subfolder based on extension/name if possible
@@ -65,6 +65,21 @@ export const resolveMediaUrl = (filename: string, subfolder?: string): string =>
   }
 
   return `/${cleanName}`;
+};
+
+const AVIF_SOURCE = /\.(jpe?g|png|webp)$/i;
+
+// Same asset, modern format. Safari/Chrome pick the AVIF source; anything else
+// falls back to the original file through <picture>.
+export const resolveMediaAvif = (filename: string, subfolder?: string): string => {
+  const url = resolveMediaUrl(filename, subfolder);
+  if (!url || url.startsWith('data:') || !AVIF_SOURCE.test(url)) return '';
+  return encodeURI(url.replace(AVIF_SOURCE, '.avif'));
+};
+
+export const resolveMediaWebm = (url: string): string => {
+  if (!url || !/\.mp4($|\?)/i.test(url)) return '';
+  return url.replace(/\.mp4(?=$|\?)/i, '.webm');
 };
 
 export const getAssetCandidates = (filename: string): string[] => {

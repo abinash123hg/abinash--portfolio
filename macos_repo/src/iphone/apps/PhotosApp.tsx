@@ -15,7 +15,7 @@ import {
 import { AppHeader } from '../components/ui/AppHeader';
 import { useOSStore } from '../store/useOSStore';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import { resolveMediaUrl } from '../utils/mediaResolver';
+import { resolveMediaAvif, resolveMediaUrl } from '../utils/mediaResolver';
 import { PhotoItem } from '../types';
 
 export const PhotosApp: React.FC = () => {
@@ -134,12 +134,15 @@ export const PhotosApp: React.FC = () => {
               }`}
             >
               <div className="h-36 w-full bg-zinc-800 relative overflow-hidden">
-                <img
-                  src={resolveMediaUrl(photo.url)}
-                  alt={photo.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  loading="lazy"
-                />
+                <picture className="contents">
+                  <source srcSet={resolveMediaAvif(photo.url)} type="image/avif" />
+                  <img
+                    src={resolveMediaUrl(photo.url)}
+                    alt={photo.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </picture>
                 <span className="absolute bottom-2 left-2 text-[9px] font-bold uppercase bg-black/70 text-white px-2 py-0.5 rounded-full backdrop-blur-md">
                   {photo.category}
                 </span>
@@ -221,11 +224,14 @@ export const PhotosApp: React.FC = () => {
                 </button>
               )}
 
-              <img
-                src={resolveMediaUrl(activePhoto.url)}
-                alt={activePhoto.title}
-                className="max-w-full max-h-[52vh] object-contain rounded-2xl shadow-2xl transition-transform duration-300"
-              />
+              <picture className="contents">
+                <source srcSet={resolveMediaAvif(activePhoto.url)} type="image/avif" />
+                <img
+                  src={resolveMediaUrl(activePhoto.url)}
+                  alt={activePhoto.title}
+                  className="max-w-full max-h-[52vh] object-contain rounded-2xl shadow-2xl transition-transform duration-300"
+                />
+              </picture>
 
               {photos.length > 1 && (
                 <button

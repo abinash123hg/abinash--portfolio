@@ -16,9 +16,12 @@ import {
 } from 'lucide-react';
 import { portfolioData } from '../../data/portfolioData';
 import { sound } from '../../utils/audioHaptics';
-import landingVideo from '../../assets/video/34301-400974283_medium.mp4';
 import { useDevice } from '../../context/DeviceContext';
 import { setOSState } from '../../iphone/store/useOSStore';
+
+// Served from /public so the same file is reused (no duplicate bundle copy).
+const LANDING_VIDEO_MP4 = '/assets/video/34301-400974283_medium.mp4';
+const LANDING_VIDEO_WEBM = '/assets/video/34301-400974283_medium.webm';
 
 // Below-the-fold landing sections load in a separate chunk so the hero and
 // navigation stay in the smallest possible initial bundle.
@@ -38,12 +41,14 @@ const PROFILE_IMAGE_384 = '/assets/images/abinash-profile-384.webp';
 const profileImageSrcSet = `${PROFILE_IMAGE_192} 1x, ${PROFILE_IMAGE_384} 2x`;
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResume, showSystemHud = false }) => {
-  const { resolvedTheme, setTheme } = useDevice();
+  const { setTheme } = useDevice();
   const landingRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState<LandingDestination>('home');
   const [isLeaving, setIsLeaving] = useState(false);
-  const landingTheme = resolvedTheme === 'light' ? 'day' : 'night';
+  // The landing page opens on the aurora mesh by default; Day/Night only
+  // changes the landing surface (the OS theme still follows the buttons).
+  const [landingTheme, setLandingTheme] = useState<'day' | 'night'>('day');
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
   const pointerFrameRef = useRef<number | null>(null);
@@ -184,7 +189,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
       <a className="skip-link" href="#main-content">Skip to content</a>
       {shouldLoadVideo && (
         <video className="portfolio-video" autoPlay muted loop playsInline preload="none" aria-hidden="true">
-          <source src={landingVideo} type="video/mp4" />
+          <source src={LANDING_VIDEO_WEBM} type="video/webm" />
+          <source src={LANDING_VIDEO_MP4} type="video/mp4" />
         </video>
       )}
 
@@ -206,6 +212,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                   aria-pressed={landingTheme === 'day'}
                   onClick={() => {
                     setTheme('light');
+                    setLandingTheme('day');
                     setOSState({ theme: 'light' });
                   }}
                 >
@@ -217,6 +224,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                   aria-pressed={landingTheme === 'night'}
                   onClick={() => {
                     setTheme('dark');
+                    setLandingTheme('night');
                     setOSState({ theme: 'dark' });
                   }}
                 >
@@ -233,6 +241,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                   aria-pressed={landingTheme === 'day'}
                   onClick={() => {
                     setTheme('light');
+                    setLandingTheme('day');
                     setOSState({ theme: 'light' });
                   }}
                 >
@@ -244,6 +253,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                   aria-pressed={landingTheme === 'night'}
                   onClick={() => {
                     setTheme('dark');
+                    setLandingTheme('night');
                     setOSState({ theme: 'dark' });
                   }}
                 >

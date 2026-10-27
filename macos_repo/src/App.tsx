@@ -105,7 +105,7 @@ const PortfolioRoot: React.FC = () => {
               <LandingScreen onExplore={handleLandingExplore} showSystemHud={true} />
             </DesktopBackground>
           ) : (
-            <div className="fixed inset-0 w-full h-full overflow-y-auto no-scrollbar">
+            <div className="portfolio-scroll fixed inset-0 w-full h-full overflow-y-auto no-scrollbar">
               <LandingScreen onExplore={handleLandingExplore} showSystemHud={false} />
             </div>
           )

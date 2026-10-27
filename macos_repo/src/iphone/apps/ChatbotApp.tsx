@@ -25,11 +25,16 @@ export const ChatbotApp: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesListRef = useRef<HTMLDivElement>(null);
   const isDark = theme === 'dark';
 
+  // Scroll only the transcript itself. scrollIntoView() would also scroll the
+  // device viewport (overflow-hidden ancestors stay scrollable), which shifted
+  // the whole iPhone UI upwards and broke the home screen layout.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = messagesListRef.current;
+    if (!list) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages, isTyping]);
 
   // High-fidelity knowledge-grounded answering engine based on PORTFOLIO_DATA
@@ -208,7 +213,7 @@ Official verification links and document scans are viewable in the Certification
       />
 
       {/* Messages List */}
-      <div className="flex-1 p-3 overflow-y-auto no-scrollbar space-y-3">
+      <div ref={messagesListRef} className="flex-1 p-3 overflow-y-auto no-scrollbar space-y-3">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
           return (
@@ -274,7 +279,6 @@ Official verification links and document scans are viewable in the Certification
             </div>
           </div>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Suggested Quick Prompts */}

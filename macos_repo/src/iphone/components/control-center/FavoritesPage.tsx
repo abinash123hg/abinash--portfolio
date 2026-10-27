@@ -408,7 +408,7 @@ export const FavoritesPage: React.FC<Props> = ({
             />
 
             {/* Centered Sun Icon */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-zinc-950 mix-blend-difference">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-white mix-blend-difference">
               <Sun className="w-6 h-6 stroke-[2.2]" />
             </div>
           </div>
@@ -460,7 +460,7 @@ export const FavoritesPage: React.FC<Props> = ({
             />
 
             {/* Centered Volume Icon */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-zinc-950 mix-blend-difference">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-white mix-blend-difference">
               {volume === 0 ? (
                 <VolumeX className="w-6 h-6 stroke-[2.2]" />
               ) : (

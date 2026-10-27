@@ -55,8 +55,9 @@ export const resolveMediaUrl = (filename: string, subfolder?: string): string =>
   }
 
   if (subfolder) {
-    const cleanSub = subfolder.replace(/^\/+|\/+$/g, '');
-    return `/${cleanSub}/${cleanName}`;
+    const cleanSub = subfolder.replace(/^\/+|\/+$/g, '').replace(/^assets\//, '');
+    if (cleanName.startsWith(cleanSub + '/')) return `/assets/${cleanName}`;
+    return `/assets/${cleanSub}/${cleanName}`;
   }
 
   // Auto-detect subfolder based on extension/name if possible

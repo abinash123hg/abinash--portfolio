@@ -25,10 +25,34 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
     wallpaperId,
     perspectiveZoom,
     toggleControlCenter,
-    toggleNotificationCenter
+    toggleNotificationCenter,
+    isControlCenterOpen,
+    isNotificationCenterOpen
   } = useOSStore();
 
   const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
+  const viewportRef = React.useRef<HTMLDivElement | null>(null);
+
+  // The device viewport clips its content with overflow-hidden, but such an
+  // element is still a scroll container. Any inner scrollIntoView()/focus()
+  // could therefore scroll it and shift the whole iOS UI (broken home screen
+  // layout after using an app). Keep it pinned to the origin.
+  React.useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const reset = () => {
+      if (el.scrollTop !== 0) el.scrollTop = 0;
+      if (el.scrollLeft !== 0) el.scrollLeft = 0;
+    };
+    reset();
+    const raf = requestAnimationFrame(reset);
+    const timer = window.setTimeout(reset, 450);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [activeApp, isLocked]);
+
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     const touch = event.touches[0];
     swipeStart.current = { x: touch.clientX, y: touch.clientY };
@@ -37,15 +61,29 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
     const start = swipeStart.current;
     swipeStart.current = null;
     if (!start) return;
+    if (isControlCenterOpen || isNotificationCenterOpen) return;
     const touch = event.changedTouches[0];
-    const deltaY = touch.clientY - start.y;
+    const width = event.currentTarget.clientWidth;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
     const atTop = start.y <= 96;
-    if (atTop && deltaY > 45) {
-      if (start.x < event.currentTarget.clientWidth / 2) {
+    if (atTop && dy > 45 && Math.abs(dy) > Math.abs(dx)) {
+      if (start.x < width / 2) {
         toggleNotificationCenter(true);
       } else {
         toggleControlCenter(true);
       }
+      return;
+    }
+    if (isLocked) return;
+    // Side swipe: pull inward from the right edge to show Control Center, and
+    // from the left edge for Notification Center (same idea as the top corners).
+    if (start.x >= width - 28 && dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      toggleControlCenter(true);
+      return;
+    }
+    if (start.x <= 28 && dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      toggleNotificationCenter(true);
     }
   };
 
@@ -66,7 +104,8 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
         <div className="hidden sm:block absolute -left-[6px] top-52 w-[3px] h-12 bg-zinc-600 rounded-l-md" title="Volume Down" />
 
         <div
-          className="relative flex-1 min-h-0 w-full sm:rounded-[50px] overflow-hidden flex flex-col bg-black text-white"
+          ref={viewportRef}
+          className="ios-device-viewport relative flex-1 min-h-0 w-full sm:rounded-[50px] overflow-hidden flex flex-col bg-black text-white"
           style={{ filter: `brightness(${brightness}%)`, touchAction: 'none' }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}

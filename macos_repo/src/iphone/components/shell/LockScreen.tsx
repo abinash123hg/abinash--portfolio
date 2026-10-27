@@ -7,7 +7,7 @@ import { getWallpaperById } from '../../data/wallpapers';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
 
 export const LockScreen: React.FC = () => {
-  const { toggleLock, openApp, lockWallpaperId, notifications, theme } = useOSStore();
+  const { toggleLock, openApp, lockWallpaperId, notifications, theme, toggleNotificationCenter } = useOSStore();
   const [isFaceIdScanning, setIsFaceIdScanning] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
 
@@ -43,7 +43,7 @@ export const LockScreen: React.FC = () => {
       <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px] pointer-events-none" />
 
       {/* Top Header: Lock Icon & FaceID Indicator */}
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="relative z-10 flex flex-col items-center flex-1 min-h-0">
         <div className="mb-1 h-7 flex items-center justify-center">
           {isFaceIdScanning ? (
             <motion.div
@@ -94,29 +94,48 @@ export const LockScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Lock Screen Interactive Notifications Stack */}
-        <div className="mt-3 w-full max-w-[340px] space-y-2 max-h-56 overflow-y-auto no-scrollbar">
-          {notifications.slice(0, 3).map((notif) => (
+        {/* Lock Screen notifications — iOS stacks the newest three under the clock. */}
+        <div className="mt-3 w-full max-w-[340px] flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+          {notifications.slice(0, 3).map((notif, index) => (
             <motion.div
               key={notif.id}
-              initial={{ y: 15, opacity: 0 }}
+              initial={{ y: 18, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.04 * index }}
               onClick={() => handleUnlock(notif.appId)}
-              className="p-3 rounded-2xl bg-zinc-900/80 backdrop-blur-xl border border-white/15 flex items-center gap-3 cursor-pointer hover:bg-zinc-800/90 transition-all shadow-xl active:scale-98"
+              className={`p-3 rounded-[20px] border flex items-start gap-2.5 cursor-pointer transition-all shadow-lg active:scale-[0.98] shrink-0 ${
+                theme === 'light'
+                  ? 'bg-white/80 border-black/10 hover:bg-white/90'
+                  : 'bg-[#1c1c1e]/72 border-white/12 hover:bg-[#252527]/80'
+              }`}
+              style={{ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' }}
             >
-              <div className={`w-8 h-8 rounded-xl bg-gradient-to-tr ${notif.gradient} flex items-center justify-center shrink-0 text-white shadow-xs`}>
+              <div className={`w-8 h-8 rounded-[9px] bg-gradient-to-tr ${notif.gradient} flex items-center justify-center shrink-0 text-white shadow-sm`}>
                 <AppIconGlyph name={notif.iconName} className="w-4 h-4" />
               </div>
               <div className="flex-1 text-left min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white truncate">{notif.appName}</span>
-                  <span className="text-[10px] text-zinc-400 font-mono">{notif.time}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className={`text-[11px] font-semibold truncate ${theme === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>{notif.appName}</span>
+                  <span className={`text-[10px] shrink-0 ${theme === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>{notif.time}</span>
                 </div>
-                <p className="text-[11px] font-semibold text-zinc-200 truncate">{notif.title}</p>
-                <p className="text-[10px] text-zinc-400 truncate">{notif.body}</p>
+                <p className={`text-[12px] font-semibold truncate ${theme === 'light' ? 'text-zinc-950' : 'text-white'}`}>{notif.title}</p>
+                <p className={`text-[11px] leading-snug line-clamp-2 ${theme === 'light' ? 'text-zinc-700' : 'text-zinc-300'}`}>{notif.body}</p>
               </div>
             </motion.div>
           ))}
+
+          {notifications.length > 3 && (
+            <button
+              onClick={() => toggleNotificationCenter(true)}
+              className={`self-center shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+                theme === 'light'
+                  ? 'bg-white/70 border-black/10 text-zinc-700'
+                  : 'bg-white/12 border-white/15 text-zinc-200'
+              }`}
+            >
+              {notifications.length - 3} more notifications
+            </button>
+          )}
         </div>
       </div>
 
@@ -145,12 +164,6 @@ export const LockScreen: React.FC = () => {
           >
             <Flashlight className="w-5 h-5" />
           </button>
-
-          {/* Home indicator mini touch */}
-          <div
-            onClick={() => handleUnlock()}
-            className="w-32 h-1.5 rounded-full bg-white/60 hover:bg-white transition-colors cursor-pointer shadow-sm"
-          />
 
           {/* Camera button */}
           <button

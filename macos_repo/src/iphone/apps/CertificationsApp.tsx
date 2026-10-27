@@ -15,7 +15,7 @@ import { AppHeader } from '../components/ui/AppHeader';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { Certification } from '../types';
 import { useOSStore } from '../store/useOSStore';
-import { resolveMediaUrl } from '../utils/mediaResolver';
+import { resolveMediaAvif, resolveMediaUrl } from '../utils/mediaResolver';
 
 export const CertificationsApp: React.FC = () => {
   const { selectedCertId, selectCert, theme, showToast, openSafari } = useOSStore();
@@ -98,12 +98,15 @@ export const CertificationsApp: React.FC = () => {
             {/* Real Certificate Image Preview */}
             {cert.imageSrc && (
               <div className="w-full h-40 rounded-2xl bg-zinc-950 border border-white/10 overflow-hidden relative group">
-                <img
-                  src={resolveMediaUrl(cert.imageSrc, 'certifications')}
-                  alt={cert.title}
-                  className="w-full h-full object-cover object-top group-hover:scale-103 transition-transform duration-300"
-                  loading="lazy"
-                />
+                <picture className="contents">
+                  <source srcSet={resolveMediaAvif(cert.imageSrc, 'certifications')} type="image/avif" />
+                  <img
+                    src={resolveMediaUrl(cert.imageSrc, 'certifications')}
+                    alt={cert.title}
+                    className="w-full h-full object-cover object-top group-hover:scale-103 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </picture>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end justify-between p-2.5">
                   <span className="text-[10px] font-semibold text-white/90 bg-black/60 px-2 py-0.5 rounded-md backdrop-blur-md flex items-center gap-1">
                     <ZoomIn className="w-3 h-3 text-amber-400" />
@@ -218,11 +221,14 @@ export const CertificationsApp: React.FC = () => {
             >
               {activeCert.imageSrc ? (
                 <div className="w-full max-w-[360px] rounded-2xl overflow-hidden border-2 border-amber-500/40 shadow-2xl bg-zinc-950 p-1">
-                  <img
-                    src={resolveMediaUrl(activeCert.imageSrc, 'certifications')}
-                    alt={activeCert.title}
-                    className="w-full max-h-[46vh] object-contain rounded-xl"
-                  />
+                  <picture className="contents">
+                    <source srcSet={resolveMediaAvif(activeCert.imageSrc, 'certifications')} type="image/avif" />
+                    <img
+                      src={resolveMediaUrl(activeCert.imageSrc, 'certifications')}
+                      alt={activeCert.title}
+                      className="w-full max-h-[46vh] object-contain rounded-xl"
+                    />
+                  </picture>
                 </div>
               ) : (
                 <div className="w-20 h-20 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center">

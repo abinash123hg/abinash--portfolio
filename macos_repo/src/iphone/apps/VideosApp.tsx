@@ -20,6 +20,7 @@ import { AppHeader } from '../components/ui/AppHeader';
 import { useOSStore } from '../store/useOSStore';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { VideoItem } from '../types';
+import { resolveMediaWebm } from '../utils/mediaResolver';
 
 export const VideosApp: React.FC = () => {
   const { theme, showToast, recordedVideos } = useOSStore();
@@ -138,12 +139,16 @@ export const VideosApp: React.FC = () => {
             {/* Video Preview Container */}
             <div className="relative w-full aspect-video bg-black overflow-hidden flex items-center justify-center">
               <video
-                src={video.url}
                 muted
                 playsInline
                 preload="metadata"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
-              />
+              >
+                {resolveMediaWebm(video.url) && (
+                  <source src={resolveMediaWebm(video.url)} type="video/webm" />
+                )}
+                <source src={video.url} type="video/mp4" />
+              </video>
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
               {/* Play Icon Pill */}
@@ -220,14 +225,18 @@ export const VideosApp: React.FC = () => {
             <div className="relative flex-1 flex items-center justify-center p-3">
               <video
                 ref={videoRef}
-                src={activeVideo.url}
                 autoPlay
                 playsInline
                 controls
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 className="w-full max-h-[65vh] rounded-2xl shadow-2xl bg-black object-contain"
-              />
+              >
+                {resolveMediaWebm(activeVideo.url) && (
+                  <source src={resolveMediaWebm(activeVideo.url)} type="video/webm" />
+                )}
+                <source src={activeVideo.url} type="video/mp4" />
+              </video>
 
               {/* Prev / Next Floating Arrows */}
               <button

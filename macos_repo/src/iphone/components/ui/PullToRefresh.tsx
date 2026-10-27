@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { RotateCw, Check } from 'lucide-react';
 import { sound } from '../../utils/audioHaptics';
 import { useOSStore } from '../../store/useOSStore';
@@ -291,26 +291,6 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         {children}
       </div>
 
-      {/* Discreet iOS Push/Tap to Refresh Pill (Accessible shortcut for click/push) */}
-      <AnimatePresence>
-        {!isRefreshing && !isPullingRef.current && (
-          <motion.button
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 0.4 }}
-            whileHover={{ opacity: 1, scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerRefresh();
-            }}
-            title="Push to Refresh"
-            className="absolute bottom-5 right-4 z-20 flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-white/10 shadow-lg text-[10px] backdrop-blur-md cursor-pointer transition-opacity"
-          >
-            <RotateCw className="w-2.5 h-2.5 text-blue-400" />
-            <span className="hidden sm:inline font-medium">Push to refresh</span>
-          </motion.button>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

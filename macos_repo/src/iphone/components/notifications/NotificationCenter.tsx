@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useOSStore } from '../../store/useOSStore';
-import { X, Bell, Trash2, ChevronUp } from 'lucide-react';
+import { Bell, Trash2, ChevronUp } from 'lucide-react';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
 
 export const NotificationCenter: React.FC = () => {
@@ -37,14 +37,6 @@ export const NotificationCenter: React.FC = () => {
         exit={{ y: '-100%', opacity: 0 }}
         transition={{ type: 'spring', damping: 28, stiffness: 300 }}
         className={`ios-notification-center absolute inset-0 z-[60] flex flex-col select-none overflow-hidden ${isDark ? 'ios-notification-center--dark text-white' : 'ios-notification-center--light text-zinc-950'}`}
-        style={{
-          backgroundColor: isDark ? '#12161d' : '#e9edf2',
-          backgroundImage: 'none',
-          backdropFilter: 'none',
-          WebkitBackdropFilter: 'none',
-          opacity: 1,
-          isolation: 'isolate',
-        }}
       >
         {/* Top Handle & Dismiss Bar */}
         <div className="pt-10 px-6 pb-3 flex flex-col items-center">
@@ -104,10 +96,17 @@ export const NotificationCenter: React.FC = () => {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
+                drag="x"
+                dragConstraints={{ left: -170, right: 0 }}
+                dragElastic={{ left: 0.55, right: 0.04 }}
+                dragSnapToOrigin
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -70) dismissNotification(notif.id);
+                }}
                 onClick={() => handleNotificationClick(notif.appId, notif.id)}
                 className={`ios-notification-card relative p-3.5 rounded-[18px] shadow-md cursor-pointer transition-all active:scale-[0.98] group border ${isDark ? 'bg-[#252a33] hover:bg-[#303641] border-white/10' : 'bg-[#f4f5f7] hover:bg-white border-black/10'}`}
               >
-                {/* Header: Icon, App Name, Time, Dismiss button */}
+                {/* Header: Icon, App Name, Time */}
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-2">
                     <div
@@ -116,24 +115,14 @@ export const NotificationCenter: React.FC = () => {
                       <AppIconGlyph name={notif.iconName} className="w-3.5 h-3.5" />
                     </div>
                     <span className={`text-xs font-bold ${isDark ? 'text-white/90' : 'text-zinc-900'}`}>{notif.appName}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">• {notif.time}</span>
                   </div>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      dismissNotification(notif.id);
-                    }}
-                    className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-zinc-400 hover:text-white transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
+                  <span className="text-[10px] text-zinc-400 font-mono">{notif.time}</span>
                 </div>
 
                 {/* Content */}
                 <div className="pl-7">
                   <h4 className={`text-xs font-bold leading-tight ${isDark ? 'text-white' : 'text-zinc-950'}`}>{notif.title}</h4>
-                  <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">{notif.body}</p>
+                  <p className={`text-xs mt-0.5 leading-relaxed ${isDark ? 'text-zinc-300' : 'text-zinc-600'}`}>{notif.body}</p>
                 </div>
               </motion.div>
             ))
