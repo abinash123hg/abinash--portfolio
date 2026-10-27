@@ -1,10 +1,14 @@
-/* Mobile / iPhone landing scroll performance overrides */
+/* Mobile / iPhone landing scroll performance overrides.
+   Loaded after src/index.css so these win over the desktop "glass polish" rules,
+   which otherwise re-enable backdrop-filter on phones (a full-screen offscreen
+   blur per card = dropped frames while scrolling). */
 @media (max-width: 767px) {
   .portfolio-landing {
     max-height: none !important;
     scroll-behavior: auto !important;
     -webkit-overflow-scrolling: touch;
-    contain: layout style paint;
+    /* No `contain` here: it would turn this full-height element into the
+       containing block for the fixed mesh pseudo-elements below. */
   }
 
   .portfolio-header {
@@ -19,9 +23,25 @@
     -webkit-backdrop-filter: none !important;
   }
 
-  .portfolio-mode-toggle,
-  .portfolio-mobile-menu,
-  .portfolio-capability-grid {
+  /* No backdrop blur anywhere on the landing while scrolling. */
+  .portfolio-landing .portfolio-header,
+  .portfolio-landing .portfolio-mode-toggle,
+  .portfolio-landing .portfolio-mobile-menu,
+  .portfolio-landing .portfolio-capability,
+  .portfolio-landing .portfolio-capability-grid,
+  .portfolio-landing .portfolio-profile-facts div,
+  .portfolio-landing .portfolio-focus-card,
+  .portfolio-landing .portfolio-expertise-card,
+  .portfolio-landing .portfolio-expertise-ml-data-card,
+  .portfolio-landing .portfolio-system-card,
+  .portfolio-landing .portfolio-workflow-step,
+  .portfolio-landing .portfolio-project-card,
+  .portfolio-landing .portfolio-experience-card,
+  .portfolio-landing .portfolio-certification-card,
+  .portfolio-landing .portfolio-contact-box,
+  .portfolio-landing .portfolio-hero-snapshot,
+  .portfolio-landing .portfolio-button,
+  .portfolio-landing .portfolio-socials a {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -42,22 +62,28 @@
     transform: none !important;
   }
 
+  /* Cheap shadows: the blurred mesh behind already gives depth, and large
+     shadow radii are the second most expensive paint on phones. */
   .portfolio-landing .portfolio-profile-facts div,
   .portfolio-landing .portfolio-focus-card,
+  .portfolio-landing .portfolio-capability,
   .portfolio-landing .portfolio-expertise-card,
+  .portfolio-landing .portfolio-expertise-ml-data-card,
   .portfolio-landing .portfolio-system-card,
   .portfolio-landing .portfolio-workflow-step,
   .portfolio-landing .portfolio-project-card,
   .portfolio-landing .portfolio-experience-card,
   .portfolio-landing .portfolio-certification-card,
   .portfolio-landing .portfolio-contact-box {
-    box-shadow: 0 8px 20px rgba(2, 8, 25, 0.1) !important;
-    transition: border-color 180ms ease, background 180ms ease !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(2, 8, 25, 0.1) !important;
+    transition: border-color 180ms ease, background-color 180ms ease !important;
   }
 
   .portfolio-landing .portfolio-profile-facts div:hover,
   .portfolio-landing .portfolio-focus-card:hover,
+  .portfolio-landing .portfolio-capability:hover,
   .portfolio-landing .portfolio-expertise-card:hover,
+  .portfolio-landing .portfolio-expertise-ml-data-card:hover,
   .portfolio-landing .portfolio-system-card:hover,
   .portfolio-landing .portfolio-workflow-step:hover,
   .portfolio-landing .portfolio-project-card:hover,
@@ -67,8 +93,14 @@
     transform: none !important;
   }
 
-  .portfolio-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 480px;
+  /* NOTE: `content-visibility: auto` is deliberately NOT used here. It defers
+     section rendering, but the deferred paint then lands as a 100ms+ frame
+     right when the section scrolls into view, which reads as a stutter. */
+
+  /* The drifting aurora layer is composited every frame; freeze it while a
+     scroll is in flight so the compositor has headroom, then resume on idle. */
+  html.portfolio-landing-scrolling .portfolio-landing::before,
+  html.portfolio-landing-scrolling .portfolio-landing::after {
+    animation-play-state: paused !important;
   }
 }

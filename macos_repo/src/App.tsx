@@ -84,18 +84,18 @@ const PortfolioRoot: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Compute brightness factor (0.4 to 1.1) based on settings.brightness (0 to 100)
+  // Compute brightness factor (0.4 to 1.0) based on settings.brightness (0 to 100)
   const brightnessFactor = Math.max(0.4, (settings.brightness || 90) / 100);
+  // A dimming layer is used instead of a full-screen CSS filter: `filter` forces
+  // the whole tree through an offscreen buffer, which makes mobile scrolling
+  // drop frames. Compositing black at (1 - brightness) is the same multiply.
+  const dimAmount = Math.max(0, Math.min(0.6, 1 - brightnessFactor));
 
   return (
     <div 
       className={`fixed inset-0 w-full h-[100dvh] overflow-hidden select-none font-sans transition-colors duration-200 ${
         resolvedTheme === 'dark' ? 'dark bg-neutral-950 text-white' : 'light bg-neutral-100 text-neutral-900'
       }`}
-      style={{
-        filter: `brightness(${brightnessFactor})`,
-        transition: 'filter 0.15s ease-out'
-      }}
     >
       {/* Render View Based on Active Mode and Landing Lock State */}
       <Suspense fallback={<div className="fixed inset-0 bg-[#05080d]" aria-hidden="true" />}>
@@ -133,6 +133,14 @@ const PortfolioRoot: React.FC = () => {
         )}
 
       </Suspense>
+
+      {dimAmount > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 bg-black"
+          style={{ zIndex: 2147483647, opacity: dimAmount, transition: 'opacity 0.15s ease-out' }}
+        />
+      )}
     </div>
   );
 };

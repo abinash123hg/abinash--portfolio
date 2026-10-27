@@ -79,6 +79,28 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
     return () => document.removeEventListener('visibilitychange', syncVisibility);
   }, []);
 
+  // Pause the ambient mesh animation while the page is being scrolled, so the
+  // compositor is not also driving an animated full-screen gradient.
+  useEffect(() => {
+    let idleTimer: number | null = null;
+    const root = document.documentElement;
+    const onScroll = () => {
+      root.classList.add('portfolio-landing-scrolling');
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        root.classList.remove('portfolio-landing-scrolling');
+        idleTimer = null;
+      }, 160);
+    };
+    const listenerOptions = { passive: true, capture: true } as const;
+    window.addEventListener('scroll', onScroll, listenerOptions);
+    return () => {
+      window.removeEventListener('scroll', onScroll, listenerOptions);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      root.classList.remove('portfolio-landing-scrolling');
+    };
+  }, []);
+
   useEffect(() => {
     const connection = (navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };
