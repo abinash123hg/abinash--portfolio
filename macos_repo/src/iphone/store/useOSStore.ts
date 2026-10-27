@@ -200,17 +200,11 @@ const DEFAULT_STATE: OSState = {
   placedWidgets: (() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem('ios_placed_widgets');
+        const saved = localStorage.getItem('ios_placed_widgets_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((widget) =>
-              widget.type === 'weather'
-                ? { ...widget, size: 'medium' }
-                : widget.type === 'recruiter_glance'
-                  ? { ...widget, size: 'small' }
-                  : widget
-            );
+            return parsed as PlacedWidget[];
           }
         }
       } catch {}
@@ -825,7 +819,7 @@ export const useOSStore = () => {
         };
         const updated = [...prev.placedWidgets, newWidget];
         try {
-          localStorage.setItem('ios_placed_widgets', JSON.stringify(updated));
+          localStorage.setItem('ios_placed_widgets_v2', JSON.stringify(updated));
         } catch {}
         return {
           ...prev,
@@ -839,7 +833,7 @@ export const useOSStore = () => {
       setOSState((prev) => {
         const updated = prev.placedWidgets.filter((w) => w.instanceId !== instanceId);
         try {
-          localStorage.setItem('ios_placed_widgets', JSON.stringify(updated));
+          localStorage.setItem('ios_placed_widgets_v2', JSON.stringify(updated));
         } catch {}
         return { ...prev, placedWidgets: updated };
       });

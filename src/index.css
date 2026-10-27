@@ -2394,12 +2394,12 @@ html:has(.portfolio-landing--day) {
 
 /* iPhone home screen material and proportions */
 .iphone-home-screen { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif; padding:0 .9rem calc(.65rem + env(safe-area-inset-bottom,0px)); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; background:transparent; }
-.iphone-home-screen .ios-home-widget { position:relative; min-height:5.35rem; border-radius:22px; padding:16px; border:1px solid rgba(255,255,255,.24); box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 16px 32px rgba(15,29,90,.24); backdrop-filter:blur(30px) saturate(135%); -webkit-backdrop-filter:blur(30px) saturate(135%); overflow:hidden; }
+.iphone-home-screen .ios-home-widget { position:relative; min-height:5.35rem; border-radius:22px; border:1px solid rgba(255,255,255,.24); box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 16px 32px rgba(15,29,90,.24); backdrop-filter:blur(30px) saturate(135%); -webkit-backdrop-filter:blur(30px) saturate(135%); overflow:hidden; }
 .iphone-home-screen .ios-home-widget::before,.iphone-home-screen .ios-home-dock::before { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit; background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 38%,transparent 70%,rgba(255,255,255,.03)); }
 .iphone-home-screen .ios-home-dock { position:relative; min-height:4.85rem; margin:16px 0 .25rem; padding:.7rem; border-radius:28px; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.32); box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 16px 34px rgba(15,29,90,.3); backdrop-filter:blur(30px) saturate(150%); -webkit-backdrop-filter:blur(30px) saturate(150%); }
 .iphone-home-screen .ios-home-search { color:rgba(235,242,248,.7); background:rgba(18,18,22,.28); border-color:rgba(255,255,255,.14); box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 14px rgba(0,0,0,.12); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); font-weight:500; }
 .iphone-home-screen .ios-home-page { justify-content:flex-start; }
-.iphone-home-screen .ios-home-grid { align-content:start; row-gap:1rem; }
+.iphone-home-screen .ios-home-grid { align-content:start; }
 .iphone-home-screen .ios-app-icon__surface { width:56px; height:56px; padding:0; border-radius:22px; box-shadow:0 8px 18px rgba(15,29,90,.3),inset 0 1px 1px rgba(255,255,255,.3); border:1px solid rgba(255,255,255,.2); }
 .iphone-home-screen .ios-app-icon__glyph { transform:scale(.9); }
 .iphone-home-screen .ios-app-icon__surface::before { content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 38%,transparent 65%,rgba(255,255,255,.06)); pointer-events:none; }
@@ -2490,16 +2490,10 @@ html.dark .iphone-shell { color-scheme:dark; }
 .iphone-shell button:focus-visible,.iphone-shell input:focus-visible { outline:2px solid rgba(10,132,255,.95); outline-offset:2px; }
 .iphone-shell .ios-status-bar { min-height:calc(2.75rem + env(safe-area-inset-top,0px)); padding-top:env(safe-area-inset-top,0px); padding-inline:1rem; padding-right:1rem; background:transparent !important; box-shadow:none !important; }
 .iphone-shell .iphone-status-bar,.iphone-shell .iphone-status-bar button,.iphone-shell .iphone-status-bar svg { color:#fff !important; text-shadow:0 1px 2px rgba(0,0,0,.7) !important; }
-.iphone-shell .iphone-status-bar { position:absolute; top:0; left:0; right:0; width:100%; height:0; min-height:0; overflow:visible; background:transparent !important; pointer-events:none; z-index:100; }
+.iphone-shell .iphone-status-bar { position:absolute; top:0; left:0; right:0; width:100%; height:2.75rem; min-height:2.75rem; overflow:visible; background:transparent !important; pointer-events:none; z-index:120; }
 .iphone-shell .iphone-status-bar button { pointer-events:auto; }
-.iphone-shell .iphone-status-bar > .ios-status-bar { position:absolute; top:0; left:0; pointer-events:none; }
-.iphone-shell .iphone-status-bar > .ios-status-bar > button { pointer-events:auto; position:relative; z-index:101; }
 .iphone-shell .ios-status-bar button { text-shadow:0 1px 3px rgba(0,0,0,.72); }
 .iphone-shell .iphone-app-layer { top:0; bottom:0; z-index:10; overflow:hidden; }
-.iphone-shell .ios-dynamic-island { top:calc(.5rem + env(safe-area-inset-top,0px)); }
-.iphone-shell .ios-dynamic-island > div[class*="126px"] { width:7.9rem; height:2.3rem; border-radius:999px; }
-.iphone-shell .ios-home-indicator { position:absolute; right:0; bottom:0; left:0; min-height:calc(2.75rem + env(safe-area-inset-bottom,0px)); padding-bottom:env(safe-area-inset-bottom,0px); background:transparent; }
-.iphone-shell .ios-home-indicator > div { width:8rem; max-width:42%; background:rgba(255,255,255,.82); box-shadow:0 1px 4px rgba(0,0,0,.32); }
 .iphone-shell .ios-app-window { background-color:#f2f2f7; background-image:none; }
 .iphone-shell .ios-app-window__header { min-height:3rem; background:rgba(255,255,255,.82); border-bottom-color:rgba(60,60,67,.18); box-shadow:none; }
 .iphone-shell .ios-app-window__header > div:first-child,.iphone-shell .ios-app-window__header > div:last-child { min-width:4.5rem; }
@@ -2554,7 +2548,57 @@ html.dark .iphone-shell .ios-app-window__header { background:rgba(28,28,30,.88);
 .iphone-shell .ios-control-center .control-center-slider { writing-mode:vertical-lr; direction:rtl; appearance:none; background:rgba(255,255,255,.18); border-radius:999px; }
 .iphone-shell .ios-control-center .control-center-slider::-webkit-slider-thumb { appearance:none; width:1.1rem; height:1.1rem; border-radius:50%; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.22); }
 .iphone-shell .ios-control-center .control-center-slider::-moz-range-thumb { width:1.1rem; height:1.1rem; border:0; border-radius:50%; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.22); }
-.iphone-shell .iphone-home-screen { touch-action:pan-y; padding-top:calc(2.75rem + env(safe-area-inset-top,0px)); }
+/* iOS home-screen metrics.
+   iOS keeps the same 4-column grid on every device but scales the layout down on
+   shorter screens. These variables do the same so a full page of widgets + icons
+   is never clipped (Safari's viewport on an iPhone is ~740-780px tall even though
+   the panel itself is 852px). */
+.iphone-shell .iphone-home-screen {
+  --ios-icon-size: clamp(46px, 7.05dvh, 60px);
+  --ios-icon-radius: calc(var(--ios-icon-size) * .225);
+  --ios-icon-glyph: calc(var(--ios-icon-size) * .517);
+  --ios-label-size: clamp(9.5px, 1.29dvh, 11px);
+  --ios-icon-row-gap: clamp(10px, 2.05dvh, 18.4px);
+  --ios-widget-height: clamp(132px, 20.4dvh, 158px);
+  --ios-widget-gap: clamp(13px, 2.58dvh, 22px);
+  --ios-widget-height-lg: calc(var(--ios-widget-height) * 2 + var(--ios-widget-gap));
+  --ios-home-gap: clamp(14px, 2.82dvh, 24px);
+  --ios-dock-height: clamp(72px, 10.8dvh, 92px);
+  --ios-dock-bottom: clamp(12px, 2.46dvh, 21px);
+  --ios-dock-radius: calc(var(--ios-dock-height) * .413);
+  --ios-dock-reserve: calc(var(--ios-dock-height) + var(--ios-dock-bottom));
+  --ios-dots-row: clamp(16px, 2.82dvh, 24px);
+  --ios-dots-gap: clamp(7px, 1.06dvh, 9px);
+}
+/* Content-rich widgets shed their lowest-priority row on short viewports
+   (Safari with the address bar visible) so nothing ends up clipped. */
+@media (max-height:840px) {
+  .iphone-shell .iphone-home-screen .ios-widget-trim { display:none; }
+}
+/* Short screens get iOS' tighter home-screen rhythm instead of shrunken icons. */
+@media (max-height:760px) {
+  .iphone-shell .iphone-home-screen {
+    --ios-icon-row-gap:11px;
+    --ios-home-gap:16px;
+    --ios-widget-height:clamp(132px, 19.5dvh, 150px);
+  }
+}
+@media (max-height:700px) {
+  .iphone-shell .iphone-home-screen {
+    --ios-icon-row-gap:8px;
+    --ios-home-gap:10px;
+    --ios-dock-height:68px;
+    --ios-widget-height:132px;
+  }
+  .iphone-shell .iphone-home-screen .ios-widget-trim-2 { display:none; }
+}
+.iphone-shell .iphone-home-screen { touch-action:pan-y; padding-top:2.75rem; padding-inline:1.7rem; padding-bottom:0; }
+/* App-icon, folder and label metrics driven by the variables above. */
+.iphone-shell .iphone-home-screen .ios-app-tile { width:var(--ios-icon-size,60px); height:var(--ios-icon-size,60px); border-radius:var(--ios-icon-radius,13.5px); }
+.iphone-shell .iphone-home-screen .ios-app-tile svg { width:var(--ios-icon-glyph,31px); height:var(--ios-icon-glyph,31px); }
+.iphone-shell .iphone-home-screen .ios-app-folder { padding:calc(var(--ios-icon-size,60px) * .117); gap:calc(var(--ios-icon-size,60px) * .067); }
+.iphone-shell .iphone-home-screen .ios-app-folder > span { width:calc(var(--ios-icon-size,60px) * .317); height:calc(var(--ios-icon-size,60px) * .317); border-radius:calc(var(--ios-icon-size,60px) * .067); }
+.iphone-shell .iphone-home-screen .ios-app-label { font-size:var(--ios-label-size,11px); line-height:calc(var(--ios-label-size,11px) * 1.18); }
 .iphone-shell .iphone-home-screen { background:transparent; }
 .iphone-shell .iphone-home-screen .ios-home-widget { border-radius:22px; border-color:rgba(255,255,255,.28); }
 .iphone-shell .iphone-home-screen .ios-home-page:nth-child(2) .ios-home-widget:first-child { background:linear-gradient(135deg,rgba(45,197,154,.54),rgba(10,119,148,.5)); }
@@ -2573,8 +2617,7 @@ html.dark .iphone-shell .ios-app-window__header { background:rgba(28,28,30,.88);
 .iphone-shell .iphone-home-screen .ios-home-top-row { position:relative; top:.45rem; z-index:30; isolation:isolate; overflow:visible; transform:translateZ(0); }
 .iphone-shell .iphone-home-screen .ios-home-top-row .ios-app-icon__surface { position:relative; z-index:31; }
 .iphone-shell { overscroll-behavior:none; }
-.iphone-shell .iphone-home-screen .ios-home-grid { column-gap:1.05rem; row-gap:1.1rem; }
-.iphone-shell .iphone-home-screen .ios-home-page:first-child .ios-home-grid { row-gap:.35rem; }
+.iphone-shell .iphone-home-screen .ios-home-grid { column-gap:0; row-gap:var(--ios-icon-row-gap,1.15rem); }
 .iphone-shell .iphone-home-screen .ios-home-pagination { gap:.45rem; padding-block:.35rem; }
 .iphone-shell .iphone-home-screen .ios-home-pagination > div:first-child { min-height:1.75rem; align-items:center; }
 .iphone-shell .iphone-home-screen .ios-home-pagination > div:first-child button { min-width:1.25rem; min-height:1.75rem; padding-inline:.25rem; }
@@ -2607,6 +2650,7 @@ html.dark .iphone-shell .ios-app-window__header { background:rgba(28,28,30,.88);
 .iphone-shell .ios-low-battery-alert__dot { width:.45rem; height:.45rem; border-radius:50%; background:#ff3b30; box-shadow:0 0 0 .2rem rgba(255,59,48,.18); }
 
 @keyframes ios-icon-jiggle { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
+.animate-jiggle { animation:ios-icon-jiggle .16s ease-in-out infinite alternate; transform-origin:50% 70%; will-change:transform; }
 @keyframes ios-low-battery-pulse { 50% { box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 26px rgba(255,59,48,.45); } }
 
 @media (prefers-reduced-motion: reduce) {

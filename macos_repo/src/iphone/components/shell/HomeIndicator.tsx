@@ -9,7 +9,7 @@ export const HomeIndicator: React.FC = () => {
 
   return (
     <div
-      className="absolute bottom-0 inset-x-0 h-7 z-50 flex items-center justify-center cursor-pointer pointer-events-auto"
+      className="absolute bottom-0 inset-x-0 z-[110] h-[30px] flex items-end justify-center pb-[8px] cursor-pointer pointer-events-auto"
       onClick={() => {
         if (activeApp) {
           closeApp();
@@ -40,9 +40,10 @@ export const HomeIndicator: React.FC = () => {
       title="Tap for Home • Right-click or swipe for App Switcher"
     >
       <div
-        className={`w-32 h-1 rounded-full transition-all duration-200 ${
-          isLight ? 'bg-zinc-800/80 hover:bg-zinc-900' : 'bg-white/70 hover:bg-white'
+        className={`w-[139px] h-[5px] rounded-full transition-colors duration-200 ${
+          isLight ? 'bg-zinc-900/80 hover:bg-zinc-900' : 'bg-white/85 hover:bg-white'
         }`}
+        style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.28)' }}
       />
     </div>
   );

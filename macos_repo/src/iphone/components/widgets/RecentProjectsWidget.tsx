@@ -57,11 +57,11 @@ export const RecentProjectsWidget: React.FC<RecentProjectsWidgetProps> = ({ size
       </div>
 
       <div className="space-y-1.5 my-1">
-        {projects.slice(0, size === 'large' ? 3 : 2).map((proj) => (
+        {projects.slice(0, size === 'large' ? 3 : 2).map((proj, i) => (
           <div
             key={proj.id}
             onClick={() => handleOpen(proj.id)}
-            className={`flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer border group ${rowSurface}`}
+            className={`${i === 1 ? 'ios-widget-trim-2 ' : ''}flex items-center justify-between p-2 rounded-xl transition-colors cursor-pointer border group ${rowSurface}`}
           >
             <div>
               <div className={`text-[11px] font-bold ${primary} flex items-center gap-1`}>
@@ -77,7 +77,7 @@ export const RecentProjectsWidget: React.FC<RecentProjectsWidgetProps> = ({ size
         ))}
       </div>
 
-      <div className={`text-[9px] ${muted} text-center`}>
+      <div className={`ios-widget-trim text-[9px] ${muted} text-center`}>
         Tap to open live project benchmarks & source code
       </div>
     </div>

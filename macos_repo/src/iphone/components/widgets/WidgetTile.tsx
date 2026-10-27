@@ -39,12 +39,10 @@ export const WidgetTile: React.FC<WidgetTileProps> = ({ widget }) => {
     }
   };
 
-  const sizeClasses =
-      widget.size === 'small'
-      ? 'col-span-2 h-[88px] max-h-[88px]'
-      : widget.size === 'medium'
-      ? 'col-span-4 h-[108px] max-h-[108px]'
-      : 'col-span-4 h-[148px] max-h-[148px]';
+  // Heights come from the home-screen metric variables so widgets scale down with
+  // the device height instead of overflowing (see .iphone-home-screen in index.css).
+  const sizeClasses = widget.size === 'large' ? 'col-span-4' : widget.size === 'medium' ? 'col-span-4' : 'col-span-2';
+  const isLarge = widget.size === 'large';
 
 
   return (
@@ -53,6 +51,7 @@ export const WidgetTile: React.FC<WidgetTileProps> = ({ widget }) => {
         isDark ? 'ios-widget-dark' : 'ios-widget-light'
       } ${isHomeEditing ? 'animate-jiggle select-none' : 'ios-press-active'}`}
       style={{
+        height: isLarge ? 'var(--ios-widget-height-lg)' : 'var(--ios-widget-height)',
         boxShadow: isDark
           ? '0 10px 30px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15)'
           : '0 8px 24px -4px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6)'
@@ -65,8 +64,9 @@ export const WidgetTile: React.FC<WidgetTileProps> = ({ widget }) => {
             e.stopPropagation();
             removeWidget(widget.instanceId);
           }}
-          className="absolute -top-1 -left-1 z-30 w-6 h-6 rounded-full bg-zinc-700 text-white flex items-center justify-center border-2 border-white shadow-md hover:bg-zinc-600 transition-colors"
+          className="absolute top-[6px] left-[6px] z-30 w-[22px] h-[22px] rounded-full bg-zinc-600/90 backdrop-blur-md text-white flex items-center justify-center shadow-[0_2px_6px_rgba(0,0,0,0.35)] active:scale-95 transition-transform"
           title="Remove widget"
+          aria-label="Remove widget"
         >
           <Minus className="w-3.5 h-3.5 stroke-[3]" />
         </button>

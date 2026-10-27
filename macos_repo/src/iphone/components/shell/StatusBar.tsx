@@ -32,7 +32,7 @@ export const StatusBar: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const level = batteryLevel ?? 83;
+  const level = Math.max(0, Math.min(100, batteryLevel ?? 83));
 
   // In light theme the status bar text follows the surface behind it:
   // an open app paints its own (light) background up to the top edge,
@@ -42,14 +42,22 @@ export const StatusBar: React.FC = () => {
   const wallpaper = getWallpaperById(wallpaperId);
   const darkTextInLightTheme = !isDark && (activeApp ? true : wallpaper.textColor === 'dark');
 
+  const batteryFill = isCharging
+    ? 'bg-emerald-400'
+    : lowPowerMode
+      ? 'bg-amber-400'
+      : level <= 20
+        ? 'bg-red-500'
+        : 'bg-current';
+
   return (
     <div
-      className={`iphone-status-bar absolute top-0 left-0 right-0 z-[120] w-full pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 px-5 flex items-center justify-between select-none text-white bg-transparent ${
+      className={`iphone-status-bar absolute top-0 left-0 right-0 z-[120] w-full select-none text-white bg-transparent ${
         darkTextInLightTheme ? 'ios-statusbar-on-light' : ''
       }`}
       style={{ pointerEvents: 'none' }}
     >
-      {/* Notification Center — time (left) */}
+      {/* Notification Center — clock (left) */}
       <button
         type="button"
         onClick={(e) => {
@@ -57,17 +65,17 @@ export const StatusBar: React.FC = () => {
           e.stopPropagation();
           toggleNotificationCenter();
         }}
-        className="relative z-[121] min-w-[64px] min-h-[44px] pl-1 pr-1 flex items-center gap-1.5 cursor-pointer active:opacity-70 transition-opacity bg-transparent border-0 p-0 text-inherit touch-manipulation"
+        className="absolute left-[30px] top-[11px] z-[121] flex items-center cursor-pointer active:opacity-70 transition-opacity bg-transparent border-0 p-0 text-inherit touch-manipulation"
         style={{ pointerEvents: 'auto' }}
         title="Tap to open Notification Center"
         aria-label="Open Notification Center"
         data-status-hit="notification"
       >
-        <span className="text-[15px] font-semibold tracking-tight tabular-nums">{time}</span>
-        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" title="Location active" />
+        <span className="text-[16px] font-semibold tracking-tight tabular-nums leading-none">{time}</span>
       </button>
 
-      <div className="relative z-[121] pointer-events-auto">
+      {/* Dynamic Island (center) */}
+      <div className="absolute left-1/2 -translate-x-1/2 top-[5px] z-[121] pointer-events-auto">
         <DynamicIsland />
       </div>
 
@@ -79,38 +87,37 @@ export const StatusBar: React.FC = () => {
           e.stopPropagation();
           toggleControlCenter();
         }}
-        className="relative z-[121] min-w-[64px] min-h-[44px] pl-1 pr-1 flex items-center justify-end gap-1.5 cursor-pointer active:opacity-70 transition-opacity bg-transparent border-0 p-0 text-inherit touch-manipulation"
+        className="absolute right-[30px] top-[13px] z-[121] flex items-center gap-[5px] cursor-pointer active:opacity-70 transition-opacity bg-transparent border-0 p-0 text-inherit touch-manipulation"
         style={{ pointerEvents: 'auto' }}
         title="Tap to open Control Center"
         aria-label="Open Control Center"
         data-status-hit="control"
       >
         {!airplaneMode ? (
-          <div className="flex items-end gap-[1.5px] h-3" aria-label="Cellular signal">
-            <span className="w-[2.5px] h-1 bg-current rounded-[0.5px]" />
-            <span className="w-[2.5px] h-1.5 bg-current rounded-[0.5px]" />
-            <span className="w-[2.5px] h-2 bg-current rounded-[0.5px]" />
-            <span className="w-[2.5px] h-2.5 bg-current rounded-[0.5px]" />
+          <div className="flex items-end gap-[1.5px] h-[11px] leading-none" aria-label="Cellular signal">
+            <span className="w-[3px] h-[4px] bg-current rounded-[0.5px]" />
+            <span className="w-[3px] h-[6px] bg-current rounded-[0.5px]" />
+            <span className="w-[3px] h-[8px] bg-current rounded-[0.5px]" />
+            <span className="w-[3px] h-[11px] bg-current rounded-[0.5px]" />
           </div>
         ) : (
-          <span className="text-[10px] font-semibold uppercase tracking-wider">SOS</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wider leading-none">SOS</span>
         )}
 
-        {wifi && isOnline && <Wifi className="w-3.5 h-3.5 stroke-[2.5]" />}
+        {wifi && isOnline && !airplaneMode && (
+          <Wifi className="w-[15px] h-[15px] stroke-[2.6]" aria-label="Wi-Fi" />
+        )}
 
-        <div className="flex items-center gap-0.5">
-          <span className="text-[11px] font-semibold tracking-tight tabular-nums">{level}%</span>
-          <div className="relative flex items-center">
-            <div className={`w-5 h-2.5 rounded-[3px] border border-current p-[1px] flex items-center ${lowPowerMode ? 'bg-amber-500/20' : ''}`}>
-              <div
-                className={`h-full rounded-[1px] ${
-                  lowPowerMode ? 'bg-amber-400' : isCharging ? 'bg-emerald-400' : 'bg-current'
-                }`}
-                style={{ width: `${Math.max(8, Math.min(100, level))}%` }}
-              />
-            </div>
-            <div className="w-[2px] h-1 bg-current rounded-r-sm ml-[1px]" />
+        {/* iOS battery glyph: outline + fill + terminal nub */}
+        <div className="flex items-center leading-none" aria-label={`Battery ${level}%`}>
+          <div className="relative w-[25px] h-[12px]">
+            <span className="absolute inset-0 rounded-[4px] border border-current opacity-40" />
+            <span
+              className={`absolute top-[2.5px] bottom-[2.5px] left-[2.5px] rounded-[2px] ${batteryFill}`}
+              style={{ width: `${Math.max(2, level * 0.2)}px` }}
+            />
           </div>
+          <span className="w-[1.5px] h-[4.5px] rounded-r-[2px] bg-current opacity-40 ml-[1px]" />
         </div>
       </button>
     </div>

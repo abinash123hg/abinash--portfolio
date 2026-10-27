@@ -39,7 +39,7 @@ export const NowBuildingWidget: React.FC<NowBuildingWidgetProps> = ({ size }) =>
           Autonomous tool-calling server with hybrid dense BM25 + Reciprocal Rank Fusion re-ranking.
         </p>
 
-        <div className="flex flex-wrap gap-1 mt-2">
+        <div className="ios-widget-trim flex flex-wrap gap-1 mt-2">
           <span className="px-2 py-0.5 rounded-full text-[9px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
             Python 3.12
           </span>

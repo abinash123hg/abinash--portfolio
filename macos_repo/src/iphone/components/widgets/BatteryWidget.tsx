@@ -50,7 +50,7 @@ export const BatteryWidget: React.FC<BatteryWidgetProps> = ({ size }) => {
             );
           })}
         </div>
-        <div className={`text-xs text-center ${muted}`}>
+        <div className={`ios-widget-trim text-xs text-center ${muted}`}>
           Core stack for AI/ML &amp; data roles
         </div>
       </div>

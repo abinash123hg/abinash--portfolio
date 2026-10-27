@@ -29,12 +29,12 @@ export const DynamicIsland: React.FC = () => {
             toggleDynamicIsland();
           }
         }}
-        className={`bg-black text-white cursor-pointer shadow-2xl transition-[width,height,transform,opacity] duration-200 ease-out flex items-center justify-between overflow-hidden border border-zinc-800/80 will-change-[width,height,transform] ${
+        className={`bg-black text-white cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[width,height,transform,opacity] duration-200 ease-out flex items-center justify-between overflow-hidden border border-white/[0.06] will-change-[width,height,transform] ${
           isDynamicIslandExpanded
-            ? 'w-[176px] min-h-[54px] rounded-[21px] p-2'
+            ? 'w-[200px] min-h-[76px] rounded-[26px] p-3'
             : dynamicIslandMode !== 'idle'
-            ? 'w-[140px] h-[28px] rounded-full px-2'
-            : 'w-[112px] h-[26px] rounded-full px-1.5'
+            ? 'w-[150px] h-[37px] rounded-full px-2.5'
+            : 'w-[126px] h-[37px] rounded-full px-2'
         }`}
         animate={{
           scale: 1,
@@ -80,10 +80,10 @@ export const DynamicIsland: React.FC = () => {
             ) : (
               /* Idle Pill */
               <div className="w-full flex items-center justify-between px-1">
-                <div className="w-3 h-3 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-950/80" />
+                <div className="w-[10px] h-[10px] rounded-full bg-zinc-900 border border-zinc-800/90 flex items-center justify-center">
+                  <div className="w-1 h-1 rounded-full bg-blue-950/80" />
                 </div>
-                <div className="w-2.5 h-2.5 rounded-full bg-zinc-900 border border-zinc-800" />
+                <div className="w-[9px] h-[9px] rounded-full bg-zinc-900 border border-zinc-800/90" />
               </div>
             )}
           </div>
