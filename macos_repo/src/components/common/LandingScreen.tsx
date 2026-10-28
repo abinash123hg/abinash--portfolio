@@ -1,16 +1,13 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
-  BrainCircuit,
-  Database,
+  ArrowUpRight,
   Download,
   Github,
   Linkedin,
   Mail,
   Menu,
   Moon,
-  SearchCode,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -18,10 +15,6 @@ import { portfolioData } from '../../data/portfolioData';
 import { sound } from '../../utils/audioHaptics';
 import { useDevice } from '../../context/DeviceContext';
 import { setOSState } from '../../iphone/store/useOSStore';
-
-// Served from /public so the same file is reused (no duplicate bundle copy).
-const LANDING_VIDEO_MP4 = '/assets/video/34301-400974283_medium.mp4';
-const LANDING_VIDEO_WEBM = '/assets/video/34301-400974283_medium.webm';
 
 // Below-the-fold landing sections load in a separate chunk so the hero and
 // navigation stay in the smallest possible initial bundle.
@@ -40,7 +33,30 @@ const PROFILE_IMAGE_192 = '/assets/images/abinash-profile-192.webp';
 const PROFILE_IMAGE_384 = '/assets/images/abinash-profile-384.webp';
 const profileImageSrcSet = `${PROFILE_IMAGE_192} 1x, ${PROFILE_IMAGE_384} 2x`;
 
-export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResume, showSystemHud = false }) => {
+const PortraitImage: React.FC<{ sizes: string }> = ({ sizes }) => (
+  <img
+    src={PROFILE_IMAGE_192}
+    srcSet={profileImageSrcSet}
+    sizes={sizes}
+    alt="Abinash Swain, AI and machine learning developer"
+    width="192"
+    height="192"
+    loading="eager"
+    fetchPriority="high"
+    decoding="async"
+    referrerPolicy="no-referrer"
+    onError={(event) => {
+      const image = event.currentTarget;
+      if (!image.dataset.fallbackApplied) {
+        image.dataset.fallbackApplied = 'true';
+        image.removeAttribute('srcSet');
+        image.src = 'https://avatars.githubusercontent.com/u/188182157?v=4';
+      }
+    }}
+  />
+);
+
+export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSystemHud = false }) => {
   const { setTheme } = useDevice();
   const landingRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -49,26 +65,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
   // The landing page opens on the aurora mesh by default; Day/Night only
   // changes the landing surface (the OS theme still follows the buttons).
   const [landingTheme, setLandingTheme] = useState<'day' | 'night'>('day');
-  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
-  const pointerFrameRef = useRef<number | null>(null);
-  const pointerTargetRef = useRef({ x: 50, y: 44 });
-  const pointerPositionRef = useRef({ x: 50, y: 44 });
-  const pointerTrackingDisabledRef = useRef(false);
-
-  useEffect(() => {
-    const pointerCapability = window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 767px)');
-    const syncPointerCapability = () => {
-      pointerTrackingDisabledRef.current = pointerCapability.matches;
-    };
-    syncPointerCapability();
-    pointerCapability.addEventListener('change', syncPointerCapability);
-
-    return () => {
-      pointerCapability.removeEventListener('change', syncPointerCapability);
-      if (pointerFrameRef.current !== null) window.cancelAnimationFrame(pointerFrameRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const syncVisibility = () => {
@@ -99,33 +96,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
       if (idleTimer !== null) window.clearTimeout(idleTimer);
       root.classList.remove('portfolio-landing-scrolling');
     };
-  }, []);
-
-  useEffect(() => {
-    const connection = (navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }).connection;
-    const shouldAvoidVideo = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      || connection?.saveData
-      || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '')
-      || window.matchMedia('(pointer: coarse)').matches
-      || window.matchMedia('(max-width: 767px)').matches;
-
-    if (shouldAvoidVideo) return;
-
-    const loadVideo = () => setShouldLoadVideo(true);
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-
-    if (idleWindow.requestIdleCallback) {
-      const idleId = idleWindow.requestIdleCallback(loadVideo, { timeout: 2500 });
-      return () => idleWindow.cancelIdleCallback?.(idleId);
-    }
-
-    const timeoutId = window.setTimeout(loadVideo, 1800);
-    return () => window.clearTimeout(timeoutId);
   }, []);
 
   const navItems = [
@@ -162,81 +132,40 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
     transitionTimerRef.current = window.setTimeout(() => onExplore(destination), 420);
   };
 
-  const animatePointerGlow = () => {
-    pointerFrameRef.current = null;
-    const landing = landingRef.current;
-    if (!landing) return;
-
-    const position = pointerPositionRef.current;
-    const target = pointerTargetRef.current;
-    position.x += (target.x - position.x) * 0.12;
-    position.y += (target.y - position.y) * 0.12;
-    landing.style.setProperty('--pointer-x', `${position.x}%`);
-    landing.style.setProperty('--pointer-y', `${position.y}%`);
-
-    if (Math.abs(target.x - position.x) > 0.05 || Math.abs(target.y - position.y) > 0.05) {
-      pointerFrameRef.current = window.requestAnimationFrame(animatePointerGlow);
-    }
-  };
-
-  const queuePointerGlow = () => {
-    if (pointerFrameRef.current === null) {
-      pointerFrameRef.current = window.requestAnimationFrame(animatePointerGlow);
-    }
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch' || pointerTrackingDisabledRef.current) return;
-
-    const influenceX = 50 + (((event.clientX / window.innerWidth) * 100) - 50) * 0.55;
-    const influenceY = 44 + (((event.clientY / window.innerHeight) * 100) - 44) * 0.45;
-    pointerTargetRef.current.x = Math.max(28, Math.min(72, influenceX));
-    pointerTargetRef.current.y = Math.max(26, Math.min(68, influenceY));
-    queuePointerGlow();
-  };
-
-  const resetPointerGlow = (event: React.PointerEvent<HTMLDivElement>) => {
-    pointerTargetRef.current.x = 50;
-    pointerTargetRef.current.y = 44;
-    queuePointerGlow();
+  const applyTheme = (theme: 'day' | 'night') => {
+    setTheme(theme === 'day' ? 'light' : 'dark');
+    setLandingTheme(theme);
+    setOSState({ theme: theme === 'day' ? 'light' : 'dark' });
   };
 
   return (
-    <div
-      ref={landingRef}
-      className={`portfolio-landing portfolio-landing--${landingTheme}`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetPointerGlow}
-    >
+    <div ref={landingRef} className={`portfolio-landing portfolio-landing--${landingTheme}`}>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      {shouldLoadVideo && (
-        <video className="portfolio-video" autoPlay muted loop playsInline preload="none" aria-hidden="true">
-          <source src={LANDING_VIDEO_WEBM} type="video/webm" />
-          <source src={LANDING_VIDEO_MP4} type="video/mp4" />
-        </video>
-      )}
 
       <header className="portfolio-header">
         <nav className="portfolio-nav" aria-label="Main">
-          <a className="portfolio-brand" href="#home">ABINASH SWAIN</a>
+          <a className="portfolio-brand" href="#home" onClick={(e) => { e.preventDefault(); navigateTo('home'); }}>Abinash Swain</a>
 
           <div className="portfolio-desktop-links">
             {navItems.map((item) => (
-              <a className={activeNav === item.id ? 'active' : ''} key={item.id} href={item.id === 'work' ? '#work' : `#${item.id}`} onClick={(e) => { e.preventDefault(); navigateTo(item.id); }}>{item.label}</a>
+              <a
+                className={activeNav === item.id ? 'active' : ''}
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => { e.preventDefault(); navigateTo(item.id); }}
+              >
+                {item.label}
+              </a>
             ))}
           </div>
 
           <div className="portfolio-nav-actions">
-            {showSystemHud && (
-              <div className="portfolio-mode-toggle" aria-label="Landing page theme">
+            {showSystemHud ? (
+              <div className="portfolio-mode-toggle" role="group" aria-label="Landing page theme">
                 <button
                   className={`portfolio-mode-button ${landingTheme === 'day' ? 'active' : ''}`}
                   aria-pressed={landingTheme === 'day'}
-                  onClick={() => {
-                    setTheme('light');
-                    setLandingTheme('day');
-                    setOSState({ theme: 'light' });
-                  }}
+                  onClick={() => applyTheme('day')}
                 >
                   <Sun size={14} />
                   <span>Day</span>
@@ -244,28 +173,19 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                 <button
                   className={`portfolio-mode-button ${landingTheme === 'night' ? 'active' : ''}`}
                   aria-pressed={landingTheme === 'night'}
-                  onClick={() => {
-                    setTheme('dark');
-                    setLandingTheme('night');
-                    setOSState({ theme: 'dark' });
-                  }}
+                  onClick={() => applyTheme('night')}
                 >
                   <Moon size={14} />
                   <span>Night</span>
                 </button>
               </div>
-            )}
-            {!showSystemHud && (
-              <div className="portfolio-mode-toggle portfolio-mobile-mode-toggle" aria-label="Landing page theme">
+            ) : (
+              <div className="portfolio-mode-toggle portfolio-mobile-mode-toggle" role="group" aria-label="Landing page theme">
                 <button
                   className={`portfolio-mode-button ${landingTheme === 'day' ? 'active' : ''}`}
                   aria-label="Use day theme"
                   aria-pressed={landingTheme === 'day'}
-                  onClick={() => {
-                    setTheme('light');
-                    setLandingTheme('day');
-                    setOSState({ theme: 'light' });
-                  }}
+                  onClick={() => applyTheme('day')}
                 >
                   <Sun size={13} />
                 </button>
@@ -273,145 +193,119 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, onResum
                   className={`portfolio-mode-button ${landingTheme === 'night' ? 'active' : ''}`}
                   aria-label="Use night theme"
                   aria-pressed={landingTheme === 'night'}
-                  onClick={() => {
-                    setTheme('dark');
-                    setLandingTheme('night');
-                    setOSState({ theme: 'dark' });
-                  }}
+                  onClick={() => applyTheme('night')}
                 >
                   <Moon size={13} />
                 </button>
               </div>
             )}
-            <button className="portfolio-enter" onClick={() => enterPortfolio('work')}>Enter Portfolio</button>
-            <button className="portfolio-menu-button" aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-controls="mobile-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}>
+            <button className="portfolio-enter" onClick={() => enterPortfolio('work')}>Enter portfolio</button>
+            <button
+              className="portfolio-menu-button"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-controls="mobile-navigation"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
               {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </nav>
 
         {mobileMenuOpen && (
-          <div id="mobile-navigation" className="portfolio-mobile-menu portfolio-mobile-menu--enter">
+          <nav id="mobile-navigation" className="portfolio-mobile-menu portfolio-mobile-menu--enter" aria-label="Portfolio navigation">
             <button className="portfolio-mobile-close" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}><X size={22} /></button>
             <div className="portfolio-mobile-links">
-              {navItems.map((item) => (
-                <a key={item.id} href={item.id === 'work' ? '#work' : `#${item.id}`} onClick={(e) => { e.preventDefault(); navigateTo(item.id); }}>{item.label}</a>
+              <p className="portfolio-eyebrow">Navigate</p>
+              {navItems.map((item, index) => (
+                <a key={item.id} href={`#${item.id}`} onClick={(e) => { e.preventDefault(); navigateTo(item.id); }}>
+                  <span className="portfolio-mobile-index">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{item.label}</span>
+                </a>
               ))}
-              <button className="portfolio-mobile-enter" onClick={() => enterPortfolio('work')}>Enter Portfolio</button>
+              <button className="portfolio-mobile-enter" onClick={() => enterPortfolio('work')}>
+                <span>Enter portfolio</span>
+                <ArrowDown size={17} />
+              </button>
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
       <main id="main-content" className="portfolio-main">
         <section id="home" className="portfolio-hero">
           <div className="portfolio-hero-copy">
-            {showSystemHud && (
-              <div className="portfolio-hero-photo-wrap portfolio-hero-photo-wrap--inline">
-                <div className="portfolio-photo-frame">
-                  <img
-                    src={PROFILE_IMAGE_192}
-                    srcSet={profileImageSrcSet}
-                    sizes="160px"
-                    alt="Abinash Swain, AI and machine learning developer"
-                    width="192"
-                    height="192"
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={(event) => {
-                      const image = event.currentTarget;
-                      if (!image.dataset.fallbackApplied) {
-                        image.dataset.fallbackApplied = "true";
-                        image.removeAttribute("srcSet");
-                        image.src = "https://avatars.githubusercontent.com/u/188182157?v=4";
-                      }
-                    }}
-                  />
-                </div>
-              </div>
+            {!showSystemHud && (
+              <figure className="portfolio-portrait portfolio-portrait--compact">
+                <PortraitImage sizes="96px" />
+              </figure>
             )}
+
+            <p className="portfolio-eyebrow">AI/ML developer · RAG, LLMs, MCP &amp; data analytics</p>
             <h1>Abinash Swain</h1>
-            <div className="portfolio-hero-label">AI/ML Developer · RAG · LLMs · MCP · Data Analytics</div>
-            <div className="portfolio-hero-headline">Building practical AI systems from data to intelligent decisions.</div>
-            <p className="portfolio-hero-description">I build practical AI and data-driven applications using machine learning, LLMs, RAG, MCP, AI agents, and data analytics. My focus is on turning technical concepts into useful, working solutions.</p>
+            <p className="portfolio-hero-lead">Building practical AI systems from data to intelligent decisions.</p>
+            <p className="portfolio-hero-description">
+              I build AI and data-driven applications with machine learning, LLMs, RAG, MCP, AI agents, and data
+              analytics — turning technical ideas into working tools.
+            </p>
 
             <div className="portfolio-hero-actions">
-              <a className="portfolio-button portfolio-button--primary" href="#home" onClick={(event) => { event.preventDefault(); enterPortfolio('work'); }}>
-                <span>Enter Portfolio</span>
+              <a className="portfolio-button portfolio-button--primary" href="#work" onClick={(event) => { event.preventDefault(); enterPortfolio('work'); }}>
+                <span>Enter portfolio</span>
                 <ArrowDown size={16} />
               </a>
-
               <a className="portfolio-button portfolio-button--secondary" href="/Abinash-Swain-Resume.pdf" download aria-label="Download Abinash Swain's resume (PDF)">
                 <Download size={16} />
-                <span>View Resume</span>
+                <span>Résumé</span>
               </a>
-
-              <div className="portfolio-socials">
-                <a aria-label="Visit Abinash Swain's GitHub profile" target="_blank" rel="noreferrer" href={portfolioData.github}><Github size={16} />GitHub</a>
-                <a aria-label="Visit Abinash Swain's LinkedIn profile" target="_blank" rel="noreferrer" href={portfolioData.linkedin}><Linkedin size={16} />LinkedIn</a>
-                <a aria-label="Email Abinash Swain" href={`mailto:${portfolioData.email}`}>
-                  <Mail size={16} />Email
-                </a>
-              </div>
             </div>
 
-            <div className="portfolio-availability">
-              <Sparkles size={14} />
-              Available for AI/ML opportunities
+            <div className="portfolio-hero-links">
+              <a aria-label="Visit Abinash Swain's GitHub profile" target="_blank" rel="noreferrer" href={portfolioData.github}>
+                <Github size={15} />GitHub<ArrowUpRight size={13} />
+              </a>
+              <a aria-label="Visit Abinash Swain's LinkedIn profile" target="_blank" rel="noreferrer" href={portfolioData.linkedin}>
+                <Linkedin size={15} />LinkedIn<ArrowUpRight size={13} />
+              </a>
+              <a aria-label="Email Abinash Swain" href={`mailto:${portfolioData.email}`}>
+                <Mail size={15} />Email
+              </a>
             </div>
+
+            <p className="portfolio-availability">
+              {portfolioData.availabilityStatus}
+            </p>
           </div>
 
           {showSystemHud && (
-            <aside className="portfolio-hero-snapshot" aria-label="AI systems snapshot">
-              <div className="portfolio-hero-snapshot__topline">
-                <span className="portfolio-hero-snapshot__status"><i /> SYSTEMS ONLINE</span>
-                <span className="portfolio-hero-snapshot__code">AB / 01</span>
-              </div>
-              <div className="portfolio-hero-snapshot__heading">
-                <Sparkles size={18} />
+            <aside className="portfolio-hero-sheet" aria-label="Profile at a glance">
+              <figure className="portfolio-portrait">
+                <PortraitImage sizes="320px" />
+              </figure>
+              <dl className="portfolio-factlist">
                 <div>
-                  <span>Current focus</span>
-                  <strong>Practical AI systems</strong>
+                  <dt>Based in</dt>
+                  <dd>{portfolioData.location}</dd>
                 </div>
-              </div>
-              <div className="portfolio-hero-snapshot__rows">
-                <div><BrainCircuit size={17} /><span>LLM applications</span><b>ACTIVE</b></div>
-                <div><SearchCode size={17} /><span>RAG &amp; knowledge</span><b>READY</b></div>
-                <div><Database size={17} /><span>ML &amp; analytics</span><b>BUILD</b></div>
-              </div>
-              <div className="portfolio-hero-snapshot__footer">
-                <span>From data</span><span className="portfolio-hero-snapshot__line" /><span>to decisions</span>
-              </div>
+                <div>
+                  <dt>Studying</dt>
+                  <dd>B.Tech CSE — AI &amp; ML<span>{portfolioData.college}</span></dd>
+                </div>
+                <div>
+                  <dt>Now</dt>
+                  <dd>Data Analyst Intern<span>InternPe · Aug 2026 — present</span></dd>
+                </div>
+                <div>
+                  <dt>Focus</dt>
+                  <dd>LLMs, RAG, MCP agents, machine learning, analytics</dd>
+                </div>
+              </dl>
             </aside>
-          )}
-
-          {!showSystemHud && (
-            <div className="portfolio-hero-photo-wrap">
-              <div className="portfolio-photo-frame">
-                <img
-                  src={PROFILE_IMAGE_192}
-                  srcSet={profileImageSrcSet}
-                  sizes="280px"
-                  alt="Abinash Swain, AI and machine learning developer"
-                  width="192"
-                  height="192"
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <div className="portfolio-photo-grid">
-                <span></span><span></span><span></span><span></span>
-              </div>
-            </div>
           )}
         </section>
 
         <Suspense fallback={null}>
-          <LandingSections showSystemHud={showSystemHud} />
+          <LandingSections />
         </Suspense>
       </main>
 

@@ -369,18 +369,38 @@ export const NotificationCenter: React.FC = () => {
     window.addEventListener('pointercancel', finish);
   };
 
+  // Swipe up anywhere on the panel to dismiss. The gesture only claims the
+  // vertical drag when the notification list has nowhere left to scroll, so a
+  // long list still scrolls normally under the finger.
   const startCloseDrag = (event: React.PointerEvent) => {
     if (!isNotificationCenterOpen) return;
-    if ((event.target as HTMLElement).closest('button')) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('button, input, textarea, a')) return;
+    const list = target.closest('[data-testid="nc-list"]') as HTMLElement | null;
     const startY = event.clientY;
     const startedAt = performance.now();
     const panelHeight = height();
     const startOffset = offset.get();
     let last = startOffset;
     let dy = 0;
+    let mode: 'pending' | 'panel' | 'scroll' = 'pending';
 
     const onMove = (moveEvent: PointerEvent) => {
       dy = moveEvent.clientY - startY;
+      if (mode === 'pending') {
+        if (Math.abs(dy) < 8) return;
+        if (list) {
+          const maxScroll = list.scrollHeight - list.clientHeight;
+          // Finger up = scroll down the list; finger down = scroll back to top.
+          const canScroll = dy < 0 ? list.scrollTop < maxScroll - 2 : list.scrollTop > 2;
+          if (canScroll) {
+            mode = 'scroll';
+            return;
+          }
+        }
+        mode = 'panel';
+      }
+      if (mode !== 'panel') return;
       last = clamp(startOffset + dy / panelHeight, 0, 1.02);
       offset.set(last);
     };
@@ -388,6 +408,7 @@ export const NotificationCenter: React.FC = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', finish);
       window.removeEventListener('pointercancel', finish);
+      if (mode !== 'panel') return;
       const velocity = (last - startOffset) / Math.max(1, performance.now() - startedAt);
       if (last < 0.88 || velocity < -0.35 || dy < -56) toggleNotificationCenter(false);
       else animate(offset, 1, IOS_SPRING_FAST);
@@ -445,6 +466,7 @@ export const NotificationCenter: React.FC = () => {
         <motion.div
           ref={panelRef}
           data-testid="nc-panel"
+          onPointerDown={startCloseDrag}
           style={{ y: panelY, pointerEvents: active ? 'auto' : 'none' }}
           className="absolute inset-0 flex flex-col overflow-hidden select-none"
         >
@@ -457,10 +479,9 @@ export const NotificationCenter: React.FC = () => {
             }}
           />
 
-          {/* Header — also the swipe-up-to-close handle */}
+          {/* Header — drag anywhere on the panel dismisses; this is the grab area */}
           <div
             className="shrink-0 px-5 pt-11 pb-2"
-            onPointerDown={startCloseDrag}
             data-testid="nc-header"
             style={{ touchAction: 'none' }}
           >
@@ -625,11 +646,16 @@ export const NotificationCenter: React.FC = () => {
           </div>
 
           <div
-            className="shrink-0 pb-6 flex flex-col items-center gap-0.5 text-white/35"
+            className="shrink-0 pt-1.5 flex flex-col items-center gap-1 text-white/35"
+            style={{ paddingBottom: 'calc(var(--home-indicator-h) + 4px)', touchAction: 'none' }}
+            data-testid="nc-footer"
             onClick={() => toggleNotificationCenter(false)}
           >
-            <ChevronUp className="w-4 h-4" />
-            <span className="text-[10px] font-medium">Swipe up to close</span>
+            <span className="h-1 w-9 rounded-full bg-white/30" />
+            <span className="text-[10px] font-medium flex items-center gap-1">
+              <ChevronUp className="w-3 h-3" />
+              Swipe up to close
+            </span>
           </div>
         </motion.div>
       </div>

@@ -71,7 +71,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
         <div
           ref={viewportRef}
           className="ios-device-viewport relative flex-1 min-h-0 w-full sm:rounded-[50px] overflow-hidden flex flex-col bg-black text-white"
-          style={{ filter: `brightness(${brightness}%)`, touchAction: 'pan-y' }}
+          style={{ touchAction: 'pan-y' }}
         >
           {/* Wallpaper sits on its own layer so home-screen paging can slide it
               with parallax (--ios-home-parallax) without touching the 700ms
@@ -89,9 +89,12 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
             />
           </div>
 
-          {/* Home / app content — below status bar */}
+          {/* Home / app content — below status bar. The Home Screen stays
+              mounted under the app windows: they cache against it, so tearing
+              it down on every close would also throw away the cached windows. */}
           <div className="relative z-10 flex-1 min-h-0 w-full overflow-hidden flex flex-col">
-            {activeApp ? children : <HomeScreen />}
+            <HomeScreen />
+            {children}
           </div>
 
           {/* Status bar ABOVE content so time + battery are never overlapped */}
@@ -115,6 +118,15 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
           <WidgetGallery />
           <IOSKeyboard />
           <HomeIndicator />
+
+          {/* Screen brightness. A CSS `filter` on the viewport would push the
+              whole tree through an offscreen buffer every frame and make the
+              app-open spring stutter, so dim with a composited black layer. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[200] pointer-events-none bg-black"
+            style={{ opacity: Math.min(0.92, Math.max(0, 1 - brightness / 100)), transition: 'opacity 120ms linear' }}
+          />
         </div>
       </div>
     </div>

@@ -302,7 +302,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Agentic Workflows', 'Oracle Cloud Infrastructure', 'Autonomous Agents', 'LLM Planning'],
       accentColor: 'from-red-600 to-amber-600',
       badgeLabel: 'Oracle Certified',
-      imageSrc: '/assets/certifications/oracle_page-0001.jpg',
+      imageSrc: '/assets/certifications/oracle_page-0001.avif',
       description: 'Official credential verifying expertise in Autonomous Agent design, OCI generative AI services, structured tool calling, and enterprise agentic planning.'
     },
     {
@@ -314,7 +314,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Generative AI', 'Prompt Engineering', 'Creative Intelligence', 'Workflow Integration'],
       accentColor: 'from-rose-500 to-red-600',
       badgeLabel: 'Adobe Credential',
-      imageSrc: '/assets/certifications/Adobe.jpg',
+      imageSrc: '/assets/certifications/Adobe.avif',
       description: 'Certification validating generative intelligence workflows, multi-modal prompt engineering, creative pipeline automation, and AI ethics.'
     },
     {
@@ -326,7 +326,7 @@ export const PORTFOLIO_DATA = {
       skills: ['GenAI Data Analysis', 'Executive Reporting', 'Pattern Discovery', 'Predictive Insights'],
       accentColor: 'from-blue-600 to-cyan-600',
       badgeLabel: 'Tata Simulation',
-      imageSrc: '/assets/certifications/GenAI Powered Data Analytics Job Simulation_page-0001.jpg',
+      imageSrc: '/assets/certifications/GenAI Powered Data Analytics Job Simulation_page-0001.avif',
       description: 'Job simulation focused on applying generative AI to business analytics, automated reporting, anomaly detection, and decision support.'
     },
     {
@@ -338,7 +338,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Business Intelligence', 'Data Strategy', 'Statistical Modeling', 'Tableau/Analytics'],
       accentColor: 'from-emerald-600 to-teal-600',
       badgeLabel: 'Deloitte Verified',
-      imageSrc: '/assets/certifications/deloitte_page-0001.jpg',
+      imageSrc: '/assets/certifications/deloitte_page-0001.avif',
       description: 'Simulation exploring enterprise data architecture, business intelligence dashboards, client advisory, and statistical risk modeling.'
     },
     {
@@ -350,7 +350,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Deep Learning', 'Inventory Forecasting', 'Fine-Tuning', 'Python ML'],
       accentColor: 'from-orange-500 to-amber-500',
       badgeLabel: 'Skill India / NSDC',
-      imageSrc: '/assets/certifications/internship_tutorialspoint_page-0001.jpg',
+      imageSrc: '/assets/certifications/internship_tutorialspoint_page-0001.avif',
       description: 'Hands-on industrial training on building deep learning neural networks for inventory replenishment and demand forecasting.'
     },
     {
@@ -362,7 +362,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Exploratory Data Analysis', 'Scikit-learn', 'Regression & Classification', 'NumPy/Pandas'],
       accentColor: 'from-indigo-600 to-purple-600',
       badgeLabel: 'Internship Certified',
-      imageSrc: '/assets/certifications/internpay.png',
+      imageSrc: '/assets/certifications/internpay.avif',
       description: 'Completed a hands-on internship in data analytics, tabular modeling, feature engineering, and predictive classification systems.'
     },
     {
@@ -607,7 +607,7 @@ export const PORTFOLIO_DATA = {
       title: 'CUTM Campus Architecture',
       category: 'Campus',
       description: 'Centurion University of Technology and Management academic environment.',
-      url: '/assets/photos/123760.jpg',
+      url: '/assets/photos/123760.avif',
       date: '2026',
       location: 'CUTM Campus'
     },
@@ -616,7 +616,7 @@ export const PORTFOLIO_DATA = {
       title: 'Engineering Hall & Research Wing',
       category: 'Academic',
       description: 'Department of Computer Science & Engineering computing laboratories.',
-      url: '/assets/photos/1566397.jpg',
+      url: '/assets/photos/1566397.avif',
       date: '2026',
       location: 'Bhubaneswar'
     },
@@ -625,7 +625,7 @@ export const PORTFOLIO_DATA = {
       title: 'AI Lab Workspace',
       category: 'Development',
       description: 'Hardware lab equipped for distributed neural network and LLM inference.',
-      url: '/assets/photos/250542.jpg',
+      url: '/assets/photos/250542.avif',
       date: '2026',
       location: 'AI Center'
     },
@@ -634,7 +634,7 @@ export const PORTFOLIO_DATA = {
       title: 'Technical Symposium & Meetup',
       category: 'Events',
       description: 'Interactive session exploring agentic LLMs, FastMCP, and real-time retrieval.',
-      url: '/assets/photos/26640376.jpg',
+      url: '/assets/photos/26640376.avif',
       date: '2026',
       location: 'Symposium Hall'
     },
@@ -643,7 +643,7 @@ export const PORTFOLIO_DATA = {
       title: 'Creative Studio Snapshot',
       category: 'Creativity',
       description: 'Exploring interface ergonomics and mobile UI rendering.',
-      url: '/assets/photos/295657.jpg',
+      url: '/assets/photos/295657.avif',
       date: '2026',
       location: 'Design Studio'
     },
@@ -652,7 +652,7 @@ export const PORTFOLIO_DATA = {
       title: 'High-Performance Computing Cluster',
       category: 'Infrastructure',
       description: 'Server rack infrastructure supporting model training and embedding indexing.',
-      url: '/assets/photos/38598.jpg',
+      url: '/assets/photos/38598.avif',
       date: '2026',
       location: 'Data Center'
     },
@@ -661,7 +661,7 @@ export const PORTFOLIO_DATA = {
       title: 'Sunset Study Session',
       category: 'Lifestyle',
       description: 'Focus session reviewing transformer papers and flash attention mechanisms.',
-      url: '/assets/photos/4512060.jpg',
+      url: '/assets/photos/4512060.avif',
       date: '2026',
       location: 'Campus Quad'
     },
@@ -670,7 +670,7 @@ export const PORTFOLIO_DATA = {
       title: 'Developer Workstation & Setup',
       category: 'Workspace',
       description: 'Dual-monitor Linux workstation configured for PyTorch and FastMCP debugging.',
-      url: '/assets/photos/4512081.jpg',
+      url: '/assets/photos/4512081.avif',
       date: '2026',
       location: 'Workspace'
     },
@@ -679,7 +679,7 @@ export const PORTFOLIO_DATA = {
       title: 'Evening Hackathon Reflection',
       category: 'Hackathons',
       description: 'Night coding sprint developing autonomous agent tool execution trees.',
-      url: '/assets/photos/7310.jpg',
+      url: '/assets/photos/7310.avif',
       date: '2026',
       location: 'Hackathon Arena'
     },
@@ -688,7 +688,7 @@ export const PORTFOLIO_DATA = {
       title: 'Lab Mascot — Focus Cat',
       category: 'Pets & Fun',
       description: 'Faithful coding companion keeping morale high during late-night fine-tuning runs.',
-      url: '/assets/images/cute_white_cat.jpg',
+      url: '/assets/images/cute_white_cat.avif',
       date: '2026',
       location: 'Home Lab'
     }

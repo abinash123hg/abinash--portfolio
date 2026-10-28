@@ -9,10 +9,20 @@ interface HomeGesture {
 }
 
 const HOLD_ARM_DISTANCE = 46;
-const HOLD_DELAY_MS = 160;
+const HOLD_PAUSE_MS = 140;
 
 export const HomeIndicator: React.FC = () => {
-  const { activeApp, closeApp, toggleAppSwitcher, isAppSwitcherOpen, theme } = useOSStore();
+  const {
+    activeApp,
+    closeApp,
+    toggleAppSwitcher,
+    isAppSwitcherOpen,
+    isNotificationCenterOpen,
+    isControlCenterOpen,
+    toggleNotificationCenter,
+    toggleControlCenter,
+    theme
+  } = useOSStore();
   const gesture = React.useRef<HomeGesture | null>(null);
 
   const isLight = theme === 'light' && !activeApp;
@@ -29,6 +39,14 @@ export const HomeIndicator: React.FC = () => {
     if (!g || g.opened) return;
     g.opened = true;
     disarm(g);
+    if (isNotificationCenterOpen) {
+      toggleNotificationCenter(false);
+      return;
+    }
+    if (isControlCenterOpen) {
+      toggleControlCenter(false);
+      return;
+    }
     if (!isAppSwitcherOpen) toggleAppSwitcher();
   };
 
@@ -46,10 +64,12 @@ export const HomeIndicator: React.FC = () => {
     const g = gesture.current;
     if (!g || g.opened) return;
     const travelled = g.startY - event.clientY;
-    if (travelled > HOLD_ARM_DISTANCE && !g.hold) {
-      // Holding after the upward travel is what separates "go home" from
-      // "open the App Switcher" — exactly the iOS 18 home-bar behaviour.
-      g.hold = window.setTimeout(openSwitcher, HOLD_DELAY_MS);
+    if (travelled > HOLD_ARM_DISTANCE) {
+      // The switcher only opens when the finger *stops* after travelling up.
+      // Re-arming on every move keeps a continuous swipe a plain "go home",
+      // even if the thumb takes a few hundred milliseconds to make it.
+      disarm(g);
+      g.hold = window.setTimeout(openSwitcher, HOLD_PAUSE_MS);
     } else if (travelled < 18) {
       disarm(g);
     }
@@ -65,6 +85,16 @@ export const HomeIndicator: React.FC = () => {
 
     const travelled = g.startY - event.clientY;
     const elapsed = performance.now() - g.startT;
+
+    // The home bar is the one spot the panels cannot cover, so a swipe up (or a
+    // tap) that starts here has to mean "dismiss the panel" first.
+    if (isNotificationCenterOpen || isControlCenterOpen) {
+      if (travelled > 24 || (Math.abs(travelled) < 10 && elapsed < 420)) {
+        if (isNotificationCenterOpen) toggleNotificationCenter(false);
+        if (isControlCenterOpen) toggleControlCenter(false);
+        return;
+      }
+    }
 
     if (isAppSwitcherOpen) {
       // Swiping up from the switcher lands on the Home Screen.
@@ -91,8 +121,13 @@ export const HomeIndicator: React.FC = () => {
 
   return (
     <div
-      className="absolute bottom-0 inset-x-0 z-[110] h-[30px] flex items-end justify-center pb-[8px] cursor-pointer pointer-events-auto select-none"
-      style={{ touchAction: 'none' }}
+      className="absolute bottom-0 inset-x-0 h-[30px] flex items-end justify-center pb-[8px] cursor-pointer pointer-events-auto select-none"
+      style={{
+        touchAction: 'none',
+        // Lift the bar over the App Switcher, which would otherwise cover the
+        // only place a swipe-up-to-home can start.
+        zIndex: isAppSwitcherOpen ? 116 : 110
+      }}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={handleUp}

@@ -15,7 +15,7 @@ import { ExpandedFocusSheet } from '../control-center/ExpandedFocusSheet';
 import { ExpandedTimerSheet } from '../control-center/ExpandedTimerSheet';
 import { ExpandedCalculatorSheet } from '../control-center/ExpandedCalculatorSheet';
 import { ControlsGallerySheet } from '../control-center/ControlsGallerySheet';
-import { IOS_EASE, IOS_SPRING_FAST, clamp } from '../../utils/motion';
+import { IOS_EASE, IOS_SPRING_FAST, clamp, swallowNextClick } from '../../utils/motion';
 
 const OPEN_DISTANCE = 210;
 const PAGE_STEP = 260;
@@ -35,24 +35,27 @@ export const ControlCenter: React.FC = () => {
   const [isGalleryOpen, setIsGalleryOpen] = React.useState(false);
   const [visible, setVisible] = React.useState(isControlCenterOpen);
   const [previewPage, setPreviewPage] = React.useState(controlCenterPage);
-  const [pageHeight, setPageHeight] = React.useState(0);
+  const [pageWidth, setPageWidth] = React.useState(0);
   const phase = React.useRef<'closed' | 'drag' | 'open' | 'closing'>('closed');
   const pageAreaRef = React.useRef<HTMLDivElement | null>(null);
 
   const progress = useMotionValue(isControlCenterOpen ? 1 : 0);
+  const dragY = useMotionValue(0);
   const scale = useTransform(progress, [0, 1], [0.86, 1]);
-  const panelY = useTransform(progress, [0, 1], [-34, 0]);
+  // The open spring and the follow-the-finger dismiss share one transform, so
+  // an interrupted swipe-up continues smoothly from wherever it was released.
+  const panelY = useTransform(() => (1 - progress.get()) * -34 + dragY.get());
   const radius = useTransform(progress, [0, 1], [46, 0]);
-  const dim = useTransform(progress, [0, 1], [0, 0.55]);
+  const dim = useTransform(() => progress.get() * 0.55 * (1 - Math.min(1, Math.max(0, -dragY.get()) / 320)));
 
   const pageCount = ccPages.length;
   const page = clamp(previewPage, 0, pageCount - 1);
 
-  // Track the pager viewport height so pages can be stacked and translated.
+  // Track the pager viewport width so pages can sit side by side and slide.
   React.useLayoutEffect(() => {
     const measure = () => {
-      const height = pageAreaRef.current?.clientHeight || 0;
-      setPageHeight(height);
+      const width = pageAreaRef.current?.clientWidth || 0;
+      setPageWidth(width);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -65,6 +68,7 @@ export const ControlCenter: React.FC = () => {
       setPreviewPage(controlCenterPage);
       if (phase.current === 'closed' || phase.current === 'closing') {
         phase.current = 'open';
+        dragY.set(0);
         setVisible(true);
         animate(progress, 1, IOS_SPRING_FAST);
       }
@@ -83,6 +87,7 @@ export const ControlCenter: React.FC = () => {
 
   const finishOpen = (targetPage: number) => {
     phase.current = 'open';
+    dragY.set(0);
     setPreviewPage(targetPage);
     setControlCenterPage(targetPage);
     toggleControlCenter(true);
@@ -94,12 +99,16 @@ export const ControlCenter: React.FC = () => {
     phase.current = 'closing';
     animate(progress, 0, { duration: 0.2, ease: IOS_EASE }).then(() => {
       phase.current = 'closed';
+      dragY.set(0);
       setVisible(false);
       setActiveSheet(null);
       setIsGalleryOpen(false);
       toggleControlCenterEdit(false);
       toggleControlCenter(false);
     });
+    // Let the panel glide off-screen with the finger's momentum instead of
+    // snapping back to rest before the close animation starts.
+    animate(dragY, -window.innerHeight * 0.6, { duration: 0.22, ease: IOS_EASE });
   };
 
   // ---- open from the top-right corner, following the finger -----------------
@@ -154,40 +163,55 @@ export const ControlCenter: React.FC = () => {
   };
 
   // ---- page navigation + swipe-up-to-close on the open panel ---------------
+  // Vertical swipes dismiss from anywhere (iOS only accepts them from the
+  // bottom strip, which is why a normal swipe-up felt dead); horizontal swipes
+  // switch pages, and the right-edge dots still jump straight to a page.
   const navRef = React.useRef<{
     startY: number;
     startX: number;
     startTime: number;
     base: number;
-    dismissZone: boolean;
+    mode: 'vertical' | 'horizontal' | null;
   } | null>(null);
   const [dragOffset, setDragOffset] = React.useState(0);
 
   const handlePanelPointerDown = (event: React.PointerEvent) => {
     if (isControlCenterEditing) return;
     const target = event.target as HTMLElement;
-    if (target.closest('[data-cc-tile]') || target.closest('button, a, input')) return;
-    const height = event.currentTarget.clientHeight;
+    // Sliders own the vertical axis of their own tile; everything else,
+    // including the tiles themselves, can start a dismiss swipe.
+    if (target.closest('[data-cc-slider]') || target.closest('input, a')) return;
     navRef.current = {
       startY: event.clientY,
       startX: event.clientX,
       startTime: performance.now(),
       base: page,
-      // Swiping up from the bottom strip (page name area) dismisses, like iOS.
-      dismissZone: event.clientY - event.currentTarget.getBoundingClientRect().top > height - 120
+      mode: null
     };
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {}
   };
 
   const handlePanelPointerMove = (event: React.PointerEvent) => {
     const nav = navRef.current;
     if (!nav) return;
     const dy = event.clientY - nav.startY;
-    // Rubber-band past the first and last page.
-    const atEdge = (nav.base === 0 && dy > 0) || (nav.base === pageCount - 1 && dy < 0);
-    setDragOffset(atEdge ? dy * 0.28 : dy);
+    const dx = event.clientX - nav.startX;
+    if (!nav.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      nav.mode = Math.abs(dy) >= Math.abs(dx) * 1.1 ? 'vertical' : 'horizontal';
+      // Capture only once the gesture has a direction, so a tap still reaches
+      // the control under the finger.
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {}
+    }
+    if (nav.mode === 'vertical') {
+      // Up follows the finger; down rubber-bands so it never looks stuck.
+      dragY.set(dy < 0 ? dy : dy * 0.12);
+      return;
+    }
+    const atEdge =
+      (nav.base === 0 && dx > 0) || (nav.base === pageCount - 1 && dx < 0);
+    setDragOffset(atEdge ? dx * 0.28 : dx);
   };
 
   const handlePanelPointerUp = (event: React.PointerEvent) => {
@@ -198,7 +222,12 @@ export const ControlCenter: React.FC = () => {
     const dx = event.clientX - nav.startX;
     const elapsed = Math.max(1, performance.now() - nav.startTime);
     const velocity = dy / elapsed;
+    const velocityX = dx / elapsed;
     setDragOffset(0);
+
+    // A dismiss swipe can start on a tile; swallow the click it would leave
+    // behind so the gesture does not also toggle that control.
+    if (nav.mode === 'vertical' && Math.abs(dy) > 8) swallowNextClick();
 
     // A plain tap on empty space dismisses Control Center, like iOS.
     if (Math.abs(dy) < 6 && Math.abs(dx) < 6 && elapsed < 450) {
@@ -206,22 +235,23 @@ export const ControlCenter: React.FC = () => {
       return;
     }
 
-    const threshold = Math.max(48, pageHeight * 0.16);
-    if (nav.dismissZone && dy < -30) {
-      close();
-      return;
-    }
-    if (dy < -threshold || velocity < -0.55) {
-      // Past the last page an upward swipe dismisses instead of paging.
-      if (nav.base >= pageCount - 1) {
+    if (nav.mode === 'vertical' || Math.abs(dy) > Math.abs(dx)) {
+      // Any real upward swipe dismisses, from any page.
+      if (dy < -54 || velocity < -0.4) {
         close();
         return;
       }
-      setControlCenterPage(Math.min(pageCount - 1, nav.base + 1));
-      setPreviewPage(Math.min(pageCount - 1, nav.base + 1));
+      animate(dragY, 0, IOS_SPRING_FAST);
       return;
     }
-    if (dy > threshold || velocity > 0.55) {
+
+    if (dx < -70 || velocityX < -0.45) {
+      const next = Math.min(pageCount - 1, nav.base + 1);
+      setControlCenterPage(next);
+      setPreviewPage(next);
+      return;
+    }
+    if (dx > 70 || velocityX > 0.45) {
       const next = Math.max(0, nav.base - 1);
       setControlCenterPage(next);
       setPreviewPage(next);
@@ -295,6 +325,10 @@ export const ControlCenter: React.FC = () => {
               y: panelY,
               borderRadius: radius,
               transformOrigin: 'top right',
+              // The panel owns both axes: without this the browser claims a
+              // vertical drag as a scroll and cancels the gesture (pointercancel)
+              // before it can dismiss.
+              touchAction: 'none',
               background: 'rgba(12,14,20,0.62)',
               backdropFilter: 'blur(42px) saturate(180%)',
               WebkitBackdropFilter: 'blur(42px) saturate(180%)',
@@ -337,24 +371,23 @@ export const ControlCenter: React.FC = () => {
               </button>
             </div>
 
-            {/* Pages */}
+            {/* Pages — horizontal track, so the vertical axis is free for dismiss */}
             <div
               ref={pageAreaRef}
               data-testid="cc-pages"
               className="relative flex-1 min-h-0 w-full overflow-hidden"
             >
               <motion.div
-                className="absolute inset-x-0 top-0"
-                animate={{ y: -page * pageHeight + dragOffset }}
+                className="absolute inset-0 flex"
+                animate={{ x: -page * pageWidth + dragOffset }}
                 transition={{ type: 'spring', stiffness: 360, damping: 34 }}
               >
                 {ccPages.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="w-full px-4 flex justify-center"
-                    style={{ height: pageHeight || undefined, minHeight: pageHeight || undefined }}
-                  >
-                    <div className="w-full pt-2 pb-3 overflow-y-auto no-scrollbar flex justify-center">
+                  <div key={item.id} className="shrink-0 w-full h-full px-4 flex justify-center">
+                    <div
+                      className="w-full pt-2 pb-3 overflow-y-auto no-scrollbar flex justify-center"
+                      style={{ touchAction: 'none' }}
+                    >
                       {renderPage(index)}
                     </div>
                   </div>
@@ -388,8 +421,9 @@ export const ControlCenter: React.FC = () => {
             {/* Page name — iOS shows it only while switching */}
             <div
               data-testid="cc-page-name"
-              className="shrink-0 pb-3 text-center text-[10px] font-medium text-white/40"
+              className="shrink-0 pb-3 flex flex-col items-center gap-1 text-[10px] font-medium text-white/40"
             >
+              <span className="h-1 w-8 rounded-full bg-white/25" />
               {ccPages[page]?.name}
             </div>
           </motion.div>

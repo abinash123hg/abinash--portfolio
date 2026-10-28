@@ -262,7 +262,7 @@ const DEFAULT_STATE: OSState = {
     }
     return DEFAULT_PLACED_WIDGETS;
   })(),
-  homeLayout: readStored<HomeSlot[]>('ios_home_layout_v1', DEFAULT_HOME_LAYOUT),
+  homeLayout: readStored<HomeSlot[]>('ios_home_layout_v2', DEFAULT_HOME_LAYOUT),
   iconAppearance: readStored<HomeIconAppearance>('ios_icon_appearance_v1', {
     mode: 'auto',
     tint: '#0A84FF',
@@ -1077,7 +1077,7 @@ export const useOSStore = () => {
       setOSState({ activeFolderId: id });
     },
     setHomeLayout: (layout: HomeSlot[]) => {
-      writeStored('ios_home_layout_v1', layout);
+      writeStored('ios_home_layout_v2', layout);
       setOSState({ homeLayout: layout });
     },
     moveHomeSlot: (slotId: string, page: number, col: number, row: number) => {
@@ -1092,7 +1092,7 @@ export const useOSStore = () => {
           if (target && slot.id === target.id) return { ...slot, page: moving.page, col: moving.col, row: moving.row };
           return slot;
         });
-        writeStored('ios_home_layout_v1', layout);
+        writeStored('ios_home_layout_v2', layout);
         return { ...prev, homeLayout: layout };
       });
     },

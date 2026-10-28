@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useOSStore } from '../../store/useOSStore';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
 import { AppId } from '../../types';
-import { IOS_SPRING, IOS_SPRING_FAST } from '../../utils/motion';
+import { IOS_SPRING, IOS_SPRING_FAST, swallowNextClick } from '../../utils/motion';
 import { sound } from '../../utils/audioHaptics';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
 
@@ -68,6 +68,23 @@ export const AppSwitcher: React.FC = () => {
     else toggleAppSwitcher();
   };
 
+  // The switcher covers the home bar, so the swipe up that goes home has to be
+  // read here. Gestures that start on a card belong to that card.
+  const swipe = React.useRef<{ y: number; x: number; t: number; onCard: boolean } | null>(null);
+
+  const endSwipe = (event: React.PointerEvent) => {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || start.onCard) return;
+    const travelled = start.y - event.clientY;
+    const drift = Math.abs(event.clientX - start.x) + Math.abs(event.clientY - start.y);
+    if (travelled > 40 || (drift < 8 && performance.now() - start.t < 500)) {
+      // The tap/click that follows would toggle the switcher right back open.
+      swallowNextClick();
+      dismissToHome();
+    }
+  };
+
   return (
     <AnimatePresence>
       {isAppSwitcherOpen && (
@@ -84,7 +101,17 @@ export const AppSwitcher: React.FC = () => {
           backdropFilter: 'blur(30px) saturate(140%)',
           WebkitBackdropFilter: 'blur(30px) saturate(140%)'
         }}
-        onClick={dismissToHome}
+        onPointerDown={(event) => {
+          const target = event.target as HTMLElement;
+          const onCard = !!target.closest('[data-switcher-card]');
+          // Claim the gesture so the browser does not cancel it as a pan.
+          if (!onCard) event.preventDefault();
+          swipe.current = { y: event.clientY, x: event.clientX, t: performance.now(), onCard };
+        }}
+        onPointerUp={endSwipe}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
       >
         {runningApps.length === 0 ? (
           <div className="text-center text-white/55 text-[13px]">No apps open</div>

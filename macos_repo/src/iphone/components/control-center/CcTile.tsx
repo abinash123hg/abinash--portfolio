@@ -127,6 +127,7 @@ const VerticalSlider: React.FC<{
   return (
     <div
       ref={ref}
+      data-cc-slider={mode}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         setDragging(true);

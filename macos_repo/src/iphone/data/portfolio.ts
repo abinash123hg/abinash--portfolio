@@ -307,7 +307,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Agentic Workflows', 'Oracle Cloud Infrastructure', 'Autonomous Agents', 'LLM Planning'],
       accentColor: 'from-red-600 to-amber-600',
       badgeLabel: 'Oracle Certified',
-      imageSrc: '/assets/certifications/oracle_page-0001.jpg',
+      imageSrc: '/assets/certifications/oracle_page-0001.avif',
       description: 'Official credential verifying expertise in Autonomous Agent design, OCI generative AI services, structured tool calling, and enterprise agentic planning.'
     },
     {
@@ -320,7 +320,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Business Intelligence', 'Data Strategy', 'Statistical Modeling', 'Tableau/Analytics'],
       accentColor: 'from-emerald-600 to-teal-600',
       badgeLabel: 'Deloitte Verified',
-      imageSrc: '/assets/certifications/deloitte_page-0001.jpg',
+      imageSrc: '/assets/certifications/deloitte_page-0001.avif',
       description: 'Simulation exploring enterprise data architecture, business intelligence dashboards, client advisory, and statistical risk modeling.'
     },
     {
@@ -333,7 +333,7 @@ export const PORTFOLIO_DATA = {
       skills: ['GenAI Data Analysis', 'Executive Reporting', 'Pattern Discovery', 'Predictive Insights'],
       accentColor: 'from-blue-600 to-cyan-600',
       badgeLabel: 'Tata Simulation',
-      imageSrc: '/assets/certifications/GenAI Powered Data Analytics Job Simulation_page-0001.jpg',
+      imageSrc: '/assets/certifications/GenAI Powered Data Analytics Job Simulation_page-0001.avif',
       description: 'Job simulation focused on applying generative AI to business analytics, automated reporting, anomaly detection, and decision support.'
     },
     {
@@ -346,7 +346,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Generative AI', 'Prompt Engineering', 'Visual AI Workflows', 'Creative Automation'],
       accentColor: 'from-purple-600 to-pink-600',
       badgeLabel: 'Adobe Certified',
-      imageSrc: '/assets/certifications/Adobe.jpg',
+      imageSrc: '/assets/certifications/Adobe.avif',
       description: 'Official credential from Adobe validating generative AI workflows, prompt design strategies, and marketing automation.'
     },
     {
@@ -359,7 +359,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Data Analytics', 'Exploratory Data Analysis', 'Predictive Modeling', 'Machine Learning'],
       accentColor: 'from-cyan-600 to-blue-600',
       badgeLabel: 'InternPe Verified',
-      imageSrc: '/assets/certifications/internpay.png',
+      imageSrc: '/assets/certifications/internpay.avif',
       description: 'Completed a practical data analytics and predictive modeling internship with InternPe, focused on exploratory analysis and machine learning workflows.'
     },
     {
@@ -372,7 +372,7 @@ export const PORTFOLIO_DATA = {
       skills: ['Deep Learning', 'Inventory Forecasting', 'Fine-Tuning', 'Python ML'],
       accentColor: 'from-orange-500 to-amber-500',
       badgeLabel: 'Skill India / NSDC',
-      imageSrc: '/assets/certifications/internship_tutorialspoint_page-0001.jpg',
+      imageSrc: '/assets/certifications/internship_tutorialspoint_page-0001.avif',
       description: 'Hands-on industrial training on building deep learning neural networks for inventory replenishment and demand forecasting.'
     }
   ] as Certification[],
@@ -525,7 +525,7 @@ export const PORTFOLIO_DATA = {
       rating: '8.7/10',
       color: 'from-rose-800 to-zinc-950',
       quote: 'Never meet your heroes.',
-      posterSrc: '/assets/favorites/The Boys.jpg',
+      posterSrc: '/assets/favorites/The Boys.avif',
       synopsis: 'A group of vigilantes sets out to take down corrupt superheroes who abuse their superpowers instead of using them for good.'
     },
     {
@@ -534,7 +534,7 @@ export const PORTFOLIO_DATA = {
       rating: '8.2/10',
       color: 'from-red-800 to-zinc-950',
       quote: 'Bella Ciao.',
-      posterSrc: '/assets/favorites/Money Heist.jpg',
+      posterSrc: '/assets/favorites/Money Heist.avif',
       synopsis: 'An unusual group of robbers attempt to carry out the most perfect robbery in Spanish history - stealing 2.4 billion euros from the Royal Mint of Spain.'
     },
     {
@@ -543,7 +543,7 @@ export const PORTFOLIO_DATA = {
       rating: '8.7/10',
       color: 'from-amber-900 to-zinc-950',
       quote: 'The question isn’t where, but when.',
-      posterSrc: '/assets/favorites/Dark.jpg',
+      posterSrc: '/assets/favorites/Dark.avif',
       synopsis: 'A family saga with a supernatural twist, set in a German town where the disappearance of two young children exposes the relationships among four families.'
     },
     {
@@ -552,7 +552,7 @@ export const PORTFOLIO_DATA = {
       rating: '8.5/10',
       color: 'from-sky-900 to-zinc-950',
       quote: 'Power is always dangerous.',
-      posterSrc: '/assets/favorites/vikings.jpg',
+      posterSrc: '/assets/favorites/vikings.avif',
       synopsis: 'Ragnar Lothbrok, a legendary Norse hero, rises from a simple farmer to the commander of Viking tribes and King of Denmark.'
     }
   ],
@@ -586,7 +586,7 @@ export const PORTFOLIO_DATA = {
       title: 'Urban Architecture & Skyline',
       category: 'Photography',
       description: 'Striking metropolitan architectural geometry captured with dramatic dynamic range and perspective.',
-      url: '/assets/photos/123760.jpg',
+      url: '/assets/photos/123760.avif',
       date: '2026',
       location: 'Metropolis'
     },
@@ -595,7 +595,7 @@ export const PORTFOLIO_DATA = {
       title: 'Nature & Landscape Focus',
       category: 'Landscape',
       description: 'Lush natural landscape highlighting tranquility, natural light, and organic depth.',
-      url: '/assets/photos/1566397.jpg',
+      url: '/assets/photos/1566397.avif',
       date: '2026',
       location: 'National Park'
     },
@@ -604,7 +604,7 @@ export const PORTFOLIO_DATA = {
       title: 'Minimalist Workspace & Code',
       category: 'Workspace',
       description: 'Clean engineer workstation aesthetic optimized for high-velocity software development.',
-      url: '/assets/photos/250542.jpg',
+      url: '/assets/photos/250542.avif',
       date: '2026',
       location: 'Dev Studio'
     },
@@ -613,7 +613,7 @@ export const PORTFOLIO_DATA = {
       title: 'AI Neural Lab Aesthetics',
       category: 'Technology',
       description: 'Atmospheric laboratory setting exploring generative intelligence and machine learning experimentation.',
-      url: '/assets/photos/26640376.jpg',
+      url: '/assets/photos/26640376.avif',
       date: '2026',
       location: 'AI Research Lab'
     },
@@ -622,7 +622,7 @@ export const PORTFOLIO_DATA = {
       title: 'Cyberpunk Neon Horizon',
       category: 'Nightscape',
       description: 'High-contrast nocturnal streetscape bathed in vibrant magenta and cyan illumination.',
-      url: '/assets/photos/295657.jpg',
+      url: '/assets/photos/295657.avif',
       date: '2026',
       location: 'Metropolitan Core'
     },
@@ -631,7 +631,7 @@ export const PORTFOLIO_DATA = {
       title: 'Atmospheric Sunset Horizon',
       category: 'Landscape',
       description: 'Warm twilight gradient capturing evening reflections and golden hour tones.',
-      url: '/assets/photos/38598.jpg',
+      url: '/assets/photos/38598.avif',
       date: '2026',
       location: 'Coastline'
     },
@@ -640,7 +640,7 @@ export const PORTFOLIO_DATA = {
       title: 'Modern Architecture Perspective',
       category: 'Architecture',
       description: 'Contemporary facade lines and structural elegance photographed under crisp daylight.',
-      url: '/assets/photos/4512060.jpg',
+      url: '/assets/photos/4512060.avif',
       date: '2026',
       location: 'Urban Hub'
     },
@@ -649,7 +649,7 @@ export const PORTFOLIO_DATA = {
       title: 'Geometric Symmetry & Glass',
       category: 'Architecture',
       description: 'Intricate glass reflections and mathematical symmetry in modern urban infrastructure.',
-      url: '/assets/photos/4512081.jpg',
+      url: '/assets/photos/4512081.avif',
       date: '2026',
       location: 'Financial Tower'
     },
@@ -658,7 +658,7 @@ export const PORTFOLIO_DATA = {
       title: 'Creative Studio Lighting',
       category: 'Photography',
       description: 'Controlled studio lighting and deep cinematic shadow contrast.',
-      url: '/assets/photos/7310.jpg',
+      url: '/assets/photos/7310.avif',
       date: '2026',
       location: 'Studio Pro'
     },
@@ -667,7 +667,7 @@ export const PORTFOLIO_DATA = {
       title: 'Studio Companion & Mascot',
       category: 'Portraits',
       description: 'Wholesome studio cat keeping developer spirits high during late-night model training runs.',
-      url: '/assets/images/cute_white_cat.jpg',
+      url: '/assets/images/cute_white_cat.avif',
       date: '2026',
       location: 'Home Studio'
     }

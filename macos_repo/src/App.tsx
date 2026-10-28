@@ -4,7 +4,8 @@ import { LandingDestination, LandingScreen } from './components/common/LandingSc
 import { DesktopBackground } from './components/mac/system/DesktopBackground';
 import { sound } from './utils/audioHaptics';
 import { ErrorPage, getPathErrorStatus, PortfolioErrorBoundary } from './components/common/ErrorPage';
-import { setOSState } from './iphone/store/useOSStore';
+import { getOSState, setOSState, useOSStore } from './iphone/store/useOSStore';
+import type { AppId } from './iphone/types';
 
 const DesktopMenuBar = lazy(() => import('./components/desktop/DesktopMenuBar').then(module => ({ default: module.DesktopMenuBar })));
 const DesktopDock = lazy(() => import('./components/desktop/DesktopDock').then(module => ({ default: module.DesktopDock })));
@@ -13,6 +14,127 @@ const DesktopSpotlight = lazy(() => import('./components/desktop/DesktopSpotligh
 const DesktopIconsHome = lazy(() => import('./components/desktop/DesktopIconsHome').then(module => ({ default: module.DesktopIconsHome })));
 const IPhoneView = lazy(() => import('./iphone/IPhoneView').then(module => ({ default: module.IPhoneView })));
 const IPadView = lazy(() => import('./iphone/IPadView').then(module => ({ default: module.IPadView })));
+
+interface HistoryState {
+  portfolio?: 'system' | 'app';
+  appId?: AppId;
+}
+
+/**
+ * Keeps the browser's back/forward stack in step with the simulator, so the
+ * Chrome back button walks app → Home → landing instead of dumping the
+ * visitor straight out of the portfolio. Chrome cannot script the browser's
+ * Home or tab-switcher buttons, so those reload the page at the landing
+ * screen — this bridge only has to keep the in-page stack honest.
+ */
+const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => void; onExit: () => void }> = ({ inSystem, onEnter, onExit }) => {
+  const { activeApp } = useOSStore();
+  const prevApp = useRef<string | null>(activeApp);
+  const collapsing = useRef(false);
+  const inSystemRef = useRef(inSystem);
+  inSystemRef.current = inSystem;
+  const callbacks = useRef({ onEnter, onExit });
+  callbacks.current = { onEnter, onExit };
+
+  const markerOf = () => (window.history.state as HistoryState | null)?.portfolio;
+
+  useEffect(() => {
+    if (!inSystem) {
+      prevApp.current = null;
+      return;
+    }
+    if (markerOf() !== 'system') {
+      window.history.pushState({ portfolio: 'system' } satisfies HistoryState, '');
+    }
+    // Not read from the store: an app opened by the landing CTA still needs
+    // its own history entry, so the next back press lands on Home.
+    prevApp.current = null;
+  }, [inSystem]);
+
+  useEffect(() => {
+    if (!inSystem) {
+      prevApp.current = activeApp;
+      return;
+    }
+    if (activeApp && !prevApp.current) {
+      if (markerOf() !== 'app') {
+        window.history.pushState({ portfolio: 'app', appId: activeApp } satisfies HistoryState, '');
+      }
+    } else if (!activeApp && prevApp.current && markerOf() === 'app') {
+      // Closed from inside the simulator: drop the app entry so the next
+      // system-back press goes Home → landing rather than doing nothing.
+      window.history.back();
+    }
+    prevApp.current = activeApp;
+  }, [activeApp, inSystem]);
+
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const marker = (event.state as HistoryState | null)?.portfolio;
+      if (collapsing.current) {
+        if (marker) return;
+        collapsing.current = false;
+        callbacks.current.onExit();
+        return;
+      }
+      if (marker === 'system') {
+        // Back from an app lands on the Home Screen.
+        const active = getOSState().activeApp;
+        prevApp.current = null;
+        if (active) {
+          setOSState({ activeApp: null, keyboardVisible: false, isAppSwitcherOpen: false, isControlCenterOpen: false });
+        } else {
+          callbacks.current.onEnter();
+        }
+        return;
+      }
+      if (marker === 'app') {
+        // Forward from Home reopens the app that was left.
+        if (!getOSState().activeApp) callbacks.current.onEnter((event.state as HistoryState)?.appId);
+        return;
+      }
+      prevApp.current = null;
+      callbacks.current.onExit();
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !inSystemRef.current) return;
+      const state = getOSState();
+      if (state.isAppSwitcherOpen) {
+        setOSState({ isAppSwitcherOpen: false });
+      } else if (state.isControlCenterOpen || state.isNotificationCenterOpen || state.isSpotlightOpen) {
+        setOSState({ isControlCenterOpen: false, isNotificationCenterOpen: false, isSpotlightOpen: false });
+      } else if (state.activeApp) {
+        setOSState({ activeApp: null, keyboardVisible: false });
+      } else {
+        window.history.back();
+      }
+    };
+
+    const onRestart = () => {
+      const marker = markerOf();
+      const steps = marker === 'app' ? 2 : marker === 'system' ? 1 : 0;
+      if (!steps) {
+        callbacks.current.onExit();
+        return;
+      }
+      collapsing.current = true;
+      callbacks.current.onExit();
+      window.history.go(-steps);
+    };
+
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('ios_restart_to_landing', onRestart);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('ios_restart_to_landing', onRestart);
+    };
+  }, []);
+
+  return null;
+};
 
 const PortfolioRoot: React.FC = () => {
   const { deviceMode, settings, resolvedTheme, openDesktopWindow } = useDevice();
@@ -27,49 +149,51 @@ const PortfolioRoot: React.FC = () => {
     document.documentElement.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 
-  const handleLandingExplore = (destination: LandingDestination = 'home') => {
-    if (landingTransitionStarted.current) return;
-    landingTransitionStarted.current = true;
-    setIsLandingLocked(false);
-
-    // Ensure iPhone begins on HomeScreen unlocked and all drawers closed
+  const returnToLanding = React.useCallback(() => {
+    setIsLandingLocked(true);
+    landingTransitionStarted.current = false;
     try {
       setOSState({
-        isLocked: false,
+        isLocked: true,
         activeApp: null,
+        isAppSwitcherOpen: false,
         isControlCenterOpen: false,
         isNotificationCenterOpen: false,
         isSpotlightOpen: false
       });
     } catch {}
-
-    if (deviceMode === 'desktop' && destination !== 'home') {
-      const desktopApp = destination === 'work' ? 'about' : destination === 'expertise' ? 'skills' : destination === 'contact' ? 'mail' : destination;
-      openDesktopWindow(desktopApp);
-    } else if (destination !== 'home') {
-      const mobileApp = destination === 'work' ? 'about' : destination === 'expertise' ? 'skills' : destination === 'contact' ? 'mail' : destination;
-      try {
-        setOSState({
-          activeApp: mobileApp
-        });
-      } catch {}
-    }
-  };
-
-  useEffect(() => {
-    const handleRestartToLanding = () => {
-      setIsLandingLocked(true);
-      landingTransitionStarted.current = false;
-      try {
-        setOSState({
-          isLocked: true,
-          activeApp: null
-        });
-      } catch {}
-    };
-    window.addEventListener('ios_restart_to_landing', handleRestartToLanding);
-    return () => window.removeEventListener('ios_restart_to_landing', handleRestartToLanding);
   }, []);
+
+  const enterSystem = React.useCallback((appId?: AppId) => {
+    landingTransitionStarted.current = true;
+    setIsLandingLocked(false);
+    try {
+      setOSState({
+        isLocked: false,
+        activeApp: appId ?? null,
+        isControlCenterOpen: false,
+        isNotificationCenterOpen: false,
+        isSpotlightOpen: false
+      });
+    } catch {}
+  }, []);
+
+  const handleLandingExplore = (destination: LandingDestination = 'home') => {
+    if (landingTransitionStarted.current) return;
+    const app =
+      destination === 'work' ? 'about'
+      : destination === 'expertise' ? 'skills'
+      : destination === 'contact' ? 'mail'
+      : destination === 'home' ? null
+      : destination;
+
+    if (deviceMode === 'desktop') {
+      if (app) openDesktopWindow(app);
+      enterSystem();
+      return;
+    }
+    enterSystem((app ?? undefined) as AppId | undefined);
+  };
 
   // Global Keyboard Shortcut (Cmd+K for Spotlight)
   useEffect(() => {
@@ -133,6 +257,8 @@ const PortfolioRoot: React.FC = () => {
         )}
 
       </Suspense>
+
+      <HistoryBridge inSystem={!isLandingLocked} onEnter={enterSystem} onExit={returnToLanding} />
 
       {dimAmount > 0 && (
         <div

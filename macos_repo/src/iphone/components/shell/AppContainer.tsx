@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence, animate, useMotionValue } from 'motion/react';
+import { motion, animate, useMotionValue } from 'motion/react';
 import { useOSStore } from '../../store/useOSStore';
 
 // App Components
@@ -52,15 +52,77 @@ interface EdgeDrag {
   vx: number;
 }
 
+interface WindowOrigin {
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  radius: number;
+}
+
+/** How many closed apps stay mounted. Reopening one of them skips its first render. */
+const CACHE_LIMIT = 3;
+/** The camera owns a live capture stream, so it is never kept while closed. */
+const LIVE_STREAM_APPS = new Set<string>(['camera']);
+/** Safety net in case the zoom's completion callback never lands. */
+const REVEAL_FALLBACK_MS = 700;
+
+const OPEN_WINDOW = { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, borderRadius: 0 };
+const HIDDEN_WINDOW = { scaleX: 0.92, scaleY: 0.92, opacity: 0, borderRadius: 44 };
+
 export const AppContainer: React.FC = () => {
   const { activeApp, theme, appOrigin, keyboardVisible } = useOSStore();
   const isDark = theme === 'dark';
 
-  const activeAppMeta = APPS_REGISTRY.find((a) => a.id === activeApp);
-  const appTitle = activeAppMeta?.name || (activeApp ? activeApp.charAt(0).toUpperCase() + activeApp.slice(1) : 'App');
-
   const edgeX = useMotionValue(0);
   const edgeDrag = React.useRef<EdgeDrag | null>(null);
+
+  /**
+   * Windows for the most recent apps stay mounted after they close. Rendering
+   * an app is what costs the frame budget, and keeping it costs a hidden tree —
+   * so the first open of an app reveals its content once the zoom has settled
+   * (a heavy first render cannot interrupt the spring) and every reopen is free.
+   */
+  const [windows, setWindows] = React.useState<string[]>([]);
+  const [prepared, setPrepared] = React.useState<string[]>([]);
+  const preparedRef = React.useRef<string[]>(prepared);
+  preparedRef.current = prepared;
+
+  const activeRef = React.useRef<string | null>(activeApp);
+  activeRef.current = activeApp;
+
+  /** Transform of the icon each window was opened from, used for its close. */
+  const closedOrigin = React.useRef<Record<string, WindowOrigin>>({});
+
+  const prepare = React.useCallback((appId: string) => {
+    if (preparedRef.current.includes(appId)) return;
+    React.startTransition(() => {
+      setPrepared((prev) => (prev.includes(appId) ? prev : [...prev, appId]));
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (!activeApp) return;
+    setWindows((prev) => {
+      const next = prev.includes(activeApp) ? prev : [...prev, activeApp];
+      const cacheable = next.filter((id) => !LIVE_STREAM_APPS.has(id));
+      if (cacheable.length <= CACHE_LIMIT) return next;
+      const evicted = new Set(cacheable.slice(0, cacheable.length - CACHE_LIMIT));
+      return next.filter((id) => !evicted.has(id));
+    });
+  }, [activeApp]);
+
+  // Released only once its close animation is over, so the stream is not cut
+  // while the window is still on screen.
+  React.useEffect(() => {
+    if (activeApp === 'camera' || !windows.includes('camera')) return;
+    const timer = window.setTimeout(() => {
+      setWindows((prev) => prev.filter((id) => id !== 'camera'));
+      setPrepared((prev) => prev.filter((id) => id !== 'camera'));
+      delete closedOrigin.current.camera;
+    }, 480);
+    return () => window.clearTimeout(timer);
+  }, [activeApp, windows]);
 
   /**
    * Transform that puts the window exactly on top of the icon that was tapped:
@@ -81,6 +143,18 @@ export const AppContainer: React.FC = () => {
       radius: Math.round(appOrigin.w * 0.225)
     };
   }, [appOrigin, activeApp]);
+
+  // Remember where this app's icon sat when it opened, so its close lands back
+  // on the same squircle even if the Home Screen has moved on since.
+  React.useLayoutEffect(() => {
+    if (activeApp && originTransform) closedOrigin.current[activeApp] = originTransform;
+  }, [activeApp, originTransform]);
+
+  React.useEffect(() => {
+    if (!activeApp || prepared.includes(activeApp)) return;
+    const timer = window.setTimeout(() => prepare(activeApp), REVEAL_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeApp, prepared, prepare]);
 
   const viewportLeft = () => {
     const viewport = document.querySelector('.ios-device-viewport');
@@ -144,8 +218,8 @@ export const AppContainer: React.FC = () => {
     animate(edgeX, 0, IOS_SPRING_FAST);
   };
 
-  const renderActiveApp = () => {
-    switch (activeApp) {
+  const renderApp = (appId: string) => {
+    switch (appId) {
       case 'recruiter':
         return <RecruiterApp />;
       case 'about':
@@ -219,65 +293,78 @@ export const AppContainer: React.FC = () => {
       case 'wallet':
         return <WalletApp />;
       default:
-        return <EmptyState title={activeApp || 'App'} />;
+        return <EmptyState title={appId || 'App'} />;
     }
   };
 
   const restingBottom = keyboardVisible ? 'var(--ios-keyboard-height, 268px)' : 'var(--home-indicator-h)';
 
+  const closedWindow = (appId: string) => {
+    const origin = closedOrigin.current[appId];
+    return origin
+      ? {
+          x: origin.x,
+          y: origin.y,
+          scaleX: origin.scaleX,
+          scaleY: origin.scaleY,
+          opacity: 0,
+          borderRadius: origin.radius
+        }
+      : HIDDEN_WINDOW;
+  };
+
+  const openFrom = originTransform
+    ? { ...originTransform, opacity: 1 }
+    : { opacity: 0, scaleX: 0.94, scaleY: 0.94, y: 36 };
+
   return (
-    <AnimatePresence>
-      {activeApp && (
-        <motion.div
-          key={activeApp}
-          data-testid="app-window"
-          initial={
-            originTransform
-              ? {
-                  x: originTransform.x,
-                  y: originTransform.y,
-                  scaleX: originTransform.scaleX,
-                  scaleY: originTransform.scaleY,
-                  opacity: 1,
-                  borderRadius: originTransform.radius
-                }
-              : { opacity: 0, scaleX: 0.94, scaleY: 0.94, y: 36 }
-          }
-          animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, borderRadius: 0 }}
-          exit={
-            originTransform
-              ? {
-                  x: originTransform.x,
-                  y: originTransform.y,
-                  scaleX: originTransform.scaleX,
-                  scaleY: originTransform.scaleY,
-                  opacity: 0.6,
-                  borderRadius: originTransform.radius
-                }
-              : { opacity: 0, scaleX: 0.93, scaleY: 0.93, y: 40 }
-          }
-          transition={IOS_SPRING_FAST}
-          style={{ transformOrigin: '50% 50%' }}
-          onPointerDown={handleEdgeDown}
-          onPointerMove={handleEdgeMove}
-          onPointerUp={finishEdge}
-          onPointerCancel={finishEdge}
-          className={`absolute inset-0 z-20 flex flex-col overflow-hidden pt-[var(--ios-statusbar-total,3.4rem)] ${
-            isDark ? 'bg-black' : 'bg-zinc-100'
-          }`}
-        >
-          <motion.div className="flex-1 min-h-0 flex flex-col" style={{ x: edgeX }}>
-            <div
-              className="flex-1 min-h-0 flex flex-col"
-              style={{ paddingBottom: restingBottom }}
-            >
-              <PullToRefresh appName={appTitle} disabled={activeApp === 'camera'}>
-                {renderActiveApp()}
-              </PullToRefresh>
-            </div>
+    <>
+      {windows.map((appId) => {
+        const isActive = appId === activeApp;
+        const meta = APPS_REGISTRY.find((app) => app.id === appId);
+        const appTitle = meta?.name || appId.charAt(0).toUpperCase() + appId.slice(1);
+        return (
+          <motion.div
+            key={appId}
+            data-app-window={appId}
+            data-testid={isActive ? 'app-window' : undefined}
+            initial={openFrom}
+            animate={isActive ? OPEN_WINDOW : closedWindow(appId)}
+            transition={IOS_SPRING_FAST}
+            style={{
+              zIndex: isActive ? 20 : 19,
+              pointerEvents: isActive ? 'auto' : 'none',
+              transformOrigin: '50% 50%',
+              willChange: 'transform, opacity'
+            }}
+            aria-hidden={!isActive}
+            inert={!isActive}
+            onAnimationComplete={() => {
+              if (activeRef.current === appId) prepare(appId);
+            }}
+            onPointerDown={handleEdgeDown}
+            onPointerMove={handleEdgeMove}
+            onPointerUp={finishEdge}
+            onPointerCancel={finishEdge}
+            className={`absolute inset-0 flex flex-col overflow-hidden pt-[var(--ios-statusbar-total,3.4rem)] ${
+              isDark ? 'bg-black' : 'bg-zinc-100'
+            }`}
+          >
+            <motion.div className="flex-1 min-h-0 flex flex-col" style={{ x: edgeX }}>
+              <div
+                className="flex-1 min-h-0 flex flex-col"
+                style={{ paddingBottom: restingBottom }}
+              >
+                {prepared.includes(appId) ? (
+                  <PullToRefresh appName={appTitle} disabled={appId === 'camera'}>
+                    {renderApp(appId)}
+                  </PullToRefresh>
+                ) : null}
+              </div>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        );
+      })}
+    </>
   );
 };

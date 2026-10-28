@@ -27,3 +27,18 @@ export const prefersReducedMotion = () =>
 
 /** Linear interpolation used by drag-driven transforms. */
 export const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+
+/**
+ * A drag that starts on a control still ends with a click on it. Swallow that
+ * one click so the gesture only moves the surface it was aimed at.
+ */
+export const swallowNextClick = () => {
+  if (typeof window === 'undefined') return;
+  const stop = (event: MouseEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    window.removeEventListener('click', stop, true);
+  };
+  window.addEventListener('click', stop, true);
+  window.setTimeout(() => window.removeEventListener('click', stop, true), 320);
+};
