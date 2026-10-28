@@ -54,6 +54,8 @@ export interface ProjectItem {
   featured?: boolean;
   color: string;
   iconName: string;
+  /** Bundled cover art for the project card (e.g. /assets/projects/mlops.avif) */
+  image?: string;
   caseStudy?: CaseStudyDetails;
 }
 

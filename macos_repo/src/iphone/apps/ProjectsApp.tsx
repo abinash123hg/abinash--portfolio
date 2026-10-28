@@ -130,11 +130,12 @@ export const ProjectsApp: React.FC = () => {
                 : 'bg-white border-zinc-200 hover:border-blue-500/40 text-zinc-900'
             }`}
           >
-            {/* Live thumbnail — screenshot of the project's own GitHub page */}
+            {/* Bundled cover art, with the live GitHub screenshot as fallback */}
             <ProjectThumbnail
               url={project.githubUrl}
               title={project.title}
               accent="#0ea5e9"
+              image={project.image}
               className="w-full aspect-[16/9] rounded-2xl mb-3 border border-white/10"
             />
 

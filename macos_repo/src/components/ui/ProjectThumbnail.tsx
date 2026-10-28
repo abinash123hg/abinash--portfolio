@@ -9,41 +9,50 @@ interface ProjectThumbnailProps {
   accent?: string;
   /** Extra classes for the outer frame (size, rounding) */
   className?: string;
+  /** Locally bundled AVIF cover art; preferred over the live screenshot */
+  image?: string;
 }
 
 /** Strip .git and whitespace for clean repo paths */
 const cleanRepoUrl = (url: string) => url.trim().replace(/\.git$/, '');
 
 /**
- * Live thumbnail derived 100% from the project's own links — no static jpgs:
- *  1. mshots (GitHub's link-preview screenshot service) renders the live page.
- *  2. If it fails, fall back to GitHub's official OpenGraph social card.
+ * Thumbnail for a project card:
+ *  0. The project's own bundled cover art (AVIF) when one is provided.
+ *  1. Otherwise mshots (GitHub's link-preview screenshot service) renders the live page.
+ *  2. If that fails, fall back to GitHub's official OpenGraph social card.
  *  3. Last resort: gradient placeholder with the project monogram.
  */
 export const ProjectThumbnail: React.FC<ProjectThumbnailProps> = ({
   url,
   title,
   accent = '#0ea5e9',
-  className = ''
+  className = '',
+  image,
 }) => {
   const repoUrl = cleanRepoUrl(url);
   const isGithub = repoUrl.includes('github.com');
   const repoPath = isGithub ? repoUrl.replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '') : '';
 
+  const [localFailed, setLocalFailed] = useState(false);
   const [fallbackToOg, setFallbackToOg] = useState(false);
   const [imgReady, setImgReady] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
-  // Reset state when the project link changes
+  // Reset state when the project link or cover art changes
   useEffect(() => {
+    setLocalFailed(false);
     setFallbackToOg(false);
     setImgReady(false);
     setImgFailed(false);
-  }, [repoUrl]);
+  }, [repoUrl, image]);
 
-  const src = fallbackToOg && repoPath
-    ? `https://opengraph.githubassets.com/1/${repoPath}`
-    : `https://s0.wp.com/mshots/v1/${encodeURIComponent(repoUrl)}?w=1200&h=675`;
+  const useLocalImage = Boolean(image) && !localFailed;
+  const src = useLocalImage
+    ? (image as string)
+    : fallbackToOg && repoPath
+      ? `https://opengraph.githubassets.com/1/${repoPath}`
+      : `https://s0.wp.com/mshots/v1/${encodeURIComponent(repoUrl)}?w=1200&h=675`;
 
   const showImage = !imgFailed;
   const monogram = title.trim().charAt(0).toUpperCase();
@@ -74,11 +83,13 @@ export const ProjectThumbnail: React.FC<ProjectThumbnailProps> = ({
       {showImage && (
         <img
           src={src}
-          alt={`${title} — live preview`}
+          alt={`${title} — project thumbnail`}
           loading="lazy"
           onLoad={() => setImgReady(true)}
           onError={() => {
-            if (!fallbackToOg && repoPath) {
+            if (useLocalImage) {
+              setLocalFailed(true);
+            } else if (!fallbackToOg && repoPath) {
               setFallbackToOg(true);
             } else {
               setImgFailed(true);

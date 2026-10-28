@@ -206,11 +206,12 @@ export const ProjectsApp: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {activeTab === 'case-study' && cs ? (
             <div className="space-y-6 max-w-4xl">
-              {/* Live project thumbnail — generated from the project's own GitHub link */}
+              {/* Bundled cover art, with the live GitHub screenshot as fallback */}
               <ProjectThumbnail
                 url={selectedProject.githubUrl}
                 title={selectedProject.title}
                 accent={selectedProject.color}
+                image={selectedProject.image}
                 className="w-full aspect-video rounded-2xl border border-neutral-800 shadow-xl"
               />
 
@@ -371,11 +372,12 @@ export const ProjectsApp: React.FC = () => {
           ) : activeTab === 'overview' || !cs ? (
             /* Traditional Overview Tab */
             <>
-              {/* Live project thumbnail — generated from the project's own GitHub link */}
+              {/* Bundled cover art, with the live GitHub screenshot as fallback */}
               <ProjectThumbnail
                 url={selectedProject.githubUrl}
                 title={selectedProject.title}
                 accent={selectedProject.color}
+                image={selectedProject.image}
                 className="w-full aspect-video rounded-2xl border border-neutral-800 shadow-xl"
               />
 

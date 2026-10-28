@@ -77,6 +77,7 @@ export const PORTFOLIO_DATA = {
       results: 'Decreased manual exploratory data analysis and baseline model iteration cycles from hours to under 3 minutes.',
       evaluation: 'Benchmarked across standard UCI and Kaggle classification tabular sets with automated cross-validation and confusion matrix diagnostics.',
       githubUrl: 'https://github.com/abinash123hg/agentic-mlops-mcp-engine.git',
+      image: '/assets/projects/mlops.avif',
       liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
@@ -122,6 +123,7 @@ export const PORTFOLIO_DATA = {
       results: 'Reached 94.2% context precision and cut hallucination rates by 42% over standard naïve chunking.',
       evaluation: 'Evaluated using LlamaIndex Ragas test suites for faithfulness, answer relevancy, and context recall.',
       githubUrl: 'https://github.com/abinash123hg/Document-RAG-Agent',
+      image: '/assets/projects/documentrag.avif',
       liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
@@ -167,6 +169,7 @@ export const PORTFOLIO_DATA = {
       results: 'Accelerated Mean Time to Acknowledge (MTTA) by 68% with 74.5% automated end-to-end resolution of tier-1 issues.',
       evaluation: 'Tested against simulated GitHub issue and deployment incident traces with strict tool schema assert validations.',
       githubUrl: 'https://github.com/abinash123hg/team-copilot-agent',
+      image: '/assets/projects/teamcopilot.avif',
       liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
@@ -210,6 +213,7 @@ export const PORTFOLIO_DATA = {
       results: 'Delivered +19.4% click-through rate lift with 0.892 NDCG@10 on benchmark test sets.',
       evaluation: 'Evaluated with offline NDCG, MAP, and MRR ranking metrics on multi-class clickstream logs.',
       githubUrl: 'https://github.com/abinash123hg/neuralrank-explain',
+      image: '/assets/projects/neuralrank.avif',
       featured: false
     }
   ] as Project[],
