@@ -45,6 +45,13 @@ The on-screen keyboard only appears on pointer-precise devices (`pointer: fine`)
 | App Switcher | Tap a card / backdrop | Resume app / return Home |
 | Dynamic Island | Tap | Open the matching app (music, clock, phone, projects…) |
 | Dynamic Island | Long-press | Expand to the 232×86 detail card |
+| Calendar | Swipe left / right on the month grid | Previous / next month |
+| Calendar | Tap **Calendars** or **+** | Sheet slides up; left-edge swipe or the backdrop dismisses it |
+| Music | Tap the mini player | Slide up the full Now Playing screen |
+| Music | Swipe down on Now Playing (or chevron) | Collapse to the mini player and library tabs |
+| Photos | Swipe left / right in the viewer | Next / previous photo |
+| Photos | Left-edge swipe in the viewer | Close back to the grid |
+| Camera | Tap the preview | Tap-to-focus reticle |
 | Keyboard | Tap a field | On-screen QWERTY (desktop), shift double-tap = caps |
 | Keyboard | Chevron | Dismiss the keyboard |
 

@@ -68,12 +68,17 @@ export const resolveMediaUrl = (filename: string, subfolder?: string): string =>
 };
 
 const AVIF_SOURCE = /\.(jpe?g|png|webp)$/i;
+// Only these folders ship pre-built .avif siblings. <picture> never falls back
+// after a selected source fails to load, so advertising a missing .avif breaks
+// the image outright.
+const AVIF_FOLDERS = ['/assets/photos/', '/assets/projects/', '/assets/favorites/', '/assets/certifications/'];
 
 // Same asset, modern format. Safari/Chrome pick the AVIF source; anything else
 // falls back to the original file through <picture>.
 export const resolveMediaAvif = (filename: string, subfolder?: string): string => {
   const url = resolveMediaUrl(filename, subfolder);
   if (!url || url.startsWith('data:') || !AVIF_SOURCE.test(url)) return '';
+  if (!AVIF_FOLDERS.some((folder) => url.startsWith(folder))) return '';
   return encodeURI(url.replace(AVIF_SOURCE, '.avif'));
 };
 

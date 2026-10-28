@@ -11,6 +11,7 @@ import { IOSKeyboard } from './IOSKeyboard';
 import { HomeScreen } from './HomeScreen';
 import { NotificationCenter } from '../notifications/NotificationCenter';
 import { NotificationBanner } from '../notifications/NotificationBanner';
+import { ToastBanner } from './ToastBanner';
 import { FolderModal } from './FolderModal';
 import { WidgetGallery } from '../widgets/WidgetGallery';
 import { getWallpaperById } from '../../data/wallpapers';
@@ -106,6 +107,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
           {isLocked && <LockScreen />}
           <NotificationCenter />
           <NotificationBanner />
+          <ToastBanner />
           <ControlCenter />
           <AppSwitcher />
           <Spotlight />

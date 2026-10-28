@@ -1,277 +1,527 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  Image as ImageIcon,
-  X,
   ChevronLeft,
-  ChevronRight,
-  Share2,
-  Calendar,
-  MapPin,
-  Sparkles,
+  Heart,
+  Images,
   Info,
-  CheckCircle2
+  LayoutGrid,
+  Search,
+  Share2,
+  X
 } from 'lucide-react';
-import { AppHeader } from '../components/ui/AppHeader';
 import { useOSStore } from '../store/useOSStore';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { resolveMediaAvif, resolveMediaUrl } from '../utils/mediaResolver';
 import { PhotoItem } from '../types';
+import { IOS_SPRING_SNAP } from '../utils/motion';
+import { sound } from '../utils/audioHaptics';
+
+type Segment = 'years' | 'months' | 'all';
+type Tab = 'library' | 'albums' | 'search';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTH_INDEX: Record<string, number> = {
+  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
+};
+const ACCENT = '#0a84ff';
+
+interface PhotoGroup {
+  key: string;
+  label: string;
+  sortKey: number;
+  photos: PhotoItem[];
+}
+
+const parseDate = (value?: string) => {
+  if (!value) return null;
+  const text = value.trim();
+  const withMonth = /^([A-Za-z]{3})[a-z]*\s+\d{1,2},\s+(\d{4})$/.exec(text);
+  if (withMonth && MONTH_INDEX[withMonth[1]] !== undefined) {
+    return { year: Number(withMonth[2]), month: MONTH_INDEX[withMonth[1]] as number | null };
+  }
+  const yearOnly = /^(\d{4})$/.exec(text);
+  if (yearOnly) return { year: Number(yearOnly[1]), month: null };
+  return null;
+};
+
+const groupPhotos = (photos: PhotoItem[]): PhotoGroup[] => {
+  const groups = new Map<string, PhotoGroup>();
+  photos.forEach((photo) => {
+    const parsed = parseDate(photo.date);
+    const label = parsed
+      ? parsed.month !== null
+        ? `${MONTHS[parsed.month]} ${parsed.year}`
+        : String(parsed.year)
+      : 'Recents';
+    const sortKey = parsed ? parsed.year * 100 + (parsed.month ?? -1) : Number.MAX_SAFE_INTEGER;
+    const existing = groups.get(label);
+    if (existing) existing.photos.push(photo);
+    else groups.set(label, { key: label, label, sortKey, photos: [photo] });
+  });
+  return [...groups.values()].sort((a, b) => b.sortKey - a.sortKey);
+};
+
+const PhotoImage: React.FC<{ photo: PhotoItem; className: string; alt?: string }> = ({ photo, className, alt }) => (
+  <picture className="contents">
+    <source srcSet={resolveMediaAvif(photo.url)} type="image/avif" />
+    <img src={resolveMediaUrl(photo.url)} alt={alt ?? photo.title} className={className} loading="lazy" />
+  </picture>
+);
 
 export const PhotosApp: React.FC = () => {
   const { theme, showToast, capturedPhotos } = useOSStore();
   const isDark = theme === 'dark';
 
-  const photos = [...capturedPhotos, ...PORTFOLIO_DATA.photos];
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const photos = useMemo(() => [...capturedPhotos, ...PORTFOLIO_DATA.photos], [capturedPhotos]);
+  const groups = useMemo(() => groupPhotos(photos), [photos]);
+  const years = useMemo(() => {
+    const map = new Map<string, PhotoItem[]>();
+    photos.forEach((photo) => {
+      const parsed = parseDate(photo.date);
+      const year = parsed ? String(parsed.year) : '2026';
+      map.set(year, [...(map.get(year) ?? []), photo]);
+    });
+    return [...map.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
+  }, [photos]);
+
+  const [tab, setTab] = useState<Tab>('library');
+  const [segment, setSegment] = useState<Segment>('all');
+  const [viewer, setViewer] = useState<{ list: PhotoItem[]; index: number } | null>(null);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [showInfo, setShowInfo] = useState(false);
+  const [albumFilter, setAlbumFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
-  const categories = ['All', ...Array.from(new Set(photos.map((p) => p.category)))];
+  const albums = useMemo(() => {
+    const map = new Map<string, PhotoItem[]>();
+    photos.forEach((photo) => map.set(photo.category, [...(map.get(photo.category) ?? []), photo]));
+    return [...map.entries()].sort((a, b) => b[1].length - a[1].length);
+  }, [photos]);
 
-  const filteredPhotos = selectedCategory === 'All'
-    ? photos
-    : photos.filter((p) => p.category === selectedCategory);
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return photos.filter((photo) =>
+      [photo.title, photo.category, photo.location, photo.description].some((value) => (value ?? '').toLowerCase().includes(q))
+    );
+  }, [photos, query]);
 
-  const activePhoto = selectedIndex !== null ? filteredPhotos[selectedIndex] : null;
+  const activePhoto = viewer ? viewer.list[viewer.index] : null;
+
+  const openViewer = (list: PhotoItem[], index: number) => {
+    sound.tap();
+    setShowInfo(false);
+    setViewer({ list, index });
+  };
 
   React.useEffect(() => {
     const onEdgeBack = (event: Event) => {
-      if (selectedIndex === null) return;
+      if (!viewer) return;
       event.preventDefault();
-      setSelectedIndex(null);
+      setViewer(null);
     };
     window.addEventListener('ios:edge-back', onEdgeBack);
     return () => window.removeEventListener('ios:edge-back', onEdgeBack);
-  }, [selectedIndex]);
+  }, [viewer]);
 
-  const handleNext = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (selectedIndex !== null) {
-      setSelectedIndex((selectedIndex + 1) % filteredPhotos.length);
-    }
+  const step = (delta: number) => {
+    setViewer((current) => {
+      if (!current) return current;
+      const next = (current.index + delta + current.list.length) % current.list.length;
+      return { ...current, index: next };
+    });
+    setShowInfo(false);
   };
 
-  const handlePrev = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (selectedIndex !== null) {
-      setSelectedIndex((selectedIndex - 1 + filteredPhotos.length) % filteredPhotos.length);
-    }
-  };
-
-  // Touch Swipe Handlers for mobile swipe gestures
-  const minSwipeDistance = 50;
-
-  const onTouchStart = (e: React.TouchEvent) => {
+  const minSwipe = 50;
+  const onTouchStart = (event: React.TouchEvent) => {
     setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
+    setTouchStart(event.targetTouches[0].clientX);
   };
-
-  const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
+  const onTouchMove = (event: React.TouchEvent) => setTouchEnd(event.targetTouches[0].clientX);
   const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
+    if (touchStart === null || touchEnd === null) return;
     const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    if (isLeftSwipe) {
-      handleNext();
-    } else if (isRightSwipe) {
-      handlePrev();
-    }
+    if (Math.abs(distance) < minSwipe) return;
+    step(distance > 0 ? 1 : -1);
   };
 
-  const handleShare = (photo: PhotoItem, e: React.MouseEvent) => {
-    e.stopPropagation();
-    showToast({
-      id: `photo-share-${photo.id}`,
-      title: 'Photo Shared',
-      subtitle: photo.title
+  const toggleFavorite = () => {
+    if (!activePhoto) return;
+    sound.tap();
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(activePhoto.id)) next.delete(activePhoto.id);
+      else next.add(activePhoto.id);
+      return next;
     });
   };
 
-  return (
-    <div className={`flex-1 min-h-0 w-full flex flex-col justify-between overflow-hidden pb-16 select-none ${
-      isDark ? 'bg-zinc-950 text-white' : 'bg-zinc-50 text-zinc-900'
-    }`}>
-      <AppHeader
-        title="Photos"
-        subtitle="Verified Portraits & Highlights"
-        rightAction={
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
-            {photos.length} Photos
-          </span>
-        }
-      />
+  const sharePhoto = () => {
+    if (!activePhoto) return;
+    showToast({ id: `photo-share-${activePhoto.id}`, title: 'Photo Shared', subtitle: activePhoto.title });
+  };
 
-      {/* Category Filter Pills */}
-      <div className="px-3.5 pt-2 pb-2 flex gap-2 overflow-x-auto no-scrollbar border-b border-white/5">
-        {categories.map((cat) => (
+  const grid = (list: PhotoItem[], options?: { columns?: 3 | 2 }) => {
+    const cols = options?.columns === 2 ? 'grid-cols-2' : 'grid-cols-3';
+    return (
+      <div className={`grid ${cols} gap-[2px]`}>
+        {list.map((photo, index) => (
           <button
-            key={cat}
-            onClick={() => {
-              setSelectedCategory(cat);
-              setSelectedIndex(null);
-            }}
-            className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-              selectedCategory === cat
-                ? 'bg-blue-600 text-white shadow-md'
-                : isDark
-                ? 'bg-zinc-900/90 text-zinc-400 hover:text-white border border-white/5'
-                : 'bg-zinc-200 text-zinc-700 hover:text-black border border-zinc-300'
-            }`}
+            key={photo.id}
+            type="button"
+            data-testid={`photo-${photo.id}`}
+            onClick={() => openViewer(list, index)}
+            className="relative aspect-square overflow-hidden bg-zinc-800 active:opacity-80"
           >
-            {cat}
+            <PhotoImage photo={photo} className="w-full h-full object-cover" />
+            {favorites.has(photo.id) && (
+              <Heart className="absolute bottom-1.5 left-1.5 w-3.5 h-3.5 fill-white text-white drop-shadow" />
+            )}
           </button>
         ))}
       </div>
+    );
+  };
 
-      {/* Main Grid Viewport */}
-      <div className="flex-1 overflow-y-auto no-scrollbar p-3.5 space-y-3.5">
-        {/* Real Photos Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          {filteredPhotos.map((photo, idx) => (
-            <motion.div
-              key={photo.id}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setSelectedIndex(idx)}
-              className={`rounded-2xl overflow-hidden border cursor-pointer group shadow-sm flex flex-col transition-all ${
-                isDark ? 'bg-zinc-900 border-white/10 hover:border-blue-500/40' : 'bg-white border-zinc-200 hover:border-blue-500/40'
-              }`}
-            >
-              <div className="h-36 w-full bg-zinc-800 relative overflow-hidden">
-                <picture className="contents">
-                  <source srcSet={resolveMediaAvif(photo.url)} type="image/avif" />
-                  <img
-                    src={resolveMediaUrl(photo.url)}
-                    alt={photo.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                </picture>
-                <span className="absolute bottom-2 left-2 text-[9px] font-bold uppercase bg-black/70 text-white px-2 py-0.5 rounded-full backdrop-blur-md">
-                  {photo.category}
-                </span>
-              </div>
+  const tile = (list: PhotoItem[], label: string, count: number, onOpen: () => void, height = 'h-[150px]') => (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`relative w-full ${height} rounded-lg overflow-hidden bg-zinc-800 text-left active:opacity-85`}
+    >
+      <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-[2px]">
+        {(list.length >= 4 ? list.slice(0, 4) : [...list, ...list, ...list, ...list].slice(0, 4)).map((photo, index) => (
+          <PhotoImage key={`${photo.id}-${index}`} photo={photo} className="w-full h-full object-cover" />
+        ))}
+      </div>
+      <div className="absolute inset-x-0 bottom-0 px-2.5 pt-6 pb-1.5 bg-gradient-to-t from-black/70 to-transparent">
+        <div className="text-[13px] font-semibold text-white truncate">{label}</div>
+        <div className="text-[11px] text-white/70">{count} Photos</div>
+      </div>
+    </button>
+  );
 
-              <div className="p-2.5 flex flex-col justify-between">
-                <h3 className="text-xs font-bold leading-snug line-clamp-1 text-white">
-                  {photo.title}
-                </h3>
-                <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-1">
-                  <span>{photo.date || '2026'}</span>
-                  <span className="truncate">{photo.location || 'Odisha, India'}</span>
-                </div>
-              </div>
-            </motion.div>
+  const renderLibrary = () => {
+    if (segment === 'years') {
+      return (
+        <div className="px-1 pt-2 space-y-2">
+          {years.map(([year, list]) => (
+            <React.Fragment key={year}>
+              {tile(list, year, list.length, () => {
+                sound.tap();
+                setSegment('all');
+              }, 'h-[220px]')}
+            </React.Fragment>
           ))}
+        </div>
+      );
+    }
+    if (segment === 'months') {
+      return (
+        <div className="px-1 pt-2 grid grid-cols-2 gap-2">
+          {groups.map((group) => (
+            <React.Fragment key={group.key}>
+              {tile(group.photos, group.label, group.photos.length, () => {
+                sound.tap();
+                setSegment('all');
+              })}
+            </React.Fragment>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <div data-testid="photos-grid">
+        {groups.map((group) => (
+          <div key={group.key}>
+            <div className={`px-3 pt-4 pb-1.5 text-[13px] font-semibold ${isDark ? 'text-white/85' : 'text-black/80'}`}>
+              {group.label}
+            </div>
+            {grid(group.photos)}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderAlbums = () => {
+    if (albumFilter) {
+      const list = albums.find(([name]) => name === albumFilter)?.[1] ?? [];
+      return (
+        <div data-testid="photos-album-detail">
+          <div className="flex items-center gap-1 px-2 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.tap();
+                setAlbumFilter(null);
+              }}
+              aria-label="Back to albums"
+              data-testid="photos-album-back"
+              className="w-9 h-9 flex items-center justify-center"
+              style={{ color: ACCENT }}
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold truncate">{albumFilter}</div>
+              <div className={`text-[11px] ${isDark ? 'text-white/45' : 'text-black/45'}`}>{list.length} Photos</div>
+            </div>
+          </div>
+          {grid(list)}
+        </div>
+      );
+    }
+    return (
+      <div data-testid="photos-albums" className="grid grid-cols-2 gap-3 px-3 pt-2">
+        {albums.map(([name, list]) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => {
+              sound.tap();
+              setAlbumFilter(name);
+            }}
+            className="text-left active:opacity-80"
+          >
+            <div className="aspect-square rounded-lg overflow-hidden bg-zinc-800">
+              <PhotoImage photo={list[0]} className="w-full h-full object-cover" />
+            </div>
+            <div className="mt-1.5 text-[13px] font-medium truncate">{name}</div>
+            <div className={`text-[11px] ${isDark ? 'text-white/45' : 'text-black/45'}`}>{list.length}</div>
+          </button>
+        ))}
+      </div>
+    );
+  };
+
+  const renderSearch = () => (
+    <div data-testid="photos-search">
+      <div className={`mx-4 mt-2 flex items-center gap-2 px-3 py-2 rounded-xl ${isDark ? 'bg-white/10' : 'bg-black/5'}`}>
+        <Search className={`w-4 h-4 ${isDark ? 'text-white/40' : 'text-black/40'}`} />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Photos, People, Places"
+          data-testid="photos-search-input"
+          style={{ outline: 'none' }}
+          className={`flex-1 bg-transparent text-[15px] ${isDark ? 'text-white placeholder:text-white/35' : 'text-black placeholder:text-black/35'}`}
+        />
+        {query && (
+          <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+            <X className={`w-4 h-4 ${isDark ? 'text-white/40' : 'text-black/40'}`} />
+          </button>
+        )}
+      </div>
+      {query.trim() === '' ? (
+        <div className="px-4 pt-5">
+          <div className={`text-[13px] font-semibold mb-2 ${isDark ? 'text-white/60' : 'text-black/50'}`}>Browse by Category</div>
+          <div className="flex flex-wrap gap-2">
+            {albums.map(([name]) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => setQuery(name)}
+                className={`px-3 py-1.5 rounded-full text-[13px] ${isDark ? 'bg-white/10 text-white/80' : 'bg-black/5 text-black/70'}`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : searchResults.length === 0 ? (
+        <div className={`px-4 pt-10 text-center text-[15px] ${isDark ? 'text-white/45' : 'text-black/45'}`}>No Results</div>
+      ) : (
+        <>
+          <div className={`px-3 pt-4 pb-1.5 text-[13px] font-semibold ${isDark ? 'text-white/85' : 'text-black/80'}`}>
+            {searchResults.length} {searchResults.length === 1 ? 'Result' : 'Results'}
+          </div>
+          {grid(searchResults)}
+        </>
+      )}
+    </div>
+  );
+
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    { id: 'library', label: 'Library', icon: <Images className="w-[22px] h-[22px]" /> },
+    { id: 'albums', label: 'Albums', icon: <LayoutGrid className="w-[22px] h-[22px]" /> },
+    { id: 'search', label: 'Search', icon: <Search className="w-[22px] h-[22px]" /> }
+  ];
+
+  const segments: { id: Segment; label: string }[] = [
+    { id: 'years', label: 'Years' },
+    { id: 'months', label: 'Months' },
+    { id: 'all', label: 'All' }
+  ];
+
+  return (
+    <div
+      data-testid="photos-app"
+      className={`flex-1 min-h-0 w-full flex flex-col overflow-hidden ${isDark ? 'bg-black text-white' : 'bg-white text-black'}`}
+    >
+      <div className="flex-1 min-h-0 flex flex-col">
+        <div className="shrink-0 px-4 pt-0.5">
+          <h1 className="text-[32px] leading-tight font-bold tracking-tight">Photos</h1>
+        </div>
+
+        {tab === 'library' && (
+          <div className="shrink-0 px-4 pt-2 pb-1">
+            <div className={`flex p-0.5 rounded-lg ${isDark ? 'bg-white/10' : 'bg-black/5'}`}>
+              {segments.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  data-testid={`photos-segment-${entry.id}`}
+                  onClick={() => {
+                    sound.tap();
+                    setSegment(entry.id);
+                  }}
+                  className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
+                    segment === entry.id ? (isDark ? 'bg-white/20 text-white' : 'bg-white text-black shadow-sm') : isDark ? 'text-white/60' : 'text-black/50'
+                  }`}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-2">
+          {tab === 'library' && renderLibrary()}
+          {tab === 'albums' && renderAlbums()}
+          {tab === 'search' && renderSearch()}
+        </div>
+
+        <div className={`shrink-0 grid grid-cols-3 border-t ${isDark ? 'border-white/10 bg-[#121212]/95' : 'border-black/10 bg-white/95'} backdrop-blur-xl`}>
+          {tabs.map((entry) => {
+            const active = tab === entry.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                data-testid={`photos-tab-${entry.id}`}
+                onClick={() => {
+                  sound.tap();
+                  setTab(entry.id);
+                  if (entry.id !== 'albums') setAlbumFilter(null);
+                }}
+                className="flex flex-col items-center gap-0.5 pt-2 pb-1.5"
+                style={{ color: active ? ACCENT : isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.4)' }}
+              >
+                {entry.icon}
+                <span className="text-[10px] font-medium">{entry.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Full Screen Photo Viewer Modal with Swipe & Nav Buttons */}
+      {/* Full-screen viewer */}
       <AnimatePresence>
-        {activePhoto && selectedIndex !== null && (
+        {activePhoto && viewer && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.93, y: 36 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.93, y: 36 }}
-            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-            className="absolute inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 select-none"
-            onClick={() => setSelectedIndex(null)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={IOS_SPRING_SNAP}
+            data-testid="photos-viewer"
+            className="absolute inset-0 z-40 bg-black flex flex-col"
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
           >
-            {/* Modal Top Bar */}
-            <div
-              className="flex items-center justify-between pt-6 pb-2 text-white border-b border-white/10 shrink-0"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">
-                  {activePhoto.category}
-                </span>
-                <span className="text-xs text-zinc-500">•</span>
-                <span className="text-xs text-zinc-400">
-                  {selectedIndex + 1} of {filteredPhotos.length}
-                </span>
+            <div className="shrink-0 flex items-center justify-between px-3 pt-2 pb-1 text-white">
+              <button
+                type="button"
+                onClick={() => setViewer(null)}
+                aria-label="Back to library"
+                data-testid="photos-close"
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-black/40 active:bg-white/15"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <div className="text-center">
+                <div className="text-[13px] font-semibold truncate max-w-[200px]">{activePhoto.date || '2026'}</div>
+                <div className="text-[10px] text-white/50">{viewer.index + 1} of {viewer.list.length}</div>
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={(e) => handleShare(activePhoto, e)}
-                  className="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center cursor-pointer transition-colors"
-                  title="Share"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => setSelectedIndex(null)}
-                  className="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                  title="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+              <div className="w-9 h-9" />
             </div>
 
-            {/* High-res Photo Container with Prev/Next Navigation Controls */}
-            <div
-              className="flex-1 flex items-center justify-center my-auto overflow-hidden relative px-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {photos.length > 1 && (
-                <button
-                  onClick={handlePrev}
-                  className="absolute left-2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/10 transition-all active:scale-95"
-                  title="Previous Photo"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-              )}
-
-              <picture className="contents">
-                <source srcSet={resolveMediaAvif(activePhoto.url)} type="image/avif" />
-                <img
-                  src={resolveMediaUrl(activePhoto.url)}
-                  alt={activePhoto.title}
-                  className="max-w-full max-h-[52vh] object-contain rounded-2xl shadow-2xl transition-transform duration-300"
-                />
-              </picture>
-
-              {photos.length > 1 && (
-                <button
-                  onClick={handleNext}
-                  className="absolute right-2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-md border border-white/10 transition-all active:scale-95"
-                  title="Next Photo"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              )}
+            <div className="flex-1 min-h-0 relative flex items-center justify-center" onClick={() => setShowInfo(false)}>
+              <motion.div
+                key={activePhoto.id}
+                initial={{ opacity: 0.4, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={IOS_SPRING_SNAP}
+                className="w-full h-full flex items-center justify-center"
+              >
+                <picture className="contents">
+                  <source srcSet={resolveMediaAvif(activePhoto.url)} type="image/avif" />
+                  <img
+                    src={resolveMediaUrl(activePhoto.url)}
+                    alt={activePhoto.title}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                </picture>
+              </motion.div>
             </div>
 
-            {/* Photo Metadata Footer */}
-            <div
-              className="p-3.5 rounded-2xl bg-zinc-900/90 border border-white/10 text-white space-y-1.5 shrink-0 text-left"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-sm font-bold leading-tight">{activePhoto.title}</h3>
-              {activePhoto.description && (
-                <p className="text-xs text-zinc-300 leading-relaxed">{activePhoto.description}</p>
+            <AnimatePresence>
+              {showInfo && (
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  className="mx-3 mb-2 p-3 rounded-xl bg-[#1c1c1e]/95 border border-white/10 text-white"
+                >
+                  <div className="text-[14px] font-semibold">{activePhoto.title}</div>
+                  <div className="text-[12px] text-white/60 mt-0.5">{activePhoto.category} · {activePhoto.location || 'Odisha, India'}</div>
+                  {activePhoto.description && (
+                    <p className="text-[12px] text-white/75 mt-1.5 leading-relaxed">{activePhoto.description}</p>
+                  )}
+                </motion.div>
               )}
-              <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1 border-t border-white/10">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-zinc-500" />
-                  <span>{activePhoto.date}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-blue-400" />
-                  <span>{activePhoto.location}</span>
-                </div>
+            </AnimatePresence>
+
+            <div className="shrink-0 pb-2 px-6">
+              <div className="flex items-center justify-around text-white">
+                <button
+                  type="button"
+                  onClick={sharePhoto}
+                  aria-label="Share photo"
+                  data-testid="photos-share"
+                  className="w-12 h-12 flex items-center justify-center active:opacity-60"
+                >
+                  <Share2 className="w-[22px] h-[22px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFavorite}
+                  aria-label={favorites.has(activePhoto.id) ? 'Remove favorite' : 'Favorite'}
+                  data-testid="photos-favorite"
+                  className="w-12 h-12 flex items-center justify-center active:opacity-60"
+                >
+                  <Heart
+                    className="w-[22px] h-[22px]"
+                    fill={favorites.has(activePhoto.id) ? '#fa2d48' : 'none'}
+                    stroke={favorites.has(activePhoto.id) ? '#fa2d48' : 'currentColor'}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowInfo((value) => !value)}
+                  aria-label="Photo info"
+                  data-testid="photos-info"
+                  className="w-12 h-12 flex items-center justify-center active:opacity-60"
+                  style={{ color: showInfo ? ACCENT : undefined }}
+                >
+                  <Info className="w-[22px] h-[22px]" />
+                </button>
               </div>
             </div>
           </motion.div>
@@ -280,3 +530,5 @@ export const PhotosApp: React.FC = () => {
     </div>
   );
 };
+
+export default PhotosApp;

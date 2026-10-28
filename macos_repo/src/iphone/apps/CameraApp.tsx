@@ -1,16 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Zap, RefreshCw, Circle, Image, Sparkles } from 'lucide-react';
-import { AppHeader } from '../components/ui/AppHeader';
+import { AnimatePresence, motion } from 'motion/react';
+import { Aperture, Zap, ZapOff, Image as ImageIcon, SwitchCamera, CameraOff } from 'lucide-react';
 import { useOSStore } from '../store/useOSStore';
+import { IOS_SPRING_SNAP } from '../utils/motion';
+import { sound } from '../utils/audioHaptics';
+import { resolveMediaUrl } from '../utils/mediaResolver';
+
+type FlashMode = 'off' | 'auto' | 'on';
+type StyleId = 'standard' | 'warm' | 'cool';
+
+const STYLES: { id: StyleId; label: string; css: string }[] = [
+  { id: 'standard', label: 'Standard', css: 'none' },
+  { id: 'warm', label: 'Warm', css: 'sepia(0.18) saturate(1.15) contrast(1.02)' },
+  { id: 'cool', label: 'Cool', css: 'hue-rotate(-10deg) saturate(0.95) contrast(1.05)' }
+];
+
+const ZOOM_LEVELS = [0.5, 1, 2] as const;
+const zoomScale = (zoom: number) => (zoom === 0.5 ? 1 : zoom === 1 ? 1.35 : 2);
 
 export const CameraApp: React.FC = () => {
-  const { openApp, addCapturedPhoto, showToast } = useOSStore();
-  const [flash, setFlash] = useState(false);
+  const { openApp, addCapturedPhoto, showToast, capturedPhotos } = useOSStore();
+  const [flashMode, setFlashMode] = useState<FlashMode>('off');
   const [facingMode, setFacingMode] = useState<'back' | 'front'>('back');
   const [mode, setMode] = useState<'photo' | 'portrait' | 'video'>('photo');
+  const [styleIndex, setStyleIndex] = useState(0);
+  const [zoom, setZoom] = useState<number>(1);
   const [shutterEffect, setShutterEffect] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; key: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const viewfinderRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const focusTimer = useRef<number | null>(null);
+
+  const style = STYLES[styleIndex];
 
   useEffect(() => {
     let cancelled = false;
@@ -30,11 +53,14 @@ export const CameraApp: React.FC = () => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
+          setCameraReady(true);
         }
       } catch {
+        setCameraReady(false);
         showToast({ id: `camera-unavailable-${Date.now()}`, title: 'Camera Permission Needed', subtitle: 'Allow camera access to capture a real photo.' });
       }
     };
+    setCameraReady(false);
     startCamera();
     return () => {
       cancelled = true;
@@ -43,20 +69,70 @@ export const CameraApp: React.FC = () => {
     };
   }, [facingMode]);
 
+  // Torch where the hardware exposes it; silently ignored elsewhere (iOS "Auto" is a no-op until capture).
+  useEffect(() => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    track
+      .applyConstraints({ advanced: [{ torch: flashMode === 'on' } as MediaTrackConstraintSet] })
+      .catch(() => undefined);
+  }, [flashMode, facingMode]);
+
+  useEffect(() => () => {
+    if (focusTimer.current) window.clearTimeout(focusTimer.current);
+  }, []);
+
+  const handleFocus = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = viewfinderRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    setFocusPoint({ x, y, key: Date.now() });
+    if (focusTimer.current) window.clearTimeout(focusTimer.current);
+    focusTimer.current = window.setTimeout(() => setFocusPoint(null), 950);
+  };
+
+  const cycleFlash = () => {
+    sound.tap();
+    setFlashMode((current) => (current === 'off' ? 'auto' : current === 'auto' ? 'on' : 'off'));
+  };
+
+  const cycleStyle = () => {
+    sound.tap();
+    setStyleIndex((current) => (current + 1) % STYLES.length);
+  };
+
   const handleSnap = () => {
-    if (mode === 'video') return;
+    if (mode === 'video') {
+      showToast({ id: `camera-video-${Date.now()}`, title: 'Video Mode', subtitle: 'Switch to Photo to capture in this preview.' });
+      return;
+    }
     const video = videoRef.current;
     if (video?.videoWidth && video.videoHeight) {
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      const z = zoomScale(zoom);
+      const sourceWidth = video.videoWidth / z;
+      const sourceHeight = video.videoHeight / z;
+      canvas.width = sourceWidth;
+      canvas.height = sourceHeight;
       const context = canvas.getContext('2d');
       if (context) {
+        context.filter = style.css;
         if (facingMode === 'front') {
           context.translate(canvas.width, 0);
           context.scale(-1, 1);
         }
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        context.drawImage(
+          video,
+          (video.videoWidth - sourceWidth) / 2,
+          (video.videoHeight - sourceHeight) / 2,
+          sourceWidth,
+          sourceHeight,
+          0,
+          0,
+          sourceWidth,
+          sourceHeight
+        );
         addCapturedPhoto({
           id: `camera-photo-${Date.now()}`,
           title: `${mode === 'portrait' ? 'Portrait' : 'Photo'} ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`,
@@ -72,110 +148,202 @@ export const CameraApp: React.FC = () => {
       showToast({ id: `camera-not-ready-${Date.now()}`, title: 'Camera Not Ready', subtitle: 'Wait for the live preview, then try again.' });
     }
     setShutterEffect(true);
-    setTimeout(() => setShutterEffect(false), 200);
+    window.setTimeout(() => setShutterEffect(false), 200);
   };
 
+  const lastPhoto = capturedPhotos[0];
+
   return (
-    <div className="ios-keep-dark flex-1 min-h-0 w-full bg-black text-white flex flex-col justify-between overflow-hidden pb-16 select-none">
-      <AppHeader title="Camera" subtitle="48MP Photonic Engine" transparent />
+    <div
+      data-testid="camera-app"
+      className="ios-keep-dark flex-1 min-h-0 w-full bg-black text-white flex flex-col overflow-hidden select-none"
+    >
+      {/* Live viewfinder — edge to edge, all chrome floats over it */}
+      <div
+        ref={viewfinderRef}
+        onPointerDown={handleFocus}
+        className="relative flex-1 min-h-0 overflow-hidden bg-black"
+      >
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{
+            filter: style.css,
+            transform: `scale(${zoomScale(zoom)})${facingMode === 'front' ? ' scaleX(-1)' : ''}`
+          }}
+        />
 
-      {/* Top Camera Controls */}
-      <div className="px-6 py-2 flex items-center justify-between text-zinc-300">
-        <button
-          onClick={() => setFlash(!flash)}
-          className={`p-2 rounded-full ${flash ? 'text-amber-400 bg-amber-400/20' : 'hover:bg-white/10'}`}
-        >
-          <Zap className="w-4 h-4" />
-        </button>
-        <span className="text-[10px] font-mono tracking-widest text-zinc-400">RAW 48MP</span>
-        <span className="text-[10px] font-mono tracking-widest text-emerald-400">HDR ON</span>
-      </div>
+        {!cameraReady && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/45">
+            <CameraOff className="w-9 h-9" />
+            <span className="text-[13px]">Camera Unavailable</span>
+          </div>
+        )}
 
-      {/* Viewfinder Canvas Area */}
-      <div className="relative flex-1 mx-3 my-1 rounded-3xl bg-zinc-900 overflow-hidden border border-white/10 flex items-center justify-center">
-        {/* Shutter White Flash overlay */}
-        {shutterEffect && <div className="absolute inset-0 bg-white z-20 animate-fade-in" />}
-
-        {/* Viewfinder Grid 3x3 */}
-        <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none opacity-20">
-          <div className="border-r border-b border-white" />
-          <div className="border-r border-b border-white" />
-          <div className="border-b border-white" />
-          <div className="border-r border-b border-white" />
-          <div className="border-r border-b border-white" />
-          <div className="border-b border-white" />
-          <div className="border-r border-white" />
-          <div className="border-r border-white" />
+        {/* Rule-of-thirds grid */}
+        <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
+          <div className="border-r border-b border-white/20" />
+          <div className="border-r border-b border-white/20" />
+          <div className="border-b border-white/20" />
+          <div className="border-r border-b border-white/20" />
+          <div className="border-r border-b border-white/20" />
+          <div className="border-b border-white/20" />
+          <div className="border-r border-white/20" />
+          <div className="border-r border-white/20" />
           <div />
         </div>
 
-        <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover" />
+        {/* Shutter flash */}
+        <AnimatePresence>
+          {shutterEffect && (
+            <motion.div
+              initial={{ opacity: 0.9 }}
+              animate={{ opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="absolute inset-0 bg-white z-20 pointer-events-none"
+            />
+          )}
+        </AnimatePresence>
 
-        {/* Center Target Box */}
-        <div className="w-32 h-32 border border-amber-400/80 rounded-2xl flex flex-col items-center justify-center text-center p-2 relative animate-pulse">
-          <span className="text-[10px] font-mono text-amber-400 tracking-wider">AI FOCUS</span>
-          <span className="text-xs font-bold text-white mt-1">Abinash Swain</span>
-          <span className="text-[9px] text-zinc-400">Target Candidate</span>
+        {/* Tap-to-focus reticle */}
+        <AnimatePresence>
+          {focusPoint && (
+            <motion.div
+              key={focusPoint.key}
+              initial={{ opacity: 0, scale: 1.35 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={IOS_SPRING_SNAP}
+              className="absolute w-[74px] h-[74px] border border-[#ffd60a] pointer-events-none"
+              style={{ left: focusPoint.x - 37, top: focusPoint.y - 37 }}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Top controls */}
+        <div className="absolute top-2 inset-x-3 z-10 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={cycleFlash}
+            onPointerDown={(event) => event.stopPropagation()}
+            aria-label={`Flash: ${flashMode}`}
+            data-testid="camera-flash"
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full backdrop-blur-md active:opacity-70 ${
+              flashMode === 'off' ? 'bg-black/35 text-white' : 'bg-[#ffd60a] text-black'
+            }`}
+          >
+            {flashMode === 'off' ? <ZapOff className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
+            <span className="text-[10px] font-semibold uppercase tracking-wide">
+              {flashMode === 'off' ? 'Off' : flashMode === 'auto' ? 'Auto' : 'On'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cycleStyle}
+            onPointerDown={(event) => event.stopPropagation()}
+            aria-label={`Style: ${style.label}`}
+            data-testid="camera-style"
+            className="flex items-center gap-1.5 h-8 px-2.5 rounded-full bg-black/35 backdrop-blur-md active:opacity-70"
+          >
+            <Aperture className={`w-4 h-4 ${style.id === 'standard' ? 'text-white' : style.id === 'warm' ? 'text-amber-300' : 'text-sky-300'}`} />
+            <span className="text-[10px] font-semibold tracking-wide">{style.label}</span>
+          </button>
         </div>
 
-        {/* Lens Zoom selector pill */}
-        <div className="absolute bottom-3 inset-x-0 flex justify-center gap-3 text-xs font-mono">
-          <span className="px-2 py-0.5 rounded-full bg-black/60 text-zinc-400">0.5x</span>
-          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/30 text-amber-300 font-bold border border-amber-400/50">
-            1x
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-black/60 text-zinc-400">2x</span>
+        {/* Zoom picker */}
+        <div className="absolute bottom-3 inset-x-0 z-10 flex justify-center">
+          <div className="flex items-center gap-1 p-0.5 rounded-full bg-black/40 backdrop-blur-md">
+            {ZOOM_LEVELS.map((level) => (
+              <button
+                key={level}
+                type="button"
+                onClick={() => {
+                  sound.tap();
+                  setZoom(level);
+                }}
+                onPointerDown={(event) => event.stopPropagation()}
+                data-testid={`camera-zoom-${level}`}
+                className={`w-9 h-9 rounded-full text-[11px] font-semibold transition-colors ${
+                  zoom === level ? 'bg-[#ffd60a] text-black' : 'text-white/85'
+                }`}
+              >
+                {level}×
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Camera Modes Selector */}
-      <div className="py-2 flex items-center justify-center gap-6 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-        <button
-          onClick={() => setMode('video')}
-          className={`cursor-pointer transition-colors ${mode === 'video' ? 'text-amber-400' : ''}`}
-        >
-          Video
-        </button>
-        <button
-          onClick={() => setMode('photo')}
-          className={`cursor-pointer transition-colors ${mode === 'photo' ? 'text-amber-400' : ''}`}
-        >
-          Photo
-        </button>
-        <button
-          onClick={() => setMode('portrait')}
-          className={`cursor-pointer transition-colors ${mode === 'portrait' ? 'text-amber-400' : ''}`}
-        >
-          Portrait
-        </button>
+      {/* Modes */}
+      <div className="shrink-0 flex items-center justify-center gap-7 pt-2.5 pb-1">
+        {(['video', 'photo', 'portrait'] as const).map((entry) => (
+          <button
+            key={entry}
+            type="button"
+            data-testid={`camera-mode-${entry}`}
+            onClick={() => {
+              sound.tap();
+              setMode(entry);
+            }}
+            className={`text-[12px] font-semibold uppercase tracking-wide ${
+              mode === entry ? 'text-[#ffd60a]' : 'text-white/55'
+            }`}
+          >
+            {entry}
+          </button>
+        ))}
       </div>
 
-      {/* Bottom Shutter Controls */}
-      <div className="p-4 flex items-center justify-around">
-        {/* Gallery Preview thumbnail */}
+      {/* Shutter row */}
+      <div className="shrink-0 flex items-center justify-between px-8 pt-2 pb-3">
         <button
+          type="button"
           onClick={() => openApp('photos')}
-          className="w-11 h-11 rounded-xl bg-zinc-800 border border-white/20 flex items-center justify-center overflow-hidden cursor-pointer"
+          aria-label="Photos"
+          data-testid="camera-thumbnail"
+          className="w-11 h-11 rounded-lg overflow-hidden bg-[#1c1c1e] border border-white/20 flex items-center justify-center"
         >
-          <Image className="w-5 h-5 text-zinc-400" />
+          {lastPhoto ? (
+            <img src={resolveMediaUrl(lastPhoto.url)} alt="Last photo" className="w-full h-full object-cover" />
+          ) : (
+            <ImageIcon className="w-5 h-5 text-white/45" />
+          )}
         </button>
 
-        {/* Big Apple Shutter Button */}
         <button
+          type="button"
           onClick={handleSnap}
-          className="w-18 h-18 rounded-full border-4 border-white p-1 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          aria-label={mode === 'video' ? 'Record' : 'Take photo'}
+          data-testid="camera-shutter"
+          className="w-[70px] h-[70px] rounded-full border-[3px] border-white p-[5px] flex items-center justify-center active:scale-95 transition-transform"
         >
-          <div className="w-full h-full rounded-full bg-white active:bg-zinc-300" />
+          <span
+            className={`block w-full h-full transition-all ${
+              mode === 'video' ? 'rounded-[7px] bg-[#ff453a]' : 'rounded-full bg-white active:bg-zinc-300'
+            }`}
+          />
         </button>
 
-        {/* Flip Camera */}
         <button
-          onClick={() => setFacingMode(facingMode === 'back' ? 'front' : 'back')}
-          className="w-11 h-11 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center cursor-pointer transition-colors"
+          type="button"
+          onClick={() => {
+            sound.tap();
+            setFacingMode((current) => (current === 'back' ? 'front' : 'back'));
+          }}
+          aria-label="Flip camera"
+          data-testid="camera-flip"
+          className="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center active:opacity-70"
         >
-          <RefreshCw className="w-5 h-5 text-zinc-300" />
+          <SwitchCamera className="w-5 h-5 text-white" />
         </button>
       </div>
     </div>
   );
 };
+
+export default CameraApp;
