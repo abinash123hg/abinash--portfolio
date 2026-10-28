@@ -26,7 +26,14 @@ import {
   Wrench,
   Info,
   Settings,
-  Trash2
+  Trash2,
+  Clock,
+  Calculator,
+  CloudSun,
+  Map,
+  Wallet,
+  Timer,
+  AlarmClock
 } from 'lucide-react';
 
 interface AppIconGlyphProps {
@@ -90,6 +97,20 @@ export const AppIconGlyph: React.FC<AppIconGlyphProps> = ({ name, className = 'w
       return <Settings className={className} />;
     case 'Trash2':
       return <Trash2 className={className} />;
+    case 'Clock':
+      return <Clock className={className} />;
+    case 'Calculator':
+      return <Calculator className={className} />;
+    case 'CloudSun':
+      return <CloudSun className={className} />;
+    case 'Map':
+      return <Map className={className} />;
+    case 'Wallet':
+      return <Wallet className={className} />;
+    case 'Timer':
+      return <Timer className={className} />;
+    case 'AlarmClock':
+      return <AlarmClock className={className} />;
     default:
       return <Boxes className={className} />;
   }

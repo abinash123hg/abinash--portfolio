@@ -166,6 +166,17 @@ export const SafariApp: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (historyIndex <= 0) return;
+      event.preventDefault();
+      handleGoBack();
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyIndex]);
+
   const handleGoForward = () => {
     if (historyIndex < history.length - 1) {
       const nextIdx = historyIndex + 1;

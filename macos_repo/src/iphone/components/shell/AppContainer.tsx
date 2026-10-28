@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, animate, useMotionValue } from 'motion/react';
 import { useOSStore } from '../../store/useOSStore';
 
 // App Components
@@ -23,24 +23,126 @@ import { GamesApp } from '../../apps/GamesApp';
 import { FavoritesApp } from '../../apps/FavoritesApp';
 import { FinderApp } from '../../apps/FinderApp';
 import { MailApp } from '../../apps/MailApp';
+import { MessagesApp } from '../../apps/MessagesApp';
 import { AnalyticsApp } from '../../apps/AnalyticsApp';
 import { SettingsApp } from '../../apps/SettingsApp';
 import { SystemInfoApp } from '../../apps/SystemInfoApp';
 import { UtilityApp } from '../../apps/UtilityApp';
 import { TrashApp } from '../../apps/TrashApp';
 import { VideosApp } from '../../apps/VideosApp';
+import { ClockApp } from '../../apps/ClockApp';
+import { CalculatorApp } from '../../apps/CalculatorApp';
+import { WeatherApp } from '../../apps/WeatherApp';
+import { PhoneApp } from '../../apps/PhoneApp';
+import { MapsApp } from '../../apps/MapsApp';
+import { WalletApp } from '../../apps/WalletApp';
 import { CVApp } from '../../apps/CVApp';
 import { CertificatePreview } from '../../apps/CertificatePreview';
 import { EmptyState } from '../../apps/EmptyState';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
+import { IOS_SPRING_FAST, IOS_SPRING_SNAP } from '../../utils/motion';
+
+interface EdgeDrag {
+  startX: number;
+  startY: number;
+  active: boolean;
+  lastX: number;
+  lastT: number;
+  vx: number;
+}
 
 export const AppContainer: React.FC = () => {
-  const { activeApp, theme } = useOSStore();
+  const { activeApp, theme, appOrigin, keyboardVisible } = useOSStore();
   const isDark = theme === 'dark';
 
   const activeAppMeta = APPS_REGISTRY.find((a) => a.id === activeApp);
   const appTitle = activeAppMeta?.name || (activeApp ? activeApp.charAt(0).toUpperCase() + activeApp.slice(1) : 'App');
+
+  const edgeX = useMotionValue(0);
+  const edgeDrag = React.useRef<EdgeDrag | null>(null);
+
+  /**
+   * Transform that puts the window exactly on top of the icon that was tapped:
+   * scaling around the window centre is enough because the target is centred,
+   * so translating by the icon-centre offset lands the shrunken window in place.
+   * CSS transform only — no width/height animation.
+   */
+  const originTransform = React.useMemo(() => {
+    if (!appOrigin || typeof document === 'undefined') return null;
+    const viewport = document.querySelector('.ios-device-viewport');
+    const rect = viewport?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    return {
+      x: appOrigin.x + appOrigin.w / 2 - rect.left - rect.width / 2,
+      y: appOrigin.y + appOrigin.h / 2 - rect.top - rect.height / 2,
+      scaleX: Math.max(0.03, appOrigin.w / rect.width),
+      scaleY: Math.max(0.03, appOrigin.h / rect.height),
+      radius: Math.round(appOrigin.w * 0.225)
+    };
+  }, [appOrigin, activeApp]);
+
+  const viewportLeft = () => {
+    const viewport = document.querySelector('.ios-device-viewport');
+    return viewport?.getBoundingClientRect() || null;
+  };
+
+  const handleEdgeDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = viewportLeft();
+    if (!rect) return;
+    if (event.clientX - rect.left > 26) return;
+    edgeDrag.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+      lastX: event.clientX,
+      lastT: performance.now(),
+      vx: 0
+    };
+  };
+
+  const handleEdgeMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = edgeDrag.current;
+    const rect = viewportLeft();
+    if (!drag || !rect) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastT);
+    drag.vx = (event.clientX - drag.lastX) / dt;
+    drag.lastX = event.clientX;
+    drag.lastT = now;
+
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      drag.active = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    edgeX.set(Math.min(rect.width * 0.92, Math.max(0, dx)));
+  };
+
+  const finishEdge = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = edgeDrag.current;
+    edgeDrag.current = null;
+    if (!drag?.active) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const travelled = edgeX.get();
+    const rect = viewportLeft();
+    const commit = travelled > (rect ? rect.width * 0.24 : 92) || drag.vx > 0.45;
+    if (commit) {
+      // Apps that can pop a screen call preventDefault(); root screens let the
+      // swipe rubber-band back like iOS does when there is nowhere to go.
+      const back = new CustomEvent('ios:edge-back', { cancelable: true });
+      window.dispatchEvent(back);
+      if (back.defaultPrevented) {
+        animate(edgeX, 0, IOS_SPRING_SNAP);
+        return;
+      }
+    }
+    animate(edgeX, 0, IOS_SPRING_FAST);
+  };
 
   const renderActiveApp = () => {
     switch (activeApp) {
@@ -90,6 +192,8 @@ export const AppContainer: React.FC = () => {
         return <FinderApp />;
       case 'mail':
         return <MailApp />;
+      case 'messages':
+        return <MessagesApp />;
       case 'analytics':
         return <AnalyticsApp />;
       case 'settings':
@@ -102,30 +206,76 @@ export const AppContainer: React.FC = () => {
         return <TrashApp />;
       case 'videos':
         return <VideosApp />;
+      case 'clock':
+        return <ClockApp />;
+      case 'calculator':
+        return <CalculatorApp />;
+      case 'weather':
+        return <WeatherApp />;
+      case 'phone':
+        return <PhoneApp />;
+      case 'maps':
+        return <MapsApp />;
+      case 'wallet':
+        return <WalletApp />;
       default:
         return <EmptyState title={activeApp || 'App'} />;
     }
   };
 
+  const restingBottom = keyboardVisible ? 'var(--ios-keyboard-height, 268px)' : 'var(--home-indicator-h)';
+
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {activeApp && (
         <motion.div
           key={activeApp}
-          initial={{ opacity: 0, scale: 0.94, y: 36 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.93, y: 40 }}
-          transition={{
-            type: 'spring',
-            stiffness: 340,
-            damping: 30,
-            mass: 0.8
-          }}
-          className={`absolute inset-0 z-20 flex flex-col overflow-hidden pb-[var(--home-indicator-h)] pt-[var(--ios-statusbar-total,3.4rem)] ${isDark ? 'bg-black' : 'bg-zinc-100'}`}
+          data-testid="app-window"
+          initial={
+            originTransform
+              ? {
+                  x: originTransform.x,
+                  y: originTransform.y,
+                  scaleX: originTransform.scaleX,
+                  scaleY: originTransform.scaleY,
+                  opacity: 1,
+                  borderRadius: originTransform.radius
+                }
+              : { opacity: 0, scaleX: 0.94, scaleY: 0.94, y: 36 }
+          }
+          animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, borderRadius: 0 }}
+          exit={
+            originTransform
+              ? {
+                  x: originTransform.x,
+                  y: originTransform.y,
+                  scaleX: originTransform.scaleX,
+                  scaleY: originTransform.scaleY,
+                  opacity: 0.6,
+                  borderRadius: originTransform.radius
+                }
+              : { opacity: 0, scaleX: 0.93, scaleY: 0.93, y: 40 }
+          }
+          transition={IOS_SPRING_FAST}
+          style={{ transformOrigin: '50% 50%' }}
+          onPointerDown={handleEdgeDown}
+          onPointerMove={handleEdgeMove}
+          onPointerUp={finishEdge}
+          onPointerCancel={finishEdge}
+          className={`absolute inset-0 z-20 flex flex-col overflow-hidden pt-[var(--ios-statusbar-total,3.4rem)] ${
+            isDark ? 'bg-black' : 'bg-zinc-100'
+          }`}
         >
-          <PullToRefresh appName={appTitle} disabled={activeApp === 'camera'}>
-            {renderActiveApp()}
-          </PullToRefresh>
+          <motion.div className="flex-1 min-h-0 flex flex-col" style={{ x: edgeX }}>
+            <div
+              className="flex-1 min-h-0 flex flex-col"
+              style={{ paddingBottom: restingBottom }}
+            >
+              <PullToRefresh appName={appTitle} disabled={activeApp === 'camera'}>
+                {renderActiveApp()}
+              </PullToRefresh>
+            </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

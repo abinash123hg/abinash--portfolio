@@ -5,6 +5,15 @@ import { sound } from '../utils/audioHaptics';
 import { SEED_NOTIFICATIONS, OSNotification } from '../data/notifications';
 import { DEFAULT_PLACED_WIDGETS, PlacedWidget, WidgetSize } from '../data/widgetsRegistry';
 import { WALLPAPERS } from '../data/wallpapers';
+import {
+  CcPage,
+  CcSize,
+  CC_CONTROL_MAP,
+  DEFAULT_CC_PAGES,
+  MAX_CC_PAGES,
+  nextPageId
+} from '../data/ccControls';
+import { DEFAULT_HOME_LAYOUT, HomeSlot } from '../data/homeLayout';
 
 export interface ToastNotification {
   id: string;
@@ -14,17 +23,36 @@ export interface ToastNotification {
   duration?: number;
 }
 
+export interface LockClockStyle {
+  color: string;
+  font: 'default' | 'rounded' | 'serif' | 'mono';
+  rainbow: boolean;
+}
+
+export interface LockCornerButtons {
+  left: string | null;
+  right: string | null;
+}
+
+export interface HomeIconAppearance {
+  mode: 'auto' | 'light' | 'dark' | 'tinted';
+  tint: string;
+  hideLabels: boolean;
+}
+
 export interface OSState {
   isLocked: boolean;
   activeApp: AppId | null;
   runningApps: AppId[];
   isAppSwitcherOpen: boolean;
   isControlCenterOpen: boolean;
-  controlCenterPage: number; // 0 = Favorites, 1 = Media, 2 = Connectivity
+  controlCenterPage: number; // 0 = Favorites, 1 = Music, 2 = Home, 3 = Connectivity
+  ccPages: CcPage[];
   isControlCenterEditing: boolean;
   isSpotlightOpen: boolean;
   isDynamicIslandExpanded: boolean;
-  dynamicIslandMode: 'idle' | 'music' | 'rag-task' | 'resume' | 'call' | 'recording';
+  dynamicIslandMode: 'idle' | 'music' | 'rag-task' | 'resume' | 'call' | 'recording' | 'timer' | 'charging';
+  islandTimerEndsAt: number | null;
   theme: 'dark' | 'light';
   brightness: number; // 0 - 100
   volume: number; // 0 - 100
@@ -79,50 +107,72 @@ export interface OSState {
   isHomeEditing: boolean;
   isWidgetGalleryOpen: boolean;
   placedWidgets: PlacedWidget[];
+  homeLayout: HomeSlot[];
+  iconAppearance: HomeIconAppearance;
   activeFolderId: string | null;
+  // Lock screen customisation
+  lockClockStyle: LockClockStyle;
+  lockCornerButtons: LockCornerButtons;
+  passcodeEnabled: boolean;
+  isLockCustomizing: boolean;
   // Notification Center
   isNotificationCenterOpen: boolean;
+  banner: OSNotification | null;
+  notificationMuted: Record<string, number>;
+  deliverQuietly: boolean;
+  // App presentation
+  appOrigin: { x: number; y: number; w: number; h: number } | null;
+  keyboardVisible: boolean;
+  // Phone call surfaced through the Dynamic Island
+  callContact: string | null;
+  callStartedAt: number | null;
   // In-iPhone Safari Web Browsing
   safariUrl: string;
   safariTitle: string;
   safariPreviousApp: AppId | null;
 }
 
-export const DEFAULT_CC_TILES = [
-  'connectivity',
-  'media',
-  'orientation',
-  'mirroring',
-  'focus',
-  'brightness',
-  'volume',
-  'flashlight',
-  'timer',
-  'calculator',
-  'camera',
-  'notes',
-  'screen_recording',
-  'low_power',
-  'text_size',
-  'resume_shortcut',
-  'restart'
-];
+export const DEFAULT_CC_TILES = DEFAULT_CC_PAGES[0].tiles.map((tile) => tile.id);
 
-const getStoredTiles = (): string[] => {
-  if (typeof window === 'undefined') return DEFAULT_CC_TILES;
+const readStored = <T,>(key: string, fallback: T): T => {
+  if (typeof window === 'undefined') return fallback;
   try {
-    const saved = localStorage.getItem('ios_cc_tiles');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        if (!parsed.includes('restart')) {
-          parsed.push('restart');
-        }
-        return parsed;
-      }
-    }
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+};
+
+export const writeStored = (key: string, value: unknown) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {}
-  return DEFAULT_CC_TILES;
+};
+
+const getStoredCcPages = (): CcPage[] => {
+  const stored = readStored<CcPage[] | null>('ios_cc_pages_v3', null);
+  if (Array.isArray(stored) && stored.length > 0 && stored.every((page) => Array.isArray(page?.tiles))) {
+    return stored;
+  }
+  // Migrate the flat tile list from the first Control Center build.
+  const legacy = readStored<string[] | null>('ios_cc_tiles', null);
+  if (Array.isArray(legacy) && legacy.length > 0) {
+    return [
+      {
+        ...DEFAULT_CC_PAGES[0],
+        tiles: legacy.map((id) => ({
+          id,
+          size: DEFAULT_CC_PAGES[0].tiles.find((tile) => tile.id === id)?.size || 'small'
+        }))
+      },
+      ...DEFAULT_CC_PAGES.slice(1)
+    ];
+  }
+  return DEFAULT_CC_PAGES;
 };
 
 const getStoredWallpaperId = (key: string, fallback: string): string => {
@@ -188,7 +238,8 @@ const DEFAULT_STATE: OSState = {
   recordedVideos: [],
   hapticsEnabled: true,
   soundEnabled: true,
-  controlCenterTiles: getStoredTiles(),
+  controlCenterTiles: getStoredCcPages()[0].tiles.map((tile) => tile.id),
+  ccPages: getStoredCcPages(),
   activeToast: null,
   notifications: SEED_NOTIFICATIONS,
   wallpaperId: getStoredWallpaperId('ios_wallpaper_id', 'dynamic-aurora'),
@@ -211,7 +262,32 @@ const DEFAULT_STATE: OSState = {
     }
     return DEFAULT_PLACED_WIDGETS;
   })(),
+  homeLayout: readStored<HomeSlot[]>('ios_home_layout_v1', DEFAULT_HOME_LAYOUT),
+  iconAppearance: readStored<HomeIconAppearance>('ios_icon_appearance_v1', {
+    mode: 'auto',
+    tint: '#0A84FF',
+    hideLabels: false
+  }),
   activeFolderId: null,
+  lockClockStyle: readStored<LockClockStyle>('ios_lock_clock_v1', {
+    color: '#ffffff',
+    font: 'rounded',
+    rainbow: false
+  }),
+  lockCornerButtons: readStored<LockCornerButtons>('ios_lock_corners_v1', {
+    left: 'flashlight',
+    right: 'camera'
+  }),
+  passcodeEnabled: readStored<boolean>('ios_passcode_enabled_v1', false),
+  isLockCustomizing: false,
+  banner: null,
+  notificationMuted: readStored<Record<string, number>>('ios_notif_muted_v1', {}),
+  deliverQuietly: readStored<boolean>('ios_deliver_quietly_v1', false),
+  appOrigin: null,
+  keyboardVisible: false,
+  callContact: null,
+  callStartedAt: null,
+  islandTimerEndsAt: null,
   isNotificationCenterOpen: false,
   safariUrl: 'https://github.com/abinash123hg',
   safariTitle: 'GitHub — abinash123hg',
@@ -242,6 +318,35 @@ export const setOSState = (updater: Partial<OSState> | ((prev: OSState) => OSSta
     }
   });
 };
+
+// Dev-only inspection hook so automated gesture tests can read the real store.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as Window & { __ios?: unknown }).__ios = {
+    getState: () => currentState,
+    setState: setOSState
+  };
+}
+
+// The root of every app icon is tagged with data-app-id. Remembering its rect
+// on pointerdown lets openApp zoom the window out of the actual squircle the
+// finger touched — grid, dock, App Library and search results all share it.
+let lastIconOrigin: OSState['appOrigin'] = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      const node = event.target as HTMLElement | null;
+      const icon = node?.closest?.('[data-app-id]') as HTMLElement | null;
+      if (!icon) {
+        lastIconOrigin = null;
+        return;
+      }
+      const rect = icon.getBoundingClientRect();
+      lastIconOrigin = { x: rect.left, y: rect.top, w: rect.width, h: rect.height };
+    },
+    true
+  );
+}
 
 const initializeDeviceTelemetry = () => {
   if (typeof window === 'undefined') return;
@@ -328,6 +433,8 @@ export const useOSStore = () => {
         ...prev,
         activeApp: appId,
         runningApps: running,
+        appOrigin: lastIconOrigin,
+        keyboardVisible: false,
         isAppSwitcherOpen: false,
         isControlCenterOpen: false,
         isSpotlightOpen: false,
@@ -340,10 +447,32 @@ export const useOSStore = () => {
     sound.tap();
     setOSState({
       activeApp: null,
+      keyboardVisible: false,
       isAppSwitcherOpen: false,
       isControlCenterOpen: false,
       isSpotlightOpen: false
     });
+  };
+
+  const startCall = (contact: string) => {
+    sound.tap();
+    setOSState({
+      callContact: contact,
+      callStartedAt: Date.now(),
+      dynamicIslandMode: 'call',
+      isDynamicIslandExpanded: false
+    });
+  };
+
+  const endCall = () => {
+    sound.tap();
+    setOSState((prev) => ({
+      ...prev,
+      callContact: null,
+      callStartedAt: null,
+      dynamicIslandMode: prev.dynamicIslandMode === 'call' ? 'idle' : prev.dynamicIslandMode,
+      isDynamicIslandExpanded: false
+    }));
   };
 
   const toggleAppSwitcher = () => {
@@ -351,6 +480,7 @@ export const useOSStore = () => {
     setOSState((prev) => ({
       ...prev,
       isAppSwitcherOpen: !prev.isAppSwitcherOpen,
+      keyboardVisible: false,
       isControlCenterOpen: false,
       isSpotlightOpen: false
     }));
@@ -367,7 +497,10 @@ export const useOSStore = () => {
 
   const setControlCenterPage = (page: number) => {
     sound.tap();
-    setOSState({ controlCenterPage: Math.max(0, Math.min(2, page)) });
+    setOSState((prev) => ({
+      ...prev,
+      controlCenterPage: Math.max(0, Math.min(prev.ccPages.length - 1, page))
+    }));
   };
 
   const toggleControlCenterEdit = (force?: boolean) => {
@@ -398,6 +531,7 @@ export const useOSStore = () => {
       ...prev,
       isLocked: nextLocked,
       activeApp: null,
+      keyboardVisible: false,
       isAppSwitcherOpen: false,
       isControlCenterOpen: false,
       isSpotlightOpen: false
@@ -408,7 +542,9 @@ export const useOSStore = () => {
     sound.tap();
     setOSState((prev) => {
       const remaining = prev.runningApps.filter((id) => id !== appId);
-      const nextActive = prev.activeApp === appId ? (remaining[0] || null) : prev.activeApp;
+      // Force-quitting the foreground app lands on the Home Screen, not on
+      // whichever card happens to be next in the switcher.
+      const nextActive = prev.activeApp === appId ? null : prev.activeApp;
       return {
         ...prev,
         runningApps: remaining,
@@ -428,7 +564,7 @@ export const useOSStore = () => {
   const setDynamicIslandMode = (mode: OSState['dynamicIslandMode']) => {
     setOSState({
       dynamicIslandMode: mode,
-      isDynamicIslandExpanded: mode !== 'idle'
+      isDynamicIslandExpanded: false
     });
   };
 
@@ -551,6 +687,8 @@ export const useOSStore = () => {
     toggleSpotlight,
     toggleLock,
     killApp,
+    startCall,
+    endCall,
     toggleDynamicIsland,
     setDynamicIslandMode,
     showToast,
@@ -711,33 +849,105 @@ export const useOSStore = () => {
       audioPlayer.seek(sec);
     },
     // Tile configuration & edit mode
-    addCCTile: (tileId: string) => {
+    addCCTile: (tileId: string, pageIndex?: number) => {
       sound.tap();
       setOSState((prev) => {
-        if (prev.controlCenterTiles.includes(tileId)) return prev;
-        const updated = [...prev.controlCenterTiles, tileId];
-        try {
-          localStorage.setItem('ios_cc_tiles', JSON.stringify(updated));
-        } catch {}
-        return { ...prev, controlCenterTiles: updated };
+        const pages = prev.ccPages.map((page) => ({ ...page, tiles: [...page.tiles] }));
+        const index = Math.max(0, Math.min(pages.length - 1, pageIndex ?? prev.controlCenterPage));
+        const page = pages[index];
+        if (!page || page.tiles.some((tile) => tile.id === tileId)) return prev;
+        page.tiles.push({ id: tileId, size: CC_CONTROL_MAP[tileId]?.defaultSize || 'small' });
+        writeStored('ios_cc_pages_v3', pages);
+        return {
+          ...prev,
+          ccPages: pages,
+          controlCenterTiles: pages[0].tiles.map((tile) => tile.id)
+        };
       });
     },
-    removeCCTile: (tileId: string) => {
+    removeCCTile: (tileId: string, pageIndex?: number) => {
       sound.deleteTrash();
       setOSState((prev) => {
-        const updated = prev.controlCenterTiles.filter((t) => t !== tileId);
-        try {
-          localStorage.setItem('ios_cc_tiles', JSON.stringify(updated));
-        } catch {}
-        return { ...prev, controlCenterTiles: updated };
+        const pages = prev.ccPages.map((page) => ({ ...page, tiles: [...page.tiles] }));
+        const index = Math.max(0, Math.min(pages.length - 1, pageIndex ?? prev.controlCenterPage));
+        const page = pages[index];
+        if (!page) return prev;
+        page.tiles = page.tiles.filter((tile) => tile.id !== tileId);
+        writeStored('ios_cc_pages_v3', pages);
+        return {
+          ...prev,
+          ccPages: pages,
+          controlCenterTiles: pages[0].tiles.map((tile) => tile.id)
+        };
+      });
+    },
+    resizeCCTile: (tileId: string, size: CcSize) => {
+      setOSState((prev) => {
+        const pages = prev.ccPages.map((page) => ({
+          ...page,
+          tiles: page.tiles.map((tile) => (tile.id === tileId ? { ...tile, size } : tile))
+        }));
+        writeStored('ios_cc_pages_v3', pages);
+        return { ...prev, ccPages: pages };
+      });
+    },
+    moveCCTile: (from: number, to: number, pageIndex?: number) => {
+      setOSState((prev) => {
+        const pages = prev.ccPages.map((page) => ({ ...page, tiles: [...page.tiles] }));
+        const index = Math.max(0, Math.min(pages.length - 1, pageIndex ?? prev.controlCenterPage));
+        const page = pages[index];
+        if (!page || from === to || from < 0 || from >= page.tiles.length || to < 0 || to >= page.tiles.length) {
+          return prev;
+        }
+        const [moved] = page.tiles.splice(from, 1);
+        page.tiles.splice(to, 0, moved);
+        writeStored('ios_cc_pages_v3', pages);
+        return { ...prev, ccPages: pages };
+      });
+    },
+    addCCPage: () => {
+      sound.tap();
+      setOSState((prev) => {
+        if (prev.ccPages.length >= MAX_CC_PAGES) return prev;
+        const pages = [
+          ...prev.ccPages,
+          {
+            id: nextPageId(prev.ccPages),
+            name: `Page ${prev.ccPages.length + 1}`,
+            kind: 'controls' as const,
+            tiles: [
+              { id: 'dark_mode', size: 'small' as CcSize },
+              { id: 'brightness', size: 'tall' as CcSize },
+              { id: 'volume', size: 'tall' as CcSize },
+              { id: 'calculator', size: 'small' as CcSize },
+              { id: 'timer', size: 'small' as CcSize }
+            ]
+          }
+        ];
+        writeStored('ios_cc_pages_v3', pages);
+        return { ...prev, ccPages: pages, controlCenterPage: pages.length - 1 };
+      });
+    },
+    removeCCPage: (pageId: string) => {
+      sound.deleteTrash();
+      setOSState((prev) => {
+        if (prev.ccPages.length <= 1) return prev;
+        const pages = prev.ccPages.filter((page) => page.id !== pageId);
+        writeStored('ios_cc_pages_v3', pages);
+        return {
+          ...prev,
+          ccPages: pages,
+          controlCenterPage: Math.min(prev.controlCenterPage, pages.length - 1)
+        };
       });
     },
     resetCCTiles: () => {
       sound.tap();
-      try {
-        localStorage.setItem('ios_cc_tiles', JSON.stringify(DEFAULT_CC_TILES));
-      } catch {}
-      setOSState({ controlCenterTiles: DEFAULT_CC_TILES });
+      writeStored('ios_cc_pages_v3', DEFAULT_CC_PAGES);
+      setOSState({
+        ccPages: DEFAULT_CC_PAGES,
+        controlCenterTiles: DEFAULT_CC_PAGES[0].tiles.map((tile) => tile.id)
+      });
     },
     dismissNotification: (id: string) => {
       sound.tap();
@@ -752,10 +962,34 @@ export const useOSStore = () => {
     },
     addNotification: (notif: OSNotification) => {
       sound.notificationPing();
+      const mutedUntil = currentState.notificationMuted[notif.appId] || 0;
+      const muted = mutedUntil > Date.now();
       setOSState((prev) => ({
         ...prev,
-        notifications: [notif, ...prev.notifications]
+        notifications: [notif, ...prev.notifications],
+        banner: muted || prev.deliverQuietly ? prev.banner : notif
       }));
+    },
+    pushBanner: (notif: OSNotification | null) => setOSState({ banner: notif }),
+    muteApp: (appId: string, durationMs: number) => {
+      sound.tap();
+      setOSState((prev) => {
+        const next = { ...prev.notificationMuted, [appId]: Date.now() + durationMs };
+        writeStored('ios_notif_muted_v1', next);
+        return { ...prev, notificationMuted: next };
+      });
+    },
+    unmuteApp: (appId: string) => {
+      setOSState((prev) => {
+        const next = { ...prev.notificationMuted };
+        delete next[appId];
+        writeStored('ios_notif_muted_v1', next);
+        return { ...prev, notificationMuted: next };
+      });
+    },
+    setDeliverQuietly: (value: boolean) => {
+      writeStored('ios_deliver_quietly_v1', value);
+      setOSState({ deliverQuietly: value });
     },
     toggleNotificationCenter: (open?: boolean) => {
       sound.tap();
@@ -841,6 +1075,66 @@ export const useOSStore = () => {
     setActiveFolderId: (id: string | null) => {
       sound.tap();
       setOSState({ activeFolderId: id });
+    },
+    setHomeLayout: (layout: HomeSlot[]) => {
+      writeStored('ios_home_layout_v1', layout);
+      setOSState({ homeLayout: layout });
+    },
+    moveHomeSlot: (slotId: string, page: number, col: number, row: number) => {
+      setOSState((prev) => {
+        const moving = prev.homeLayout.find((slot) => slot.id === slotId);
+        if (!moving) return prev;
+        const target = prev.homeLayout.find(
+          (slot) => slot.page === page && slot.col === col && slot.row === row && slot.id !== slotId
+        );
+        const layout = prev.homeLayout.map((slot) => {
+          if (slot.id === slotId) return { ...slot, page, col, row };
+          if (target && slot.id === target.id) return { ...slot, page: moving.page, col: moving.col, row: moving.row };
+          return slot;
+        });
+        writeStored('ios_home_layout_v1', layout);
+        return { ...prev, homeLayout: layout };
+      });
+    },
+    setIconAppearance: (appearance: Partial<HomeIconAppearance>) => {
+      setOSState((prev) => {
+        const next = { ...prev.iconAppearance, ...appearance };
+        writeStored('ios_icon_appearance_v1', next);
+        return { ...prev, iconAppearance: next };
+      });
+    },
+    setLockClockStyle: (style: Partial<LockClockStyle>) => {
+      setOSState((prev) => {
+        const next = { ...prev.lockClockStyle, ...style };
+        writeStored('ios_lock_clock_v1', next);
+        return { ...prev, lockClockStyle: next };
+      });
+    },
+    setLockCornerButtons: (buttons: Partial<LockCornerButtons>) => {
+      setOSState((prev) => {
+        const next = { ...prev.lockCornerButtons, ...buttons };
+        writeStored('ios_lock_corners_v1', next);
+        return { ...prev, lockCornerButtons: next };
+      });
+    },
+    setPasscodeEnabled: (value: boolean) => {
+      writeStored('ios_passcode_enabled_v1', value);
+      setOSState({ passcodeEnabled: value });
+    },
+    setLockCustomizing: (value: boolean) => {
+      setOSState({ isLockCustomizing: value });
+    },
+    setAppOrigin: (origin: OSState['appOrigin']) => setOSState({ appOrigin: origin }),
+    setKeyboardVisible: (visible: boolean) => setOSState({ keyboardVisible: visible }),
+    startIslandTimer: (endsAt: number) => {
+      setOSState({ islandTimerEndsAt: endsAt, dynamicIslandMode: 'timer', isDynamicIslandExpanded: false });
+    },
+    clearIslandTimer: () => {
+      setOSState((prev) => ({
+        ...prev,
+        islandTimerEndsAt: null,
+        dynamicIslandMode: prev.dynamicIslandMode === 'timer' ? 'idle' : prev.dynamicIslandMode
+      }));
     },
     // App & Safari navigation helpers
     setActiveApp: (appId: AppId | null) => {

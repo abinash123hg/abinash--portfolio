@@ -29,6 +29,16 @@ export const ProjectsApp: React.FC = () => {
   const projects = PORTFOLIO_DATA.projects;
   const activeProject = projects.find((p) => p.id === selectedProjectId) || null;
 
+  React.useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (!selectedProjectId) return;
+      event.preventDefault();
+      selectProject(null);
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+  }, [selectedProjectId, selectProject]);
+
   const filteredProjects = projects.filter((p) => {
     // Category filter
     if (filter === 'rag' && !(p.category.includes('RAG') || p.technologies.includes('RAG'))) return false;

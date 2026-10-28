@@ -91,6 +91,16 @@ export const NotesApp: React.FC = () => {
   const [query, setQuery] = useState('');
   const isDark = theme === 'dark';
 
+  React.useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (!selectedNote) return;
+      event.preventDefault();
+      setSelectedNote(null);
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+  }, [selectedNote]);
+
   const filteredNotes = NOTES.filter(
     (n) =>
       n.title.toLowerCase().includes(query.toLowerCase()) ||

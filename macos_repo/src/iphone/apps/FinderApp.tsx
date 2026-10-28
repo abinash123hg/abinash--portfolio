@@ -92,6 +92,16 @@ export const FinderApp: React.FC = () => {
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const isDark = theme === 'dark';
 
+  React.useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (!previewFile) return;
+      event.preventDefault();
+      setPreviewFile(null);
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+  }, [previewFile]);
+
   return (
     <div className="flex-1 min-h-0 w-full flex flex-col justify-between overflow-hidden pb-16">
       <AppHeader title="Files" subtitle="iCloud Drive & Local Storage" />

@@ -36,6 +36,16 @@ export const PhotosApp: React.FC = () => {
 
   const activePhoto = selectedIndex !== null ? filteredPhotos[selectedIndex] : null;
 
+  React.useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (selectedIndex === null) return;
+      event.preventDefault();
+      setSelectedIndex(null);
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+  }, [selectedIndex]);
+
   const handleNext = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (selectedIndex !== null) {

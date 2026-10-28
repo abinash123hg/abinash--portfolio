@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Search,
@@ -22,79 +22,103 @@ import {
   Sparkles,
   Mic,
   RotateCw,
-  Moon
+  Moon,
+  Cast,
+  Home,
+  Wallet,
+  Music,
+  Layers
 } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
+import { CC_CONTROLS, MAX_CC_PAGES } from '../../data/ccControls';
 
 interface Props {
   onClose: () => void;
 }
 
-interface GalleryControl {
-  id: string;
-  name: string;
-  category: 'Connectivity' | 'Display' | 'Utilities' | 'Media' | 'Portfolio';
-  description: string;
-  icon: any;
-  color: string;
-}
+const CONTROL_ICONS: Record<string, typeof Wifi> = {
+  connectivity: Wifi,
+  media: Music,
+  dark_mode: Moon,
+  brightness: Sun,
+  volume: Volume2,
+  orientation: RotateCw,
+  mirroring: Cast,
+  focus: Sparkles,
+  text_size: Sliders,
+  flashlight: Flame,
+  timer: Clock,
+  calculator: Calculator,
+  camera: Camera,
+  notes: FileText,
+  screen_recording: Video,
+  low_power: Battery,
+  voice_memos: Mic,
+  cellular_solo: Radio,
+  airdrop_solo: Share2,
+  vpn_solo: ShieldCheck,
+  home: Home,
+  wallet: Wallet,
+  resume_shortcut: FileText,
+  restart: RotateCw
+};
 
-const ALL_GALLERY_CONTROLS: GalleryControl[] = [
-  { id: 'connectivity', name: 'Network Bundle', category: 'Connectivity', description: 'Airplane, Wi-Fi, Bluetooth, Cellular 4-in-1 tile', icon: Wifi, color: 'bg-blue-600' },
-  { id: 'cellular_solo', name: 'Cellular Data', category: 'Connectivity', description: 'Direct toggle for 5G mobile data', icon: Radio, color: 'bg-emerald-600' },
-  { id: 'airdrop_solo', name: 'AirDrop', category: 'Connectivity', description: 'Quick toggle AirDrop visibility mode', icon: Share2, color: 'bg-blue-500' },
-  { id: 'vpn_solo', name: 'VPN Security', category: 'Connectivity', description: 'WireGuard enterprise encryption status', icon: ShieldCheck, color: 'bg-indigo-600' },
+const CATEGORY_COLORS: Record<string, string> = {
+  Connectivity: 'bg-blue-600',
+  Display: 'bg-amber-500',
+  Media: 'bg-pink-600',
+  Utilities: 'bg-zinc-600',
+  'Smart Home': 'bg-emerald-600',
+  Portfolio: 'bg-indigo-600'
+};
 
-  { id: 'brightness', name: 'Brightness Slider', category: 'Display', description: 'Vertical smooth screen illumination controller', icon: Sun, color: 'bg-amber-500' },
-  { id: 'volume', name: 'Volume Slider', category: 'Display', description: 'Vertical smooth sound and audio controller', icon: Volume2, color: 'bg-zinc-700' },
-  { id: 'dark_mode_solo', name: 'Dark Mode', category: 'Display', description: 'Toggle between dark and light appearance', icon: Moon, color: 'bg-purple-600' },
-  { id: 'text_size', name: 'Text Size', category: 'Display', description: 'Scale interface font accessibility sizing', icon: Sliders, color: 'bg-blue-700' },
-  { id: 'orientation', name: 'Orientation Lock', category: 'Display', description: 'Lock screen rotation mode', icon: RotateCw, color: 'bg-red-600' },
-
-  { id: 'media', name: 'Now Playing Widget', category: 'Media', description: 'Compact track playback controls and album art', icon: Sparkles, color: 'bg-pink-600' },
-  { id: 'voice_memos', name: 'Voice Memos', category: 'Media', description: 'Quick microphone audio note recorder', icon: Mic, color: 'bg-red-500' },
-
-  { id: 'flashlight', name: 'Flashlight Torch', category: 'Utilities', description: '4-level LED beam screen torch', icon: Flame, color: 'bg-amber-500' },
-  { id: 'timer', name: 'Quick Timer', category: 'Utilities', description: 'Countdown timer with 1m/5m/15m presets', icon: Clock, color: 'bg-amber-600' },
-  { id: 'calculator', name: 'Mini Calculator', category: 'Utilities', description: 'Quick mathematical calculations popover', icon: Calculator, color: 'bg-amber-500' },
-  { id: 'camera', name: 'Camera', category: 'Utilities', description: 'Launch camera capture lens', icon: Camera, color: 'bg-zinc-800' },
-  { id: 'notes', name: 'Quick Notes', category: 'Utilities', description: 'Draft candidate ideas or task notes', icon: FileText, color: 'bg-amber-400' },
-  { id: 'screen_recording', name: 'Screen Recording', category: 'Utilities', description: '3-second countdown video screen capture', icon: Video, color: 'bg-red-600' },
-  { id: 'low_power', name: 'Low Power Mode', category: 'Utilities', description: 'Conserve battery and optimize performance', icon: Battery, color: 'bg-amber-500' },
-
-  { id: 'resume_shortcut', name: 'Candidate Resume', category: 'Portfolio', description: 'Instant 1-tap download & view of official PDF', icon: FileText, color: 'bg-blue-600' },
-  { id: 'recruiter_brief', name: 'Recruiter Brief', category: 'Portfolio', description: 'Quick summary for hiring managers & engineers', icon: Sparkles, color: 'bg-emerald-600' }
-];
-
-const CATEGORIES = ['All', 'Connectivity', 'Display', 'Utilities', 'Media', 'Portfolio'] as const;
+const CATEGORIES = ['All', 'Connectivity', 'Display', 'Media', 'Utilities', 'Smart Home', 'Portfolio'] as const;
 
 export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
-  const { controlCenterTiles, addCCTile, removeCCTile, resetCCTiles } = useOSStore();
+  const { ccPages, controlCenterPage, addCCTile, removeCCTile, resetCCTiles, addCCPage } = useOSStore();
   const [selectedCat, setSelectedCat] = useState<string>('All');
   const [search, setSearch] = useState('');
 
-  const filtered = ALL_GALLERY_CONTROLS.filter((ctrl) => {
-    const matchesCat = selectedCat === 'All' || ctrl.category === selectedCat;
+  const activeIndex = Math.min(controlCenterPage, ccPages.length - 1);
+  const activePage = ccPages[activeIndex];
+  // Music / Home / Connectivity are fixed surfaces; new controls land on Favorites.
+  const targetIndex = activePage?.kind === 'controls' ? activeIndex : 0;
+  const targetPage = ccPages[targetIndex];
+  const pageTiles = useMemo(
+    () => new Set((targetPage?.tiles || []).map((tile) => tile.id)),
+    [targetPage]
+  );
+
+  const filtered = CC_CONTROLS.filter((control) => {
+    const matchesCat = selectedCat === 'All' || control.category === selectedCat;
+    const query = search.trim().toLowerCase();
     const matchesSearch =
-      ctrl.name.toLowerCase().includes(search.toLowerCase()) ||
-      ctrl.description.toLowerCase().includes(search.toLowerCase());
+      !query ||
+      control.label.toLowerCase().includes(query) ||
+      control.description.toLowerCase().includes(query);
     return matchesCat && matchesSearch;
   });
+
+  const canAddPage = ccPages.length < MAX_CC_PAGES;
 
   return (
     <motion.div
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
-      transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-      className="absolute inset-x-0 bottom-0 top-16 z-50 rounded-t-[36px] bg-zinc-950/95 backdrop-blur-3xl border-t border-white/20 shadow-2xl p-4 flex flex-col text-white select-none overflow-hidden"
+      transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+      className="absolute inset-x-0 bottom-0 top-16 z-[150] rounded-t-[36px] bg-zinc-950/95 backdrop-blur-3xl border-t border-white/20 shadow-2xl p-4 flex flex-col text-white select-none overflow-hidden"
       onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* Header */}
+      <div className="mx-auto mb-2.5 h-1 w-9 shrink-0 rounded-full bg-white/25" />
+
       <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
         <div>
           <h2 className="text-sm font-bold tracking-tight">Controls Gallery</h2>
-          <p className="text-[11px] text-zinc-400">Add or remove iOS 18 Control Center widgets</p>
+          <p className="text-[11px] text-zinc-400">
+            Changes apply to <span className="text-zinc-200 font-medium">{targetPage?.name}</span>
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -105,6 +129,7 @@ export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
           </button>
           <button
             onClick={onClose}
+            aria-label="Close gallery"
             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-300 active:scale-95 transition-all"
           >
             <X className="w-4 h-4" />
@@ -112,7 +137,6 @@ export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
         </div>
       </div>
 
-      {/* Search Input */}
       <div className="relative mb-3 shrink-0">
         <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-400" />
         <input
@@ -124,7 +148,6 @@ export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
         />
       </div>
 
-      {/* Category Pills */}
       <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5 mb-2 shrink-0">
         {CATEGORIES.map((cat) => (
           <button
@@ -141,51 +164,63 @@ export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
         ))}
       </div>
 
-      {/* Control Tiles Grid */}
-      <div className="flex-1 overflow-y-auto no-scrollbar space-y-2 pb-6">
-        {filtered.map((ctrl) => {
-          const isAdded = controlCenterTiles.includes(ctrl.id);
-          const Icon = ctrl.icon;
+      <div className="flex-1 overflow-y-auto no-scrollbar space-y-2 pb-3">
+        {filtered.map((control) => {
+          const isAdded = pageTiles.has(control.id);
+          const Icon = CONTROL_ICONS[control.id] || Sliders;
           return (
             <div
-              key={ctrl.id}
+              key={control.id}
               className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                isAdded
-                  ? 'bg-zinc-900/80 border-white/15'
-                  : 'bg-white/5 border-white/5 hover:bg-white/10'
+                isAdded ? 'bg-zinc-900/80 border-white/15' : 'bg-white/5 border-white/5 hover:bg-white/10'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-2xl ${ctrl.color} flex items-center justify-center text-white shadow-md shrink-0`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-10 h-10 rounded-2xl ${CATEGORY_COLORS[control.category]} flex items-center justify-center text-white shadow-md shrink-0`}
+                >
                   <Icon className="w-5 h-5" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-white leading-tight">{ctrl.name}</h4>
-                  <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">{ctrl.description}</p>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-white leading-tight">{control.label}</h4>
+                  <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">{control.description}</p>
                 </div>
               </div>
 
               <button
                 onClick={() => {
-                  if (isAdded) {
-                    removeCCTile(ctrl.id);
-                  } else {
-                    addCCTile(ctrl.id);
-                  }
+                  if (isAdded) removeCCTile(control.id, targetIndex);
+                  else addCCTile(control.id, targetIndex);
                 }}
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all active:scale-90 ${
+                aria-label={isAdded ? `Remove ${control.label}` : `Add ${control.label}`}
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-xs transition-all active:scale-90 ${
                   isAdded
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/40'
                     : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md'
                 }`}
-                title={isAdded ? 'Remove tile' : 'Add tile'}
               >
                 {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               </button>
             </div>
           );
         })}
+
+        {filtered.length === 0 && (
+          <p className="text-center text-[11px] text-zinc-500 py-8">No controls match “{search}”</p>
+        )}
       </div>
+
+      <button
+        onClick={() => addCCPage()}
+        disabled={!canAddPage}
+        className="shrink-0 mb-1 w-full py-3 rounded-2xl bg-white/10 border border-white/15 text-xs font-semibold text-white flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-40"
+      >
+        <Layers className="w-4 h-4 text-blue-400" />
+        <span>Add a Page</span>
+        <span className="text-[10px] font-mono text-zinc-400 ml-1">
+          {ccPages.length}/{MAX_CC_PAGES}
+        </span>
+      </button>
     </motion.div>
   );
 };

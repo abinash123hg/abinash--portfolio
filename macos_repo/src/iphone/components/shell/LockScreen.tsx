@@ -1,180 +1,530 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Flashlight, Camera, Lock, Unlock, CheckCircle2, ChevronUp, Sun, BatteryCharging, Calendar as CalendarIcon } from 'lucide-react';
-import { PORTFOLIO_DATA } from '../../data/portfolio';
+import React from 'react';
+import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
+import {
+  Flashlight,
+  Camera,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  Sun,
+  Battery,
+  Calendar as CalendarIcon,
+  Wallet,
+  Timer,
+  Calculator,
+  FileText,
+  Minus
+} from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
 import { getWallpaperById } from '../../data/wallpapers';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
+import { LockDepthLayer } from '../lock/LockDepthLayer';
+import { LockCustomizeSheet } from '../lock/LockCustomizeSheet';
+import { PasscodePad } from '../lock/PasscodePad';
+import { AppId } from '../../types';
+import { IOS_EASE, IOS_SPRING, clamp } from '../../utils/motion';
+
+const DEMO_PASSCODE = '1234';
+
+const RAINBOW =
+  'linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #32ade6, #007aff, #5856d6, #af52de, #ff2d55)';
+
+const FONT_STACKS: Record<string, string> = {
+  default: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif',
+  rounded: 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+  serif: '"New York", ui-serif, Georgia, "Times New Roman", serif',
+  mono: '"SF Mono", ui-monospace, Menlo, Consolas, monospace'
+};
+
+const CORNER_ICONS: Record<string, typeof Flashlight> = {
+  flashlight: Flashlight,
+  camera: Camera,
+  wallet: Wallet,
+  timer: Timer,
+  calculator: Calculator,
+  notes: FileText
+};
+
+const useClock = () => {
+  const [now, setNow] = React.useState(() => new Date());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
+};
+
+const CornerControl: React.FC<{
+  id: string | null;
+  customizing: boolean;
+  active: boolean;
+  onActivate: (id: string) => void;
+  onRemove: () => void;
+}> = ({ id, customizing, active, onActivate, onRemove }) => {
+  const timer = React.useRef<number | null>(null);
+  const fired = React.useRef(false);
+  const clear = () => {
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  React.useEffect(() => clear, []);
+
+  if (!id) return <span className="w-12 h-12" data-lock-control />;
+  const Icon = CORNER_ICONS[id] || Flashlight;
+  const label = id.charAt(0).toUpperCase() + id.slice(1);
+
+  // iOS 18 lock-screen controls fire on press-and-hold; a quick tap is a
+  // convenience shortcut that lands on the same action exactly once.
+  const start = () => {
+    fired.current = false;
+    timer.current = window.setTimeout(() => {
+      fired.current = true;
+      timer.current = null;
+      onActivate(id);
+    }, 260);
+  };
+  const release = () => {
+    const pending = timer.current !== null;
+    clear();
+    if (pending && !fired.current) onActivate(id);
+  };
+
+  return (
+    <div className="relative" data-lock-control>
+      <button
+        type="button"
+        data-lock-control
+        aria-label={label}
+        onClick={() => {
+          if (customizing) return;
+        }}
+        onPointerDown={() => {
+          if (customizing) return;
+          start();
+        }}
+        onPointerUp={release}
+        onPointerLeave={clear}
+        onPointerCancel={clear}
+        className={`w-12 h-12 rounded-full backdrop-blur-xl border flex items-center justify-center transition-all active:scale-95 ${
+          active
+            ? 'bg-white text-zinc-900 border-white shadow-[0_0_22px_rgba(255,255,255,0.8)]'
+            : 'bg-black/45 text-white border-white/20 shadow-lg'
+        }`}
+      >
+        <Icon className="w-5 h-5" />
+      </button>
+
+      {customizing && (
+        <button
+          type="button"
+          aria-label={`Remove ${label} control`}
+          onClick={onRemove}
+          className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full bg-zinc-700 border border-white/50 text-white flex items-center justify-center shadow-lg active:scale-90"
+        >
+          <Minus className="w-3 h-3" strokeWidth={3} />
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const LockScreen: React.FC = () => {
-  const { toggleLock, openApp, lockWallpaperId, notifications, theme, toggleNotificationCenter } = useOSStore();
-  const [isFaceIdScanning, setIsFaceIdScanning] = useState(false);
-  const [torchOn, setTorchOn] = useState(false);
+  const {
+    toggleLock,
+    openApp,
+    lockWallpaperId,
+    notifications,
+    theme,
+    toggleNotificationCenter,
+    toggleFlashlight,
+    flashlight,
+    lockClockStyle,
+    lockCornerButtons,
+    setLockCornerButtons,
+    isLockCustomizing,
+    setLockCustomizing,
+    passcodeEnabled,
+    perspectiveZoom,
+    batteryLevel
+  } = useOSStore();
 
   const lockWallpaper = getWallpaperById(lockWallpaperId);
+  const now = useClock();
 
-  const now = new Date();
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const movedRef = React.useRef(false);
+  const [faceId, setFaceId] = React.useState(false);
+  const [passcodeOpen, setPasscodeOpen] = React.useState(false);
+  const [passcodeError, setPasscodeError] = React.useState(0);
+  const [pendingApp, setPendingApp] = React.useState<AppId | null>(null);
+  const [hintVisible, setHintVisible] = React.useState(true);
+
+  const progress = useMotionValue(0);
+  const wallpaperScale = useTransform(progress, [0, 1], [1, 1.1]);
+  const wallpaperBlur = useTransform(progress, [0, 1], [0, 14]);
+  const wallpaperFilter = useTransform(wallpaperBlur, (blur) => `blur(${blur}px)`);
+  const contentY = useTransform(progress, [0, 1], [0, -170]);
+  const contentOpacity = useTransform(progress, [0, 0.7], [1, 0.1]);
+  const ncOffset = useMotionValue(0);
+
   const dayName = now.toLocaleDateString('en-US', { weekday: 'long' });
   const monthDay = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  const hours = now.getHours();
-  const minutes = now.getMinutes().toString().padStart(2, '0');
-  const timeString = `${hours % 12 || 12}:${minutes}`;
+  const timeString = `${now.getHours() % 12 || 12}:${now.getMinutes().toString().padStart(2, '0')}`;
 
-  const handleUnlock = (targetApp?: any) => {
-    setIsFaceIdScanning(true);
-    setTimeout(() => {
-      toggleLock(false);
-      setIsFaceIdScanning(false);
-      if (targetApp) {
-        openApp(targetApp);
+  // Group the newest notifications by app — iOS stacks repeats into one card.
+  const groups = React.useMemo(() => {
+    const map = new Map<string, typeof notifications>();
+    notifications.forEach((notif) => {
+      const list = map.get(notif.appId) || [];
+      list.push(notif);
+      map.set(notif.appId, list);
+    });
+    return Array.from(map.values()).slice(0, 3);
+  }, [notifications]);
+
+  const runUnlockAnimation = React.useCallback(
+    (targetApp?: AppId | null) => {
+      setFaceId(true);
+      animate(progress, 1, { type: 'spring', stiffness: 280, damping: 30 });
+      window.setTimeout(() => {
+        toggleLock(false);
+        if (targetApp) openApp(targetApp);
+      }, 320);
+    },
+    [openApp, progress, toggleLock]
+  );
+
+  const requestUnlock = React.useCallback(
+    (targetApp?: AppId | null) => {
+      if (isLockCustomizing) return;
+      if (passcodeEnabled) {
+        setPendingApp(targetApp ?? null);
+        setPasscodeOpen(true);
+        return;
       }
-    }, 380);
+      runUnlockAnimation(targetApp);
+    },
+    [isLockCustomizing, passcodeEnabled, runUnlockAnimation]
+  );
+
+  // ---- gestures: swipe up from the bottom unlocks, from the middle opens NC --
+  const handlePointerDown = (event: React.PointerEvent) => {
+    if (isLockCustomizing || passcodeOpen) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('[data-lock-control]')) return;
+
+    const rect = rootRef.current?.getBoundingClientRect();
+    const height = rect?.height || window.innerHeight;
+    const top = rect?.top || 0;
+    const relY = event.clientY - top;
+    const zone: 'unlock' | 'nc' = relY > height * 0.72 ? 'unlock' : 'nc';
+
+    const startY = event.clientY;
+    const startX = event.clientX;
+    const startTime = performance.now();
+    let lastY = startY;
+    let moved = false;
+    movedRef.current = false;
+
+    const longPress = window.setTimeout(() => {
+      if (!moved) setLockCustomizing(true);
+    }, 650);
+
+    const clearLongPress = () => window.clearTimeout(longPress);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const dy = moveEvent.clientY - startY;
+      const dx = moveEvent.clientX - startX;
+      lastY = moveEvent.clientY;
+      if (Math.abs(dy) > 8 || Math.abs(dx) > 8) {
+        moved = true;
+        movedRef.current = true;
+        clearLongPress();
+      }
+      if (zone === 'unlock') {
+        if (dy < 0) {
+          progress.set(clamp(-dy / (height * 0.5), 0, 1));
+          setHintVisible(false);
+        } else {
+          progress.set(clamp(-dy * 0.0004, -0.04, 0));
+        }
+      } else if (dy < 0) {
+        ncOffset.set(dy * 0.35);
+      }
+    };
+
+    const finish = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      clearLongPress();
+
+      const dy = lastY - startY;
+      const elapsed = Math.max(1, performance.now() - startTime);
+      const velocity = dy / elapsed;
+
+      if (zone === 'nc') {
+        animate(ncOffset, 0, IOS_SPRING);
+        if (dy < -48 || velocity < -0.55) toggleNotificationCenter(true);
+        return;
+      }
+      const current = progress.get();
+      if (current > 0.28 || velocity < -0.65 || dy < -140) {
+        requestUnlock();
+      } else {
+        animate(progress, 0, IOS_SPRING);
+        setHintVisible(true);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  };
+
+  const clockStyle: React.CSSProperties = lockClockStyle.rainbow
+    ? {
+        fontFamily: FONT_STACKS[lockClockStyle.font],
+        fontWeight: 300,
+        backgroundImage: RAINBOW,
+        backgroundSize: '220% 100%',
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        color: 'transparent'
+      }
+    : {
+        fontFamily: FONT_STACKS[lockClockStyle.font],
+        fontWeight: 300,
+        color: lockClockStyle.color,
+        textShadow: '0 8px 26px rgba(0,0,0,0.35)'
+      };
+
+  const activateCorner = (id: string) => {
+    if (id === 'flashlight') toggleFlashlight();
+    else requestUnlock(id as AppId);
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, y: -400, transition: { duration: 0.35, ease: [0.32, 0.72, 0, 1] } }}
-      className={`ios-wallpaper-text absolute inset-0 z-40 flex flex-col justify-between p-6 pt-14 pb-8 ${lockWallpaper.className} ${theme === 'light' ? 'ios-lock-light text-zinc-900' : 'text-white'} select-none overflow-hidden`}
-      style={{ background: lockWallpaper.thumbnailStyle }}
+      ref={rootRef}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className={`ios-wallpaper-text absolute inset-0 z-40 flex flex-col overflow-hidden select-none ${
+        theme === 'light' ? 'ios-lock-light text-zinc-900' : 'text-white'
+      }`}
+      style={{ touchAction: 'none' }}
+      onPointerDown={handlePointerDown}
     >
-      {/* Background Ambient Tint */}
-      <div className="absolute inset-0 bg-black/35 backdrop-blur-[2px] pointer-events-none" />
+      {/* Wallpaper — scales and blurs as you pull up */}
+      <motion.div
+        aria-hidden="true"
+        className={`absolute inset-0 ${lockWallpaper.className}`}
+        style={{
+          background: lockWallpaper.thumbnailStyle,
+          scale: wallpaperScale,
+          filter: wallpaperFilter
+        }}
+      />
+      <div className="absolute inset-0 bg-black/35 pointer-events-none" />
 
-      {/* Top Header: Lock Icon & FaceID Indicator */}
-      <div className="relative z-10 flex flex-col items-center flex-1 min-h-0">
-        <div className="mb-1 h-7 flex items-center justify-center">
-          {isFaceIdScanning ? (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium bg-emerald-950/70 border border-emerald-500/30 px-3 py-1 rounded-full shadow-lg"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Face ID Verified</span>
-            </motion.div>
-          ) : (
-            <motion.div
-              whileHover={{ scale: 1.1 }}
-              onClick={() => handleUnlock()}
-              className="cursor-pointer text-zinc-300 hover:text-white transition-colors"
-            >
-              <Lock className="w-4 h-4" />
-            </motion.div>
-          )}
+      {/* Depth background: ridgelines behind the clock and cards */}
+      <motion.div style={{ opacity: contentOpacity }} className="absolute inset-0 z-10 pointer-events-none">
+        <LockDepthLayer part="ridges" zoom={perspectiveZoom} />
+      </motion.div>
+
+      <motion.div
+        className="absolute inset-0 z-30 flex flex-col items-center px-6 pt-[58px] pb-7"
+        style={{ y: contentY, opacity: contentOpacity }}
+      >
+        <div className="h-7 flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            {faceId ? (
+              <motion.div
+                key="faceid"
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Face ID</span>
+              </motion.div>
+            ) : (
+              <motion.div key="lock" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <Lock className="w-4 h-4 text-white/85 drop-shadow" />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        <div className="text-xs font-semibold tracking-wide text-zinc-200 drop-shadow-md uppercase">
+        <div className="mt-1 text-[12px] font-semibold tracking-wide uppercase text-white/85 drop-shadow">
           {dayName}, {monthDay}
         </div>
-        <div className="text-7xl font-light tracking-tight text-white drop-shadow-lg font-sans my-0.5">
+
+        <div
+          data-testid="lock-clock"
+          className={`leading-none tracking-tight mt-1 ${lockClockStyle.rainbow ? 'lock-rainbow pr-2' : ''}`}
+          style={{ ...clockStyle, fontSize: '86px' }}
+        >
           {timeString}
         </div>
 
-        {/* iOS 18 Lock Screen Compact Widgets Bar */}
-        <div className="flex items-center gap-3 my-2">
-          {/* Weather lock pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-xs text-white">
+        {/* Widgets under the clock */}
+        <div className="mt-2 flex items-center gap-2" data-lock-control data-testid="lock-widgets">
+          <button
+            type="button"
+            onClick={() => requestUnlock('weather')}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-[11px] text-white active:scale-95 transition-transform"
+          >
             <Sun className="w-3.5 h-3.5 text-amber-400" />
             <span className="font-semibold">29°</span>
-            <span className="text-[10px] text-zinc-300">Bhubaneswar</span>
-          </div>
+            <span className="text-[10px] text-white/65">Bhubaneswar</span>
+          </button>
 
-          {/* Battery lock pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-xs text-white">
-            <BatteryCharging className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="font-semibold">98%</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => requestUnlock('systeminfo')}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-[11px] text-white active:scale-95 transition-transform"
+          >
+            <Battery className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="font-semibold">{Math.round(batteryLevel ?? 83)}%</span>
+          </button>
 
-          {/* Calendar lock pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-xs text-white">
+          <button
+            type="button"
+            onClick={() => requestUnlock('calendar')}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-[11px] text-white active:scale-95 transition-transform"
+          >
             <CalendarIcon className="w-3.5 h-3.5 text-rose-400" />
             <span className="font-semibold">AI Review</span>
-          </div>
+          </button>
         </div>
 
-        {/* Lock Screen notifications — iOS stacks the newest three under the clock. */}
-        <div className="mt-3 w-full max-w-[340px] flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
-          {notifications.slice(0, 3).map((notif, index) => (
-            <motion.div
-              key={notif.id}
-              initial={{ y: 18, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.04 * index }}
-              onClick={() => handleUnlock(notif.appId)}
-              className={`p-3 rounded-[20px] border flex items-start gap-2.5 cursor-pointer transition-all shadow-lg active:scale-[0.98] shrink-0 ${
-                theme === 'light'
-                  ? 'bg-white/80 border-black/10 hover:bg-white/90'
-                  : 'bg-[#1c1c1e]/72 border-white/12 hover:bg-[#252527]/80'
-              }`}
-              style={{ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' }}
-            >
-              <div className={`w-8 h-8 rounded-[9px] bg-gradient-to-tr ${notif.gradient} flex items-center justify-center shrink-0 text-white shadow-sm`}>
-                <AppIconGlyph name={notif.iconName} className="w-4 h-4" />
-              </div>
-              <div className="flex-1 text-left min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className={`text-[11px] font-semibold truncate ${theme === 'light' ? 'text-zinc-600' : 'text-zinc-300'}`}>{notif.appName}</span>
-                  <span className={`text-[10px] shrink-0 ${theme === 'light' ? 'text-zinc-500' : 'text-zinc-400'}`}>{notif.time}</span>
-                </div>
-                <p className={`text-[12px] font-semibold truncate ${theme === 'light' ? 'text-zinc-950' : 'text-white'}`}>{notif.title}</p>
-                <p className={`text-[11px] leading-snug line-clamp-2 ${theme === 'light' ? 'text-zinc-700' : 'text-zinc-300'}`}>{notif.body}</p>
-              </div>
-            </motion.div>
-          ))}
+        {/* Foreground subject paints over the digits for the depth effect */}
+        <div className="absolute inset-0 z-[5] pointer-events-none">
+          <LockDepthLayer part="foreground" zoom={perspectiveZoom} />
+        </div>
 
-          {notifications.length > 3 && (
+        {/* Notification groups */}
+        <motion.div
+          style={{ y: ncOffset }}
+          className="relative z-10 mt-4 w-full max-w-[344px] flex-1 min-h-0 flex flex-col gap-2 overflow-hidden"
+          data-testid="lock-notifications"
+        >
+          {groups.map((group, groupIndex) => {
+            const latest = group[0];
+            return (
+              <motion.button
+                key={latest.appId}
+                type="button"
+                initial={{ y: 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.05 * groupIndex }}
+                onClick={() => {
+                  if (movedRef.current) return;
+                  requestUnlock(latest.appId);
+                }}
+                className={`w-full p-3 rounded-[20px] border flex items-start gap-2.5 text-left shadow-lg active:scale-[0.985] transition-transform shrink-0 ${
+                  theme === 'light' ? 'bg-white/80 border-black/10' : 'bg-[#1c1c1e]/72 border-white/12'
+                }`}
+                style={{ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' }}
+              >
+                <div
+                  className={`w-8 h-8 rounded-[9px] bg-gradient-to-tr ${latest.gradient} flex items-center justify-center shrink-0 text-white shadow-sm`}
+                >
+                  <AppIconGlyph name={latest.iconName} className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold truncate text-white/75">{latest.appName}</span>
+                    {group.length > 1 && (
+                      <span className="text-[9px] font-semibold text-white/45 bg-white/10 rounded-full px-1.5">
+                        {group.length}
+                      </span>
+                    )}
+                    <span className="text-[10px] shrink-0 ml-auto text-white/45">{latest.time}</span>
+                  </div>
+                  <p className="text-[12px] font-semibold truncate text-white">{latest.title}</p>
+                  <p className="text-[11px] leading-snug line-clamp-2 text-white/75">{latest.body}</p>
+                </div>
+              </motion.button>
+            );
+          })}
+
+          {notifications.length > 0 && (
             <button
+              type="button"
               onClick={() => toggleNotificationCenter(true)}
-              className={`self-center shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
-                theme === 'light'
-                  ? 'bg-white/70 border-black/10 text-zinc-700'
-                  : 'bg-white/12 border-white/15 text-zinc-200'
-              }`}
+              className="self-center shrink-0 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-white/80"
             >
-              {notifications.length - 3} more notifications
+              Show all notifications
             </button>
           )}
+        </motion.div>
+      </motion.div>
+
+      {/* Unlock hint + corner controls (stay above the customize sheet) */}
+      <motion.div
+        className="absolute inset-x-0 bottom-0 z-[80] px-7 pb-6 flex flex-col items-center gap-3"
+        style={{ y: contentY, opacity: contentOpacity }}
+      >
+        <AnimatePresence>
+          {hintVisible && !isLockCustomizing && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center text-[10px] font-medium text-white/70"
+            >
+              <Unlock className="w-3.5 h-3.5 mb-0.5 animate-bounce" />
+              <span>Swipe up to unlock</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="w-full flex items-center justify-between" data-testid="lock-corner-controls">
+          <CornerControl
+            id={lockCornerButtons.left}
+            customizing={isLockCustomizing}
+            active={lockCornerButtons.left === 'flashlight' && flashlight}
+            onActivate={activateCorner}
+            onRemove={() => setLockCornerButtons({ left: null })}
+          />
+          <CornerControl
+            id={lockCornerButtons.right}
+            customizing={isLockCustomizing}
+            active={lockCornerButtons.right === 'flashlight' && flashlight}
+            onActivate={activateCorner}
+            onRemove={() => setLockCornerButtons({ right: null })}
+          />
         </div>
-      </div>
+      </motion.div>
 
-      {/* Bottom Area: Flashlight, Unlock Prompt, Camera */}
-      <div className="relative z-10 w-full flex flex-col items-center gap-4">
-        <motion.button
-          onClick={() => handleUnlock()}
-          className="flex flex-col items-center gap-1 text-xs font-medium text-zinc-200 hover:text-white transition-colors group cursor-pointer drop-shadow-md"
-          animate={{ y: [0, -4, 0] }}
-          transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
-        >
-          <ChevronUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
-          <span>Swipe or Tap to Unlock</span>
-        </motion.button>
+      <AnimatePresence>
+        {passcodeOpen && (
+          <PasscodePad
+            errorKey={passcodeError}
+            onCancel={() => {
+              setPasscodeOpen(false);
+              setPendingApp(null);
+              animate(progress, 0, { duration: 0.25, ease: IOS_EASE });
+            }}
+            onComplete={(code) => {
+              if (code === DEMO_PASSCODE) {
+                setPasscodeOpen(false);
+                runUnlockAnimation(pendingApp);
+              } else {
+                setPasscodeError((value) => value + 1);
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
 
-        <div className="w-full flex items-center justify-between px-2">
-          {/* Torch button */}
-          <button
-            onClick={() => setTorchOn(!torchOn)}
-            className={`w-12 h-12 rounded-full backdrop-blur-xl flex items-center justify-center transition-all ${
-              torchOn
-                ? 'bg-white text-zinc-900 shadow-[0_0_20px_rgba(255,255,255,0.8)]'
-                : 'bg-black/50 text-white hover:bg-black/70 border border-white/20 shadow-lg'
-            }`}
-            title="Toggle Flashlight"
-          >
-            <Flashlight className="w-5 h-5" />
-          </button>
-
-          {/* Camera button */}
-          <button
-            onClick={() => handleUnlock('camera')}
-            className="w-12 h-12 rounded-full bg-black/50 text-white hover:bg-black/70 backdrop-blur-xl border border-white/20 shadow-lg flex items-center justify-center transition-all"
-            title="Open Camera"
-          >
-            <Camera className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
+      <AnimatePresence>
+        {isLockCustomizing && <LockCustomizeSheet onClose={() => setLockCustomizing(false)} />}
+      </AnimatePresence>
     </motion.div>
   );
 };

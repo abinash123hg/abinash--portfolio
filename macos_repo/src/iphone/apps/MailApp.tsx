@@ -53,6 +53,21 @@ export const MailApp: React.FC = () => {
   const [sent, setSent] = useState(false);
   const isDark = theme === 'dark';
 
+  React.useEffect(() => {
+    const onEdgeBack = (event: Event) => {
+      if (isComposing) {
+        event.preventDefault();
+        setIsComposing(false);
+        return;
+      }
+      if (!selectedEmail) return;
+      event.preventDefault();
+      setSelectedEmail(null);
+    };
+    window.addEventListener('ios:edge-back', onEdgeBack);
+    return () => window.removeEventListener('ios:edge-back', onEdgeBack);
+  }, [isComposing, selectedEmail]);
+
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     setSent(true);

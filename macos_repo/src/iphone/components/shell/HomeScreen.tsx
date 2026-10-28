@@ -1,170 +1,260 @@
-import React, { useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Plus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, animate, useMotionValue } from 'motion/react';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
-import { useOSStore } from '../../store/useOSStore';
-import { AppIconGlyph } from '../ui/AppIconGlyph';
-import { WidgetTile } from '../widgets/WidgetTile';
-import { AppDefinition, AppId } from '../../types';
+import { HOME_PAGES } from '../../data/homeLayout';
+import { setOSState, useOSStore } from '../../store/useOSStore';
+import { AppDefinition } from '../../types';
+import { IOS_SPRING_FAST, IOS_SPRING_SNAP, clamp, rubberband } from '../../utils/motion';
+import { sound } from '../../utils/audioHaptics';
+import { HomePage } from '../home/HomePage';
+import { AppLibrary } from '../home/AppLibrary';
+import { IconContextMenu } from '../home/IconContextMenu';
+import { CustomizeHomeSheet } from '../home/CustomizeHomeSheet';
+import { IconSurface } from '../home/IconSurface';
 
-const HOME_PAGES = 3;
+const LIBRARY_PAGE = HOME_PAGES; // the App Library is the last page of the pager
+
+interface PagerDrag {
+  id: number;
+  startX: number;
+  startY: number;
+  startTrack: number;
+  axis: 'x' | 'y' | null;
+  lastX: number;
+  lastT: number;
+  vx: number;
+  emptyPress: number | null;
+}
 
 export const HomeScreen: React.FC = () => {
   const {
     openApp,
     theme,
     homePageIndex,
-    setHomePageIndex,
     isHomeEditing,
     toggleHomeEditing,
     toggleWidgetGallery,
     placedWidgets,
-    setActiveFolderId
+    setActiveFolderId,
+    homeLayout,
+    iconAppearance,
+    setIconAppearance,
+    moveHomeSlot,
+    setHomeLayout,
+    toggleSpotlight
   } = useOSStore();
 
   const isDark = theme === 'dark';
-  const longPressTimerRef = useRef<any>(null);
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const pagerRef = useRef<HTMLDivElement | null>(null);
+  const trackX = useMotionValue(0);
+  const pullY = useMotionValue(0);
+  const [pageWidth, setPageWidth] = useState(0);
+  const [activePage, setActivePage] = useState(() => clamp(homePageIndex, 0, HOME_PAGES - 1));
+  const activePageRef = useRef(activePage);
+  const dragRef = useRef<PagerDrag | null>(null);
+  const iconDragging = useRef(false);
+  const [contextApp, setContextApp] = useState<AppDefinition | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const touchStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const lastPullToggle = useRef(0);
 
   const dockApps = APPS_REGISTRY.filter((app) => app.dock);
 
-  // Keep the portfolio catalog distributed across three swipeable iOS pages.
-  // Ten icons per page matches the compact 4-column portrait home-screen grid.
-  const page0AppIds: AppId[] = [
-    'recruiter', 'projects', 'resume', 'chatbot', 'about',
-    'skills', 'experience', 'certifications', 'education', 'contact'
-  ];
-  const page1AppIds: AppId[] = [
-    'safari', 'mail', 'notes', 'calendar', 'analytics',
-    'finder', 'camera', 'utility', 'systeminfo', 'settings'
-  ];
-  const page2AppIds: AppId[] = [
-    'photos', 'gallery', 'music', 'videos', 'games',
-    'favorites', 'trash'
-  ];
-
-  const getAppsForPage = (page: number): AppDefinition[] => {
-    let ids: AppId[] = [];
-    if (page === 0) ids = page0AppIds;
-    else if (page === 1) ids = page1AppIds;
-    else ids = page2AppIds;
-
-    return ids
-      .map((id) => APPS_REGISTRY.find((app) => app.id === id))
-      .filter(Boolean) as AppDefinition[];
+  const commitPage = (next: number, animateIt = true) => {
+    const target = clamp(next, 0, LIBRARY_PAGE);
+    activePageRef.current = target;
+    setActivePage(target);
+    const width = pagerRef.current?.clientWidth || pageWidth || 1;
+    if (animateIt) animate(trackX, -target * width, IOS_SPRING_SNAP);
+    else trackX.set(-target * width);
+    if (target < HOME_PAGES) setOSState({ homePageIndex: target });
   };
 
-  const currentWidgets = placedWidgets.filter((w) => w.page === homePageIndex);
-  const currentApps = getAppsForPage(homePageIndex);
+  // Track width follows the device viewport (rotation, desktop resize).
+  useEffect(() => {
+    const el = pagerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.clientWidth;
+      if (!width) return;
+      setPageWidth(width);
+      trackX.set(-activePageRef.current * width);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
+  // Wallpaper parallax: the icon track drives a CSS variable the wallpaper reads.
+  useEffect(() => {
+    const viewport = pagerRef.current?.closest('.ios-device-viewport') as HTMLElement | null;
+    const unsubscribe = trackX.on('change', (value) => {
+      const width = pagerRef.current?.clientWidth || 1;
+      viewport?.style.setProperty('--ios-home-parallax', `${(value / width) * 8}px`);
+    });
+    return () => {
+      unsubscribe();
+      viewport?.style.setProperty('--ios-home-parallax', '0px');
+    };
+  }, [trackX]);
+
+  // External page changes (e.g. dot taps from other surfaces) stay in sync.
+  useEffect(() => {
+    if (activePageRef.current === LIBRARY_PAGE) return;
+    if (homePageIndex === activePageRef.current) return;
+    commitPage(clamp(homePageIndex, 0, HOME_PAGES - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homePageIndex]);
+
+  // iOS opens Spotlight on a downward pull. Both the pointer path and the
+  // touch events call this; the timestamp keeps a double delivery from
+  // opening and immediately closing the overlay.
+  const openSpotlightFromPull = () => {
+    if (Date.now() - lastPullToggle.current < 700) return;
+    lastPullToggle.current = Date.now();
+    sound.tap();
+    toggleSpotlight();
+  };
+
+  // Under touch-action: pan-y the browser can cancel the pointer stream as
+  // soon as it claims a vertical pan, so touch events are the reliable
+  // fallback for the pull-down gesture.
   const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStartX(e.touches[0].clientX);
-    longPressTimerRef.current = setTimeout(() => {
-      toggleHomeEditing(true);
-    }, 650);
+    const point = e.touches[0];
+    if (!point) return;
+    touchStart.current = { x: point.clientX, y: point.clientY, at: performance.now() };
   };
 
-  const handleTouchMove = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    const point = e.touches[0];
+    if (!start || !point) return;
+    const dy = point.clientY - start.y;
+    const dx = point.clientX - start.x;
+    if (dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      pullY.set(rubberband(dy * 0.55, 260));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-    }
-    if (touchStartX === null) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const diff = touchStartX - touchEndX;
+    const start = touchStart.current;
+    touchStart.current = null;
+    animate(pullY, 0, IOS_SPRING_FAST);
+    const point = e.changedTouches[0];
+    if (!start || !point) return;
+    const dy = point.clientY - start.y;
+    const dx = point.clientX - start.x;
+    if (dy > 64 && Math.abs(dy) > Math.abs(dx) * 1.2) openSpotlightFromPull();
+  };
 
-    if (Math.abs(diff) > 45) {
-      if (diff > 0 && homePageIndex < HOME_PAGES - 1) {
-        setHomePageIndex(homePageIndex + 1);
-      } else if (diff < 0 && homePageIndex > 0) {
-        setHomePageIndex(homePageIndex - 1);
+  const clearEmptyPress = (drag: PagerDrag) => {
+    if (drag.emptyPress !== null) {
+      window.clearTimeout(drag.emptyPress);
+      drag.emptyPress = null;
+    }
+  };
+
+  const beginDrag = (e: React.PointerEvent) => {
+    if (iconDragging.current) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (isHomeEditing && target.closest('[data-home-icon]')) return;
+
+    const drag: PagerDrag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTrack: trackX.get(),
+      axis: null,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      vx: 0,
+      emptyPress: null
+    };
+
+    // Long-press on empty wallpaper enters jiggle mode (iOS 18 behaviour).
+    if (!isHomeEditing && !target.closest('[data-home-icon]') && !target.closest('button')) {
+      drag.emptyPress = window.setTimeout(() => {
+        drag.emptyPress = null;
+        sound.tap();
+        toggleHomeEditing(true);
+      }, 540);
+    }
+    dragRef.current = drag;
+  };
+
+  const moveDrag = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+
+    if (!drag.axis) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+        drag.axis = 'x';
+        clearEmptyPress(drag);
+      } else if (dy > 10 && Math.abs(dy) > Math.abs(dx)) {
+        drag.axis = 'y';
+        clearEmptyPress(drag);
+      } else {
+        if (Math.hypot(dx, dy) > 8) clearEmptyPress(drag);
+        return;
       }
     }
-    setTouchStartX(null);
-  };
 
-  const handleMouseDown = () => {
-    longPressTimerRef.current = setTimeout(() => {
-      toggleHomeEditing(true);
-    }, 650);
-  };
+    const width = pagerRef.current?.clientWidth || 1;
+    const now = performance.now();
+    const dt = now - drag.lastT;
+    if (dt > 10) {
+      drag.vx = (e.clientX - drag.lastX) / dt;
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+    }
 
-  const handleMouseUp = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
+    if (drag.axis === 'x') {
+      let next = drag.startTrack + dx;
+      const max = 0;
+      const min = -LIBRARY_PAGE * width;
+      if (next > max) next = max + rubberband(next - max, width);
+      else if (next < min) next = min + rubberband(next - min, width);
+      trackX.set(next);
+    } else if (dy > 0) {
+      pullY.set(rubberband(dy * 0.55, 260));
     }
   };
 
-  // iOS renders app names in white over the wallpaper with a subtle shadow.
-  const nameStyle: React.CSSProperties = {
-    color: '#ffffff',
-    textShadow: '0 1px 2px rgba(0,0,0,0.85), 0 2px 6px rgba(0,0,0,0.55)'
+  const finishDrag = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    dragRef.current = null;
+    clearEmptyPress(drag);
+    const width = pagerRef.current?.clientWidth || 1;
+
+    if (drag.axis === 'x') {
+      const moved = trackX.get() - drag.startTrack;
+      const velocity = drag.vx;
+      let next = activePageRef.current;
+      if (velocity < -0.5) next += 1;
+      else if (velocity > 0.5) next -= 1;
+      else if (moved < -width * 0.3) next += 1;
+      else if (moved > width * 0.3) next -= 1;
+      commitPage(next);
+    } else if (drag.axis === 'y') {
+      const pulled = e.clientY - drag.startY;
+      animate(pullY, 0, IOS_SPRING_FAST);
+      if (pulled > 64) openSpotlightFromPull();
+    }
   };
 
-  const renderIconTile = (app: AppDefinition) => (
-    <motion.div
-      key={app.id}
-      whileTap={{ scale: isHomeEditing ? 1 : 0.92 }}
-      onClick={() => {
-        if (!isHomeEditing) {
-          openApp(app.id);
-        }
-      }}
-      className={`flex flex-col items-center gap-[5px] cursor-pointer ${isHomeEditing ? 'animate-jiggle' : ''}`}
-    >
-      <div className="relative">
-        <div
-          className={`ios-app-tile w-[60px] h-[60px] rounded-[13.5px] bg-gradient-to-b ${app.gradient} flex items-center justify-center text-white shadow-[0_4px_10px_rgba(0,0,0,0.35)] transition-transform active:scale-95`}
-        >
-          <AppIconGlyph name={app.iconName} className="w-[31px] h-[31px] text-white" />
-        </div>
-        {!isHomeEditing && app.badge != null && (
-          <span className="absolute -top-[5px] -right-[5px] min-w-[20px] h-[20px] px-[5px] flex items-center justify-center rounded-full bg-[#ff3b30] text-white text-[12px] font-semibold leading-none shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
-            {app.badge}
-          </span>
-        )}
-      </div>
-      <span
-        className="ios-app-label text-[11px] font-normal tracking-tight truncate max-w-[76px] text-center"
-        style={nameStyle}
-      >
-        {app.name}
-      </span>
-    </motion.div>
-  );
+  const openFolderById = (id: string) => setActiveFolderId(id);
 
-  const renderFolderTile = (label: string, colors: string[], folderId: string) => (
-    <motion.div
-      whileTap={{ scale: isHomeEditing ? 1 : 0.92 }}
-      onClick={() => {
-        if (!isHomeEditing) {
-          setActiveFolderId(folderId);
-        }
-      }}
-      className={`flex flex-col items-center gap-[5px] cursor-pointer ${isHomeEditing ? 'animate-jiggle' : ''}`}
-    >
-      <div
-        className={`ios-app-tile ios-app-folder w-[60px] h-[60px] rounded-[13.5px] backdrop-blur-xl p-[7px] grid grid-cols-2 gap-[4px] place-items-center shadow-[0_4px_10px_rgba(0,0,0,0.35)] ${
-          isDark ? 'bg-white/20' : 'bg-white/70'
-        }`}
-      >
-        {colors.map((c, i) => (
-          <span key={i} className={`w-[19px] h-[19px] rounded-[4px] ${c}`} />
-        ))}
-      </div>
-      <span
-        className="ios-app-label text-[11px] font-normal tracking-tight truncate max-w-[76px] text-center"
-        style={nameStyle}
-      >
-        {label}
-      </span>
-    </motion.div>
-  );
+  const slotsFor = (page: number) => homeLayout.filter((slot) => slot.page === page);
+  const widgetsFor = (page: number) => placedWidgets.filter((widget) => widget.page === page);
+
+  const currentContextApp = contextApp;
 
   return (
     <div
@@ -172,11 +262,6 @@ export const HomeScreen: React.FC = () => {
         e.preventDefault();
         toggleHomeEditing(!isHomeEditing);
       }}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onMouseDown={handleMouseDown}
-      onMouseUp={handleMouseUp}
       className="ios-wallpaper-text iphone-home-screen relative flex-1 min-h-0 w-full flex flex-col select-none overflow-hidden"
     >
       <h1 className="sr-only">Abinash Swain — AI/ML Portfolio</h1>
@@ -188,19 +273,36 @@ export const HomeScreen: React.FC = () => {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="flex items-center justify-between px-0.5 h-[30px] mb-[2px] shrink-0 z-30"
+            transition={IOS_SPRING_FAST}
+            data-testid="home-edit-toolbar"
+            className="flex items-center justify-between px-0.5 h-[30px] mb-[2px] shrink-0 z-40"
           >
+            <div className="flex items-center gap-1.5">
+              <button
+                data-testid="home-add-widget"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleWidgetGallery(true);
+                }}
+                className="flex items-center gap-[5px] h-[28px] px-3 rounded-full bg-white/20 backdrop-blur-xl text-white text-[12px] font-semibold active:scale-95 transition-transform"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.6]" />
+                <span>Add Widget</span>
+              </button>
+              <button
+                data-testid="home-customize"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCustomizeOpen(true);
+                }}
+                className="flex items-center gap-[5px] h-[28px] px-3 rounded-full bg-white/20 backdrop-blur-xl text-white text-[12px] font-semibold active:scale-95 transition-transform"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 stroke-[2.4]" />
+                <span>Customize</span>
+              </button>
+            </div>
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleWidgetGallery(true);
-              }}
-              className="flex items-center gap-[5px] h-[28px] px-3 rounded-full bg-white/20 backdrop-blur-xl text-white text-[12px] font-semibold active:scale-95 transition-transform"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.6]" />
-              <span>Add Widget</span>
-            </button>
-            <button
+              data-testid="home-done"
               onClick={(e) => {
                 e.stopPropagation();
                 toggleHomeEditing(false);
@@ -213,45 +315,92 @@ export const HomeScreen: React.FC = () => {
         )}
       </AnimatePresence>
 
+      {/* Swipeable pager: three home pages + App Library */}
       <div
-        className="flex-1 min-h-0 w-full flex flex-col justify-start"
-        style={{ rowGap: 'var(--ios-home-gap)' }}
+        ref={pagerRef}
+        data-testid="home-pager"
+        className="relative flex-1 min-h-0 w-full overflow-hidden"
+        style={{ touchAction: 'pan-y' }}
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
-        {currentWidgets.length > 0 && (
-          <div
-            className="grid grid-cols-4 shrink-0"
-            style={{ columnGap: 'var(--ios-widget-gap)', rowGap: 'var(--ios-widget-gap)' }}
-          >
-            {currentWidgets.map((w) => (
-              <WidgetTile key={w.instanceId} widget={w} />
-            ))}
+        <motion.div
+          data-testid="home-track"
+          className="absolute inset-y-0 left-0 flex"
+          style={{
+            x: trackX,
+            y: pullY,
+            width: pageWidth ? pageWidth * (HOME_PAGES + 1) : `${(HOME_PAGES + 1) * 100}%`
+          }}
+        >
+          {Array.from({ length: HOME_PAGES }).map((_, page) => (
+            <HomePage
+              key={page}
+              page={page}
+              slots={slotsFor(page)}
+              widgets={widgetsFor(page)}
+              appearance={iconAppearance}
+              editing={isHomeEditing}
+              isDark={isDark}
+              onOpenApp={openApp}
+              onOpenFolder={openFolderById}
+              onLongPress={setContextApp}
+              onIconDragState={(dragging) => {
+                iconDragging.current = dragging;
+              }}
+              onDropSlot={moveHomeSlot}
+            />
+          ))}
+          <div className="relative h-full min-w-0 flex-1">
+            <AppLibrary appearance={iconAppearance} onOpenApp={openApp} />
           </div>
+        </motion.div>
+
+        {/* iOS 18 Search pill */}
+        {activePage < HOME_PAGES && (
+          <button
+            data-testid="home-search-pill"
+            onClick={() => {
+              sound.tap();
+              toggleSpotlight();
+            }}
+            className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 h-[24px] px-3 rounded-full bg-black/25 backdrop-blur-xl border border-white/15 text-white/85 text-[11px] font-medium active:scale-95 transition-transform"
+            style={{
+              // The pager already ends above the dots and dock, so the pill
+              // hugs the pager's own bottom edge like iOS 18.
+              bottom: '2px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.18)'
+            }}
+            aria-label="Search portfolio"
+          >
+            <Search className="w-[11px] h-[11px]" strokeWidth={2.6} />
+            Search
+          </button>
         )}
-
-        <div className="ios-home-grid grid grid-cols-4 shrink-0">
-          {currentApps.map(renderIconTile)}
-
-          {homePageIndex === 1 &&
-            renderFolderTile('Dev Tools', ['bg-sky-500', 'bg-emerald-500', 'bg-purple-500', 'bg-amber-500'], 'folder-devtools')}
-
-          {homePageIndex === 2 &&
-            renderFolderTile('Media', ['bg-rose-500', 'bg-indigo-500', 'bg-teal-500', 'bg-pink-500'], 'folder-media')}
-        </div>
       </div>
 
-      {/* Page dots */}
+      {/* Page dots (the App Library has none, exactly like iOS) */}
       <div
-        className="shrink-0 flex items-center justify-center"
+        data-testid="home-dots"
+        className={`shrink-0 flex items-center justify-center transition-opacity duration-200 ${
+          activePage === LIBRARY_PAGE ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
         style={{ height: 'var(--ios-dots-row,24px)', gap: 'var(--ios-dots-gap,9px)' }}
       >
         {Array.from({ length: HOME_PAGES }).map((_, i) => (
           <button
             key={i}
             type="button"
-            onClick={() => setHomePageIndex(i)}
+            onClick={() => commitPage(i)}
             aria-label={`Go to home screen page ${i + 1}`}
+            aria-current={i === activePage}
             className={`w-[7px] h-[7px] rounded-full transition-colors ${
-              i === homePageIndex ? 'bg-white' : 'bg-white/35'
+              i === activePage ? 'bg-white' : 'bg-white/35'
             }`}
             style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.35)' }}
           />
@@ -263,6 +412,7 @@ export const HomeScreen: React.FC = () => {
 
       {/* Dock */}
       <div
+        data-testid="home-dock"
         className="absolute left-[8px] right-[8px] bg-white/20 backdrop-blur-2xl flex items-center justify-around px-[10px] ios-wallpaper-text"
         style={{
           bottom: 'var(--ios-dock-bottom)',
@@ -273,20 +423,14 @@ export const HomeScreen: React.FC = () => {
         {dockApps.map((app) => (
           <motion.div
             key={app.id}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.96 }}
             onClick={() => {
-              if (!isHomeEditing) {
-                openApp(app.id);
-              }
+              if (!isHomeEditing) openApp(app.id);
             }}
             className={`flex flex-col items-center cursor-pointer ${isHomeEditing ? 'animate-jiggle' : ''}`}
           >
             <div className="relative">
-              <div
-                className={`ios-app-tile w-[60px] h-[60px] rounded-[13.5px] bg-gradient-to-b ${app.gradient} flex items-center justify-center text-white shadow-[0_4px_10px_rgba(0,0,0,0.3)] transition-transform active:scale-95`}
-              >
-                <AppIconGlyph name={app.iconName} className="w-[31px] h-[31px] text-white" />
-              </div>
+              <IconSurface app={app} appearance={iconAppearance} />
               {!isHomeEditing && app.badge != null && (
                 <span className="absolute -top-[5px] -right-[5px] min-w-[20px] h-[20px] px-[5px] flex items-center justify-center rounded-full bg-[#ff3b30] text-white text-[12px] font-semibold leading-none shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
                   {app.badge}
@@ -296,6 +440,41 @@ export const HomeScreen: React.FC = () => {
           </motion.div>
         ))}
       </div>
+
+      <AnimatePresence>
+        {currentContextApp && (
+          <IconContextMenu
+            key="context-menu"
+            app={currentContextApp}
+            appearance={iconAppearance}
+            onClose={() => setContextApp(null)}
+            onOpen={() => {
+              setContextApp(null);
+              openApp(currentContextApp.id);
+            }}
+            onEditHomeScreen={() => {
+              setContextApp(null);
+              toggleHomeEditing(true);
+            }}
+            onRemove={() => {
+              setHomeLayout(
+                homeLayout.filter(
+                  (slot) => !(slot.kind === 'app' && slot.target === currentContextApp.id)
+                )
+              );
+              setContextApp(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <CustomizeHomeSheet
+        open={customizeOpen}
+        appearance={iconAppearance}
+        isDark={isDark}
+        onChange={setIconAppearance}
+        onClose={() => setCustomizeOpen(false)}
+      />
     </div>
   );
 };

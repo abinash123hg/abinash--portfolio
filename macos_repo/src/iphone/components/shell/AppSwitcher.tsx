@@ -1,130 +1,184 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Trash2, Smartphone } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
 import { AppId } from '../../types';
+import { IOS_SPRING, IOS_SPRING_FAST } from '../../utils/motion';
+import { sound } from '../../utils/audioHaptics';
+import { AppIconGlyph } from '../ui/AppIconGlyph';
+
+const CARD_WIDTH = 264;
+
+/* A small, deliberately abstract preview: gradient wash, app glyph and a few
+   content rows. It reads as the app's snapshot without mounting a second copy
+   of the live app (which would duplicate scroll/audio state). */
+const CardPreview: React.FC<{ appId: AppId }> = ({ appId }) => {
+  const app = APPS_REGISTRY.find((item) => item.id === appId);
+  if (!app) return null;
+
+  return (
+    <div className="relative flex-1 min-h-0 overflow-hidden">
+      <div className={`absolute inset-0 bg-gradient-to-br ${app.gradient} opacity-90`} />
+      <div className="absolute inset-0 bg-black/25" />
+      <div
+        className="absolute -right-16 -top-10 w-56 h-56 rounded-full blur-3xl opacity-40"
+        style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.85), transparent 60%)' }}
+      />
+      <div className="relative h-full flex flex-col p-4 text-white">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-[7px] bg-white/20 backdrop-blur-md flex items-center justify-center">
+            <AppIconGlyph name={app.iconName} className="w-3.5 h-3.5 text-white" />
+          </div>
+          <span className="text-[11px] font-semibold tracking-wide text-white/85">{app.name}</span>
+        </div>
+        <div className="mt-auto space-y-2">
+          <div className="h-2.5 w-3/4 rounded-full bg-white/35" />
+          <div className="h-2.5 w-1/2 rounded-full bg-white/22" />
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="h-14 rounded-xl bg-white/14 border border-white/15" />
+            <div className="h-14 rounded-xl bg-white/10 border border-white/12" />
+          </div>
+          <div className="h-2 w-2/3 rounded-full bg-white/20" />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const AppSwitcher: React.FC = () => {
-  const {
-    isAppSwitcherOpen,
-    toggleAppSwitcher,
-    runningApps,
-    openApp,
-    killApp,
-    closeApp
-  } = useOSStore();
+  const { isAppSwitcherOpen, toggleAppSwitcher, runningApps, activeApp, openApp, killApp, closeApp } =
+    useOSStore();
+  const scrollerRef = React.useRef<HTMLDivElement | null>(null);
+  const draggedRef = React.useRef(false);
 
-  if (!isAppSwitcherOpen) return null;
+  // Centre the card for the app the user came from without using scrollIntoView
+  // (which can scroll the device viewport itself).
+  React.useEffect(() => {
+    if (!isAppSwitcherOpen) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const index = activeApp ? runningApps.indexOf(activeApp) : 0;
+    const card = scroller.querySelector<HTMLElement>(`[data-switcher-card="${runningApps[index] ?? runningApps[0]}"]`);
+    if (!card) return;
+    scroller.scrollLeft = card.offsetLeft - (scroller.clientWidth - card.clientWidth) / 2;
+  }, [isAppSwitcherOpen, activeApp, runningApps]);
+
+  const dismissToHome = () => {
+    if (activeApp) closeApp();
+    else toggleAppSwitcher();
+  };
 
   return (
     <AnimatePresence>
+      {isAppSwitcherOpen && (
       <motion.div
+        key="app-switcher"
+        data-testid="app-switcher"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 z-50 bg-black/65 backdrop-blur-2xl flex flex-col justify-between p-4 pt-14 pb-8 select-none"
-        onClick={toggleAppSwitcher}
+        transition={{ duration: 0.18 }}
+        className="absolute inset-0 z-[115] flex flex-col justify-center select-none"
+        style={{
+          background: 'rgba(0,0,0,0.38)',
+          backdropFilter: 'blur(30px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(30px) saturate(140%)'
+        }}
+        onClick={dismissToHome}
       >
-        {/* Top Header */}
-        <div className="flex items-center justify-between px-3 text-white">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-blue-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-              App Switcher ({runningApps.length} active)
-            </span>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              closeApp();
+        {runningApps.length === 0 ? (
+          <div className="text-center text-white/55 text-[13px]">No apps open</div>
+        ) : (
+          <motion.div
+            ref={scrollerRef}
+            initial={{ y: 26, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={IOS_SPRING}
+            className="flex items-stretch gap-3 overflow-x-auto overflow-y-hidden no-scrollbar snap-x snap-mandatory w-full"
+            style={{
+              touchAction: 'pan-x',
+              paddingInline: `calc(50% - ${CARD_WIDTH / 2}px)`,
+              paddingBlock: 12
             }}
-            className="text-xs text-blue-400 font-medium hover:underline cursor-pointer"
           >
-            Home Screen
-          </button>
-        </div>
-
-        {/* Horizontal Stack of Running App Cards */}
-        <div
-          className="flex-1 flex items-center gap-5 overflow-x-auto px-4 py-8 no-scrollbar snap-x snap-mandatory"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {runningApps.length === 0 ? (
-            <div className="w-full text-center text-zinc-400 text-sm py-12">
-              No recent apps in memory
-            </div>
-          ) : (
-            runningApps.map((appId) => {
-              const appDef = APPS_REGISTRY.find((a) => a.id === appId);
-              if (!appDef) return null;
-
-              return (
-                <motion.div
-                  key={appId}
-                  layout
-                  initial={{ scale: 0.85, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ y: -250, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                  className="snap-center shrink-0 w-[240px] h-[420px] rounded-3xl bg-zinc-900 border border-white/15 shadow-2xl overflow-hidden flex flex-col cursor-pointer hover:border-blue-500/50 transition-all group relative"
-                  onClick={() => openApp(appId)}
-                >
-                  {/* Card Title Bar */}
-                  <div className="p-3 bg-zinc-800/90 border-b border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-6 h-6 rounded-lg bg-gradient-to-tr ${appDef.gradient} flex items-center justify-center text-white text-xs font-bold`}>
-                        {appDef.name[0]}
-                      </div>
-                      <span className="text-xs font-semibold text-white truncate max-w-[130px]">
-                        {appDef.name}
-                      </span>
-                    </div>
-
-                    {/* Kill app button */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
+            <AnimatePresence initial={false}>
+              {runningApps.map((appId) => {
+                const app = APPS_REGISTRY.find((item) => item.id === appId);
+                if (!app) return null;
+                const isActive = activeApp === appId;
+                return (
+                  <motion.div
+                    key={appId}
+                    data-switcher-card={appId}
+                    data-testid={`switcher-card-${appId}`}
+                    layout
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ y: -620, opacity: 0, scale: 0.94 }}
+                    transition={IOS_SPRING_FAST}
+                    drag="y"
+                    dragDirectionLock
+                    dragConstraints={{ top: 0, bottom: 0 }}
+                    dragElastic={{ top: 0.55, bottom: 0.04 }}
+                    dragSnapToOrigin
+                    onDragStart={() => {
+                      draggedRef.current = false;
+                    }}
+                    onDrag={(_event, info) => {
+                      if (Math.abs(info.offset.y) > 6) draggedRef.current = true;
+                    }}
+                    onDragEnd={(_event, info) => {
+                      if (info.offset.y < -76 || info.velocity.y < -460) {
+                        sound.tap();
                         killApp(appId);
-                      }}
-                      className="w-6 h-6 rounded-full bg-zinc-700/80 hover:bg-rose-600 text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
-                      title="Force Close"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Card Content Simulated Thumbnail */}
-                  <div className="flex-1 p-4 bg-zinc-950 flex flex-col items-center justify-center text-center gap-3">
-                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${appDef.gradient} flex items-center justify-center text-white text-2xl font-bold shadow-lg`}>
-                      {appDef.name[0]}
+                      }
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (draggedRef.current) {
+                        draggedRef.current = false;
+                        return;
+                      }
+                      openApp(appId);
+                    }}
+                    className={`snap-center shrink-0 relative flex flex-col overflow-hidden cursor-pointer ${
+                      isActive ? 'ring-2 ring-white/55' : 'ring-1 ring-white/15'
+                    }`}
+                    style={{
+                      touchAction: 'pan-x',
+                      width: CARD_WIDTH,
+                      height: 512,
+                      borderRadius: 26,
+                      background: '#101014',
+                      boxShadow: '0 24px 60px rgba(0,0,0,0.55)'
+                    }}
+                  >
+                    <div className="flex items-center gap-2 px-4 pt-3.5 pb-3">
+                      <div
+                        className={`w-[26px] h-[26px] rounded-[8px] bg-gradient-to-b ${app.gradient} flex items-center justify-center text-white`}
+                      >
+                        <AppIconGlyph name={app.iconName} className="w-4 h-4" />
+                      </div>
+                      <span className="text-[12px] font-semibold text-white/90 truncate">{app.name}</span>
+                      {isActive && (
+                        <span className="ml-auto text-[9px] font-semibold uppercase tracking-wider text-white/45">
+                          Open
+                        </span>
+                      )}
                     </div>
-                    <div>
-                      <div className="text-sm font-bold text-white">{appDef.name}</div>
-                      <div className="text-xs text-zinc-400 mt-0.5">{appDef.subtitle}</div>
-                    </div>
-                    <span className="mt-2 text-[10px] text-blue-400 bg-blue-950/60 border border-blue-800/40 px-2.5 py-1 rounded-full">
-                      Tap to resume
-                    </span>
-                  </div>
+                    <CardPreview appId={appId} />
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
+        )}
 
-                  {/* Swipe to close indicator on hover */}
-                  <div className="absolute inset-x-0 bottom-3 text-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-[10px] text-zinc-400 bg-black/60 px-2 py-0.5 rounded-full backdrop-blur-md">
-                      Swipe up or click (X) to quit
-                    </span>
-                  </div>
-                </motion.div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Bottom indicator hint */}
-        <div className="text-center text-xs text-zinc-400">
-          Tap card to open • Click X to force-close
+        <div className="pointer-events-none text-center text-[11px] text-white/40 mt-1">
+          Swipe up to close · Tap outside for Home
         </div>
       </motion.div>
+      )}
     </AnimatePresence>
   );
 };

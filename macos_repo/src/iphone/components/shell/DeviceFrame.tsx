@@ -1,13 +1,16 @@
 import React from 'react';
 import { useOSStore } from '../../store/useOSStore';
 import { StatusBar } from './StatusBar';
+import { DynamicIsland } from './DynamicIsland';
 import { LockScreen } from './LockScreen';
 import { ControlCenter } from './ControlCenter';
 import { AppSwitcher } from './AppSwitcher';
 import { Spotlight } from './Spotlight';
 import { HomeIndicator } from './HomeIndicator';
+import { IOSKeyboard } from './IOSKeyboard';
 import { HomeScreen } from './HomeScreen';
 import { NotificationCenter } from '../notifications/NotificationCenter';
+import { NotificationBanner } from '../notifications/NotificationBanner';
 import { FolderModal } from './FolderModal';
 import { WidgetGallery } from '../widgets/WidgetGallery';
 import { getWallpaperById } from '../../data/wallpapers';
@@ -23,14 +26,9 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
     brightness,
     activeApp,
     wallpaperId,
-    perspectiveZoom,
-    toggleControlCenter,
-    toggleNotificationCenter,
-    isControlCenterOpen,
-    isNotificationCenterOpen
+    perspectiveZoom
   } = useOSStore();
 
-  const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
 
   // The device viewport clips its content with overflow-hidden, but such an
@@ -53,40 +51,6 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
     };
   }, [activeApp, isLocked]);
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    swipeStart.current = { x: touch.clientX, y: touch.clientY };
-  };
-  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    if (!start) return;
-    if (isControlCenterOpen || isNotificationCenterOpen) return;
-    const touch = event.changedTouches[0];
-    const width = event.currentTarget.clientWidth;
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    const atTop = start.y <= 96;
-    if (atTop && dy > 45 && Math.abs(dy) > Math.abs(dx)) {
-      if (start.x < width / 2) {
-        toggleNotificationCenter(true);
-      } else {
-        toggleControlCenter(true);
-      }
-      return;
-    }
-    if (isLocked) return;
-    // Side swipe: pull inward from the right edge to show Control Center, and
-    // from the left edge for Notification Center (same idea as the top corners).
-    if (start.x >= width - 28 && dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      toggleControlCenter(true);
-      return;
-    }
-    if (start.x <= 28 && dx > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      toggleNotificationCenter(true);
-    }
-  };
-
   const wallpaper = getWallpaperById(wallpaperId);
 
   return (
@@ -106,17 +70,23 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
         <div
           ref={viewportRef}
           className="ios-device-viewport relative flex-1 min-h-0 w-full sm:rounded-[50px] overflow-hidden flex flex-col bg-black text-white"
-          style={{ filter: `brightness(${brightness}%)`, touchAction: 'none' }}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+          style={{ filter: `brightness(${brightness}%)`, touchAction: 'pan-y' }}
         >
+          {/* Wallpaper sits on its own layer so home-screen paging can slide it
+              with parallax (--ios-home-parallax) without touching the 700ms
+              wallpaper cross-fade on the inner element. */}
           <div
             aria-hidden="true"
-            className={`absolute inset-0 pointer-events-none transition-all duration-700 ${wallpaper.className} ${
-              perspectiveZoom ? 'scale-105' : 'scale-100'
-            }`}
-            style={{ background: wallpaper.thumbnailStyle }}
-          />
+            className="absolute inset-0 pointer-events-none"
+            style={{ transform: 'translate3d(var(--ios-home-parallax, 0px), 0, 0)' }}
+          >
+            <div
+              className={`absolute inset-0 transition-all duration-700 ${wallpaper.className} ${
+                perspectiveZoom ? 'scale-105' : 'scale-100'
+              }`}
+              style={{ background: wallpaper.thumbnailStyle }}
+            />
+          </div>
 
           {/* Home / app content — below status bar */}
           <div className="relative z-10 flex-1 min-h-0 w-full overflow-hidden flex flex-col">
@@ -126,13 +96,22 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
           {/* Status bar ABOVE content so time + battery are never overlapped */}
           <StatusBar />
 
+          {/* The island lives outside the status bar's stacking context: the
+              Notification/Control Center drag hotspots (z 124/125) sit over the
+              entire top strip, so a nested island would never receive taps. */}
+          <div className="absolute left-1/2 -translate-x-1/2 top-[5px] z-[126] pointer-events-auto">
+            <DynamicIsland />
+          </div>
+
           {isLocked && <LockScreen />}
           <NotificationCenter />
+          <NotificationBanner />
           <ControlCenter />
           <AppSwitcher />
           <Spotlight />
           <FolderModal />
           <WidgetGallery />
+          <IOSKeyboard />
           <HomeIndicator />
         </div>
       </div>

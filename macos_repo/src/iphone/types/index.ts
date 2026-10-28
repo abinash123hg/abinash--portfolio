@@ -26,6 +26,13 @@ export type AppId =
   | 'mail'
   | 'utility'
   | 'trash'
+  | 'messages'
+  | 'phone'
+  | 'clock'
+  | 'calculator'
+  | 'weather'
+  | 'maps'
+  | 'wallet'
   | 'cv'
   | 'certificatepreview'
   | 'certificate-preview';

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi } from 'lucide-react';
-import { DynamicIsland } from './DynamicIsland';
 import { useOSStore } from '../../store/useOSStore';
 import { getWallpaperById } from '../../data/wallpapers';
 
@@ -73,11 +72,6 @@ export const StatusBar: React.FC = () => {
       >
         <span className="text-[16px] font-semibold tracking-tight tabular-nums leading-none">{time}</span>
       </button>
-
-      {/* Dynamic Island (center) */}
-      <div className="absolute left-1/2 -translate-x-1/2 top-[5px] z-[121] pointer-events-auto">
-        <DynamicIsland />
-      </div>
 
       {/* Control Center — signal / wifi / battery (right) */}
       <button
