@@ -9,7 +9,7 @@ export const SystemInfoApp: React.FC = () => {
   const isDark = theme === 'dark';
 
   const specs = [
-    { label: 'Name', value: "Abinash Swain's iPhone 15" },
+    { label: 'Name', value: 'Abinash Swain' },
     { label: 'Model Name', value: 'iPhone 15 Pro Max Portfolio Edition' },
     { label: 'Model Number', value: 'AS-2027-AIML-PRO' },
     { label: 'OS Version', value: 'iOS 18.4.1 (Portfolio Architecture)' },
