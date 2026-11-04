@@ -50,7 +50,18 @@ export const MailApp: React.FC = () => {
   const [selectedEmail, setSelectedEmail] = useState<EmailItem | null>(null);
   const [isComposing, setIsComposing] = useState(false);
   const [composeMsg, setComposeMsg] = useState({ to: PORTFOLIO_DATA.personal.email, subject: '', body: '' });
+  const [fromName, setFromName] = useState('');
+  const [fromEmail, setFromEmail] = useState(() => {
+    try {
+      return window.localStorage.getItem('portfolio-compose-email') || '';
+    } catch {
+      return '';
+    }
+  });
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [mailtoFallback, setMailtoFallback] = useState(false);
   const isDark = theme === 'dark';
 
   React.useEffect(() => {
@@ -68,14 +79,76 @@ export const MailApp: React.FC = () => {
     return () => window.removeEventListener('ios:edge-back', onEdgeBack);
   }, [isComposing, selectedEmail]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const resetCompose = () => {
+    setIsComposing(false);
+    setSent(false);
+    setSendError('');
+    setMailtoFallback(false);
+    setComposeMsg({ to: PORTFOLIO_DATA.personal.email, subject: '', body: '' });
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
-    setTimeout(() => {
-      setSent(false);
-      setIsComposing(false);
-      setComposeMsg({ to: PORTFOLIO_DATA.personal.email, subject: '', body: '' });
-    }, 2500);
+    setSendError('');
+    setMailtoFallback(false);
+    if (fromName.trim().length < 2) {
+      setSendError('Please enter your name.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail.trim())) {
+      setSendError('Enter your own email so Abinash can reply.');
+      return;
+    }
+    if (composeMsg.subject.trim().length < 3) {
+      setSendError('Please add a subject.');
+      return;
+    }
+    if (composeMsg.body.trim().length < 10) {
+      setSendError('Please write at least 10 characters.');
+      return;
+    }
+    setSending(true);
+    try {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 12000);
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fromName.trim(),
+          email: fromEmail.trim(),
+          subject: composeMsg.subject.trim(),
+          message: composeMsg.body.trim()
+        }),
+        signal: controller.signal
+      });
+      window.clearTimeout(timeout);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const serverMessage = result?.error?.message;
+        if (response.status === 429 || response.status === 502 || response.status === 503) {
+          setSendError(serverMessage || 'The website mail service is unavailable right now.');
+          setMailtoFallback(true);
+          return;
+        }
+        throw new Error(serverMessage || 'Message could not be sent.');
+      }
+      try {
+        window.localStorage.setItem('portfolio-compose-email', fromEmail.trim());
+      } catch {
+        // Local storage can be unavailable in private browsing.
+      }
+      setSent(true);
+      setTimeout(() => {
+        resetCompose();
+        setFromName('');
+      }, 2500);
+    } catch (error) {
+      setSendError(error instanceof DOMException && error.name === 'AbortError' ? 'The request took too long. Please try again.' : error instanceof Error ? error.message : 'Message could not be sent.');
+      setMailtoFallback(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -83,7 +156,7 @@ export const MailApp: React.FC = () => {
       <AppHeader
         title={isComposing ? 'New Message' : selectedEmail ? 'Message' : 'Inbox'}
         subtitle={isComposing ? 'Direct Email' : selectedEmail ? selectedEmail.sender : 'Candidate Inquiries'}
-        onBack={isComposing ? () => setIsComposing(false) : selectedEmail ? () => setSelectedEmail(null) : undefined}
+        onBack={isComposing ? resetCompose : selectedEmail ? () => setSelectedEmail(null) : undefined}
         backLabel={isComposing || selectedEmail ? 'Inbox' : 'Home'}
         rightAction={
           !isComposing && !selectedEmail && (
@@ -104,8 +177,8 @@ export const MailApp: React.FC = () => {
           {sent ? (
             <div className="p-5 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-center space-y-2 my-auto">
               <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-400" />
-              <h3 className="font-bold text-sm">Message Transmitted!</h3>
-              <p className="text-xs text-zinc-400">Sent to {PORTFOLIO_DATA.personal.email}</p>
+              <h3 className="font-bold text-sm">Message Sent</h3>
+              <p className="text-xs text-zinc-400">Delivered to {PORTFOLIO_DATA.personal.email}</p>
             </div>
           ) : (
             <form onSubmit={handleSend} className="space-y-3 text-xs">
@@ -116,6 +189,32 @@ export const MailApp: React.FC = () => {
                   disabled
                   value={composeMsg.to}
                   className="flex-1 bg-transparent text-white font-medium focus:outline-none"
+                />
+              </div>
+
+              <div className="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                <span className="text-zinc-400 w-12">Name:</span>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your name"
+                  value={fromName}
+                  onChange={(e) => setFromName(e.target.value)}
+                  className="flex-1 bg-transparent text-white focus:outline-none placeholder-zinc-500"
+                />
+              </div>
+
+              <div className="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
+                <span className="text-zinc-400 w-12">From:</span>
+                <input
+                  type="email"
+                  required
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@gmail.com (for the reply)"
+                  value={fromEmail}
+                  onChange={(e) => setFromEmail(e.target.value)}
+                  className="flex-1 bg-transparent text-white focus:outline-none placeholder-zinc-500"
                 />
               </div>
 
@@ -142,12 +241,28 @@ export const MailApp: React.FC = () => {
                 />
               </div>
 
+              {sendError && (
+                <div role="alert" className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 space-y-2">
+                  <p>{sendError}</p>
+                  {mailtoFallback && (
+                    <a
+                      href={`mailto:${PORTFOLIO_DATA.personal.email}?subject=${encodeURIComponent(composeMsg.subject.trim())}&body=${encodeURIComponent(`Name: ${fromName.trim()}\n\n${composeMsg.body.trim()}\n\nReply email: ${fromEmail.trim()}`)}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 font-semibold text-blue-300 border border-white/10"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Open your own email app
+                    </a>
+                  )}
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-white shadow-md flex items-center justify-center gap-2 transition-all"
+                disabled={sending}
+                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 font-bold text-white shadow-md flex items-center justify-center gap-2 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Send Email</span>
+                <span>{sending ? 'Sending…' : 'Send Email'}</span>
               </button>
             </form>
           )}
@@ -177,7 +292,7 @@ export const MailApp: React.FC = () => {
           <button
             onClick={() => {
               setComposeMsg({
-                to: selectedEmail.senderEmail,
+                to: PORTFOLIO_DATA.personal.email,
                 subject: `Re: ${selectedEmail.subject}`,
                 body: `\n\n---\n${selectedEmail.body}`
               });

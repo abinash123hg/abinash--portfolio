@@ -21,6 +21,7 @@ interface NativeVideoPlayerProps {
   autoPlay?: boolean;
   onEnded?: () => void;
   className?: string;
+  fill?: boolean;
 }
 
 export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
@@ -30,9 +31,11 @@ export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   accentColor = '#007AFF',
   autoPlay = false,
   onEnded,
-  className = ''
+  className = '',
+  fill = false
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -43,6 +46,13 @@ export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   const [srcIndex, setSrcIndex] = useState(0);
 
   const candidates = getAssetCandidates(fileName);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+  }, [autoPlay, srcIndex]);
 
   const togglePlay = () => {
     sound.tap();
@@ -91,20 +101,13 @@ export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
 
   const toggleFullscreen = () => {
     sound.tap();
-    if (!videoRef.current) return;
-
-    // Avoid requesting HTML fullscreen from the media element itself. In some
-    // mobile Safari/embedded browser flows this can trigger an unwanted page
-    // navigation/reload path instead of keeping the player inside the page.
     if (document.fullscreenElement) {
-      try {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      } catch {
-        // Browser fullscreen API may be unsupported or unavailable.
-      }
+      document.exitFullscreen?.().catch(() => {});
+      return;
     }
+    // Request on the player shell, not the <video>: some embedded/mobile
+    // browsers reload the page when fullscreen starts from the media element.
+    shellRef.current?.requestFullscreen?.().catch(() => {});
   };
 
   const formatTime = (seconds: number) => {
@@ -121,7 +124,8 @@ export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
 
   return (
     <div
-      className={`group relative rounded-2xl overflow-hidden bg-black border border-neutral-800 shadow-2xl flex flex-col justify-between ${className}`}
+      ref={shellRef}
+      className={`group relative overflow-hidden bg-black border border-neutral-800 shadow-2xl flex flex-col justify-between ${fill ? 'rounded-none h-full w-full' : 'rounded-2xl'} ${className}`}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
@@ -139,7 +143,7 @@ export const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
           onClick={togglePlay}
           playsInline
           preload="none"
-          className="w-full h-full object-contain cursor-pointer max-h-[70vh]"
+          className={`w-full h-full object-contain cursor-pointer ${fill ? '' : 'max-h-[70vh]'}`}
         />
 
         {/* Center Play/Pause Splash Overlay */}

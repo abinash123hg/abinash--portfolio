@@ -11,20 +11,22 @@ import {
   Maximize2, 
   Clock, 
   Info,
-  Layers
+  Layers,
+  X
 } from 'lucide-react';
 import { sound } from '../../utils/audioHaptics';
 
 export const VideoPlayerApp: React.FC = () => {
   const videos = portfolioData.videos;
   const [selectedVideo, setSelectedVideo] = useState<VideoAsset>(videos[0]);
+  const [theaterOpen, setTheaterOpen] = useState(false);
 
   return (
     <div className="h-full w-full flex flex-col md:flex-row bg-neutral-950 text-neutral-100 overflow-hidden select-text">
       {/* Main Theater View */}
       <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-4">
         {/* Video Player */}
-        <div className="w-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-neutral-800">
+        <div className="w-full rounded-2xl overflow-hidden shadow-2xl bg-black border border-neutral-800 relative group/theater">
           <NativeVideoPlayer
             fileName={selectedVideo.fileName}
             title={selectedVideo.title}
@@ -33,6 +35,16 @@ export const VideoPlayerApp: React.FC = () => {
             autoPlay={false}
             className="w-full aspect-16/9"
           />
+          <button
+            onClick={() => {
+              sound.tap();
+              setTheaterOpen(true);
+            }}
+            className="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 border border-white/15 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer backdrop-blur-md"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+            Open Fullscreen
+          </button>
         </div>
 
         {/* Video Metadata Panel */}
@@ -82,6 +94,7 @@ export const VideoPlayerApp: React.FC = () => {
                 onClick={() => {
                   sound.tap();
                   setSelectedVideo(vid);
+                  setTheaterOpen(true);
                 }}
                 className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
                   isSelected
@@ -111,6 +124,44 @@ export const VideoPlayerApp: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* Fullscreen theater — one click from the library or the embedded player */}
+      {theaterOpen && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-neutral-950/85 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-white shrink-0"
+                style={{ backgroundColor: selectedVideo.accentColor }}
+              >
+                {selectedVideo.category}
+              </span>
+              <h3 className="text-sm font-bold text-white truncate">{selectedVideo.title}</h3>
+              <span className="text-[10px] font-mono text-neutral-400 shrink-0">Duration: {selectedVideo.duration}</span>
+            </div>
+            <button
+              onClick={() => {
+                sound.tap();
+                setTheaterOpen(false);
+              }}
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+              aria-label="Close fullscreen video"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0">
+            <NativeVideoPlayer
+              fileName={selectedVideo.fileName}
+              title={selectedVideo.title}
+              category={selectedVideo.category}
+              accentColor={selectedVideo.accentColor}
+              autoPlay
+              fill
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

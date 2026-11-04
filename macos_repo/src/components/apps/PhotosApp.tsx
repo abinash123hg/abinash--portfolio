@@ -283,63 +283,58 @@ export const PhotosApp: React.FC = () => {
         )}
       </div>
 
-      {/* Photo Inspector Lightbox */}
+      {/* Photo Inspector Lightbox — fullscreen viewer */}
       {activeMedia && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#202022] border border-white/15 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl relative text-neutral-100 animate-in fade-in zoom-in-95 duration-150">
-            {/* Close Button */}
+        <div className="fixed inset-0 z-50 bg-black flex flex-col text-neutral-100">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-neutral-950/85 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-[10px] px-2 py-0.5 rounded-md bg-white/10 border border-white/10 font-mono shrink-0">
+                {activeMedia.category}
+              </span>
+              <h3 className="text-sm font-bold text-white tracking-tight truncate">{activeMedia.title}</h3>
+              <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40 shrink-0">
+                {activeMedia.year || '2026'}
+              </span>
+            </div>
             <button
               onClick={() => {
                 sound.tap();
                 setActiveMedia(null);
                 setShowWallpaperDialog(false);
               }}
-              className="absolute -top-3 -right-3 p-2 rounded-full bg-neutral-700/95 hover:bg-neutral-600 text-neutral-200 hover:text-white cursor-pointer shadow-lg border border-white/15"
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-neutral-200 hover:text-white cursor-pointer shrink-0"
+              aria-label="Close photo viewer"
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
 
-            {/* Media Preview Box */}
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black flex items-center justify-center border border-white/10">
-              <img 
-                src={resolveMediaUrl(activeMedia.thumbnail || activeMedia.url)} 
-                alt={activeMedia.title}
-                className="w-full h-full object-contain"
-              />
-              <button
-                onClick={showPreviousMedia}
-                aria-label="Previous photo"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center cursor-pointer shadow-lg border border-white/15"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={showNextMedia}
-                aria-label="Next photo"
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center cursor-pointer shadow-lg border border-white/15"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md text-xs font-semibold text-white border border-white/10">
-                {activeMedia.category}
-              </div>
-            </div>
+          <div className="relative flex-1 min-h-0 flex items-center justify-center bg-black">
+            <img
+              src={resolveMediaUrl(activeMedia.thumbnail || activeMedia.url)}
+              alt={activeMedia.title}
+              className="w-full h-full object-contain"
+            />
+            <button
+              onClick={showPreviousMedia}
+              aria-label="Previous photo"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center cursor-pointer shadow-lg border border-white/15"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              onClick={showNextMedia}
+              aria-label="Next photo"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center cursor-pointer shadow-lg border border-white/15"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
 
-            {/* Title & Details */}
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white tracking-tight">{activeMedia.title}</h3>
-                <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">
-                  {activeMedia.year || '2026'}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-300 mt-1 leading-relaxed">{activeMedia.description}</p>
-            </div>
-
-            {/* Action Buttons Toolbar */}
-            <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 border-t border-white/10 bg-neutral-950/85 shrink-0 space-y-2.5">
+            <p className="text-xs text-neutral-300 mt-1 leading-relaxed">{activeMedia.description}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                {/* Set as Wallpaper Button */}
                 <button
                   onClick={() => {
                     sound.tap();
@@ -351,12 +346,11 @@ export const PhotosApp: React.FC = () => {
                   <span>Set as Wallpaper</span>
                 </button>
 
-                {/* Favorite Toggle Button */}
                 <button
                   onClick={() => toggleFavorite(activeMedia.id)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
-                    favorites[activeMedia.id] 
-                      ? 'bg-rose-500/20 text-rose-400 border-rose-500/40' 
+                    favorites[activeMedia.id]
+                      ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
                       : 'bg-white/5 hover:bg-white/10 text-neutral-300 border-white/10'
                   }`}
                 >
@@ -365,7 +359,6 @@ export const PhotosApp: React.FC = () => {
                 </button>
               </div>
 
-              {/* Move to Trash Button */}
               <button
                 onClick={() => handleDeleteItem(activeMedia)}
                 className="px-3 py-2 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
@@ -376,7 +369,6 @@ export const PhotosApp: React.FC = () => {
               </button>
             </div>
 
-            {/* Wallpaper Selection Dialog / Popover */}
             {showWallpaperDialog && (
               <div className="p-4 rounded-xl bg-black/90 border border-white/20 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-100">
                 <div className="flex items-center justify-between">
@@ -406,14 +398,28 @@ export const PhotosApp: React.FC = () => {
       )}
 
       {activeVideo && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#202022] border border-white/15 rounded-2xl max-w-2xl w-full p-5 shadow-2xl relative">
-            <button onClick={() => setActiveVideo(null)} className="absolute -top-3 -right-3 p-2 rounded-full bg-neutral-700 text-white cursor-pointer" aria-label="Close video">
+        <div className="fixed inset-0 z-50 bg-black flex flex-col">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-neutral-950/85 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-white shrink-0"
+                style={{ backgroundColor: activeVideo.accentColor }}
+              >
+                {activeVideo.category}
+              </span>
+              <h3 className="text-sm font-bold text-white truncate">{activeVideo.title}</h3>
+              <span className="text-[10px] font-mono text-neutral-400 shrink-0">{activeVideo.duration}</span>
+            </div>
+            <button
+              onClick={() => setActiveVideo(null)}
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+              aria-label="Close video"
+            >
               <X className="w-4 h-4" />
             </button>
-            <NativeVideoPlayer fileName={activeVideo.fileName} title={activeVideo.title} category={activeVideo.category} accentColor={activeVideo.accentColor} autoPlay />
-            <h3 className="text-sm font-bold text-white mt-3">{activeVideo.title}</h3>
-            <p className="text-xs text-neutral-400 mt-1">{activeVideo.description}</p>
+          </div>
+          <div className="flex-1 min-h-0">
+            <NativeVideoPlayer fileName={activeVideo.fileName} title={activeVideo.title} category={activeVideo.category} accentColor={activeVideo.accentColor} autoPlay fill />
           </div>
         </div>
       )}

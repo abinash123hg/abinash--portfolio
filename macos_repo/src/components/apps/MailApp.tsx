@@ -105,6 +105,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
   const [composeMessage, setComposeMessage] = useState('');
   const [sentSuccess, setSentSuccess] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [mailtoFallback, setMailtoFallback] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSending, setIsSending] = useState(false);
   const composeOpenedAt = useRef(Date.now());
@@ -126,6 +127,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
     e.preventDefault();
     sound.tap();
     setSendError('');
+    setMailtoFallback(false);
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     const errors: Record<string, string> = {};
     if (composeName.trim().length < 2) errors.name = 'Please enter your name.';
@@ -156,14 +158,18 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
 
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (response.status === 503) {
-          const subject = encodeURIComponent(composeSubject.trim());
-          const body = encodeURIComponent(`Name: ${composeName.trim()}\n\n${composeMessage.trim()}\n\nReply email: ${composeEmail.trim()}`);
-          window.location.href = `mailto:${portfolioData.email}?subject=${subject}&body=${body}`;
-          setSendError('Opening your email app because the website mail service is unavailable.');
+        const serverMessage = result?.error?.message;
+        if (response.status === 429 && serverMessage) {
+          setSendError(serverMessage);
+          setMailtoFallback(true);
           return;
         }
-        throw new Error(result.error?.message || 'Message could not be sent.');
+        if (response.status === 502 || response.status === 503) {
+          setSendError(serverMessage || 'The website mail service is unavailable right now.');
+          setMailtoFallback(true);
+          return;
+        }
+        throw new Error(serverMessage || 'Message could not be sent.');
       }
 
       setSentSuccess(true);
@@ -287,8 +293,8 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
             {sentSuccess ? (
               <div className="p-8 text-center space-y-3">
                 <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
-                <h3 className="text-lg font-bold text-white">Message Ready to Send!</h3>
-                <p className="text-xs text-neutral-400">Message prepared in Portfolio Mail for {portfolioData.email}.</p>
+                <h3 className="text-lg font-bold text-white">Message Sent</h3>
+                <p className="text-xs text-neutral-400">Delivered to {portfolioData.email}. Replies will reach you at your own address.</p>
               </div>
             ) : (
               <form onSubmit={handleSendCompose} className="space-y-3">
@@ -371,7 +377,20 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                   {fieldErrors.message && <p className="mt-1 text-[11px] text-red-300" role="alert">{fieldErrors.message}</p>}
                 </div>
 
-                {sendError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">{sendError}</p>}
+                {sendError && (
+                  <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300 space-y-2">
+                    <p>{sendError}</p>
+                    {mailtoFallback && (
+                      <a
+                        href={`mailto:${portfolioData.email}?subject=${encodeURIComponent(composeSubject.trim())}&body=${encodeURIComponent(`Name: ${composeName.trim()}\n\n${composeMessage.trim()}\n\nReply email: ${composeEmail.trim()}`)}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 px-2.5 py-1.5 font-semibold text-cyan-300 border border-neutral-700"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        Open your own email app instead
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
@@ -380,7 +399,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                     className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-neutral-950 font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    {isSending ? 'Sending message…' : 'Prepare Message'}
+                    {isSending ? 'Sending message…' : 'Send Message'}
                   </button>
                 </div>
               </form>
