@@ -263,7 +263,9 @@ html:has(.portfolio-landing--day) {
   transition: background 240ms ease-out, color 240ms ease-out;
 }
 
-/* Pastel aurora wash: the same blue-cyan-violet identity at paper weight. */
+/* Aurora mesh: blue → cyan → white → violet → pink, same geography on every
+   entry point (iOS + macOS landing share this component). Deep cores stay
+   partly translucent so the day theme's dark ink keeps contrast over them. */
 .portfolio-landing::before {
   content: '';
   position: fixed;
@@ -271,13 +273,18 @@ html:has(.portfolio-landing--day) {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(46% 40% at 4% 2%, #a7c4f4 0%, rgba(167, 196, 244, 0) 62%),
-    radial-gradient(50% 44% at 30% 16%, #bcdcf8 0%, rgba(188, 220, 248, 0) 66%),
-    radial-gradient(44% 40% at 60% 28%, #c9efec 0%, rgba(201, 239, 236, 0) 68%),
-    radial-gradient(58% 48% at 94% 6%, #fdfefe 0%, rgba(253, 254, 254, 0) 72%),
-    radial-gradient(46% 40% at 0% 84%, #d8cdf4 0%, rgba(216, 205, 244, 0) 68%),
-    radial-gradient(40% 34% at 20% 99%, #f0d8e9 0%, rgba(240, 216, 233, 0) 70%),
-    linear-gradient(160deg, #e9f0fb 0%, #f2f7f7 52%, #f9f5f8 100%);
+    radial-gradient(46% 40% at 4% 2%, rgba(26, 79, 255, 0.72) 0%, rgba(26, 79, 255, 0) 62%),
+    radial-gradient(50% 44% at 22% 14%, rgba(30, 144, 255, 0.8) 0%, rgba(30, 144, 255, 0) 66%),
+    radial-gradient(44% 40% at 50% 42%, rgba(34, 216, 255, 0.85) 0%, rgba(34, 216, 255, 0) 68%),
+    radial-gradient(40% 36% at 72% 30%, rgba(181, 245, 255, 0.9) 0%, rgba(181, 245, 255, 0) 70%),
+    radial-gradient(58% 48% at 96% 6%, #ffffff 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(46% 42% at 92% 55%, rgba(240, 255, 255, 0.95) 0%, rgba(240, 255, 255, 0) 72%),
+    radial-gradient(40% 34% at 55% 96%, rgba(240, 255, 255, 0.9) 0%, rgba(240, 255, 255, 0) 70%),
+    radial-gradient(46% 40% at 4% 96%, rgba(123, 82, 245, 0.75) 0%, rgba(123, 82, 245, 0) 68%),
+    radial-gradient(40% 34% at 16% 82%, rgba(165, 123, 247, 0.85) 0%, rgba(165, 123, 247, 0) 70%),
+    radial-gradient(34% 30% at 2% 55%, rgba(235, 168, 255, 0.85) 0%, rgba(235, 168, 255, 0) 70%),
+    radial-gradient(36% 30% at 90% 96%, rgba(176, 212, 248, 0.9) 0%, rgba(176, 212, 248, 0) 70%),
+    linear-gradient(160deg, #f0ffff 0%, #ffffff 52%, #f0ffff 100%);
   filter: blur(6px) saturate(94%);
   animation: portfolio-mesh-drift 34s ease-in-out infinite;
   will-change: transform;
@@ -315,12 +322,17 @@ html:has(.portfolio-landing--day) {
   background: #101416;
 }
 
+/* Night keeps the same aurora geography in a dark key so light ink stays legible. */
 .portfolio-landing--night::before {
   background:
-    radial-gradient(56% 48% at 16% 6%, rgba(41, 62, 78, 0.95) 0%, rgba(41, 62, 78, 0) 70%),
-    radial-gradient(46% 42% at 88% 16%, rgba(28, 50, 54, 0.9) 0%, rgba(28, 50, 54, 0) 72%),
-    radial-gradient(52% 46% at 58% 94%, rgba(26, 38, 50, 0.95) 0%, rgba(26, 38, 50, 0) 74%),
-    linear-gradient(168deg, #151a1d 0%, #101416 58%, #0d1011 100%);
+    radial-gradient(46% 40% at 4% 2%, rgba(26, 79, 255, 0.5) 0%, rgba(26, 79, 255, 0) 62%),
+    radial-gradient(50% 44% at 22% 14%, rgba(30, 144, 255, 0.4) 0%, rgba(30, 144, 255, 0) 66%),
+    radial-gradient(44% 40% at 50% 42%, rgba(34, 216, 255, 0.32) 0%, rgba(34, 216, 255, 0) 68%),
+    radial-gradient(46% 40% at 4% 96%, rgba(123, 82, 245, 0.42) 0%, rgba(123, 82, 245, 0) 68%),
+    radial-gradient(40% 34% at 16% 82%, rgba(165, 123, 247, 0.3) 0%, rgba(165, 123, 247, 0) 70%),
+    radial-gradient(34% 30% at 2% 55%, rgba(235, 168, 255, 0.22) 0%, rgba(235, 168, 255, 0) 70%),
+    radial-gradient(36% 30% at 90% 96%, rgba(176, 212, 248, 0.25) 0%, rgba(176, 212, 248, 0) 70%),
+    linear-gradient(168deg, #10141c 0%, #0d1016 58%, #0b0d12 100%);
   filter: none;
   animation-duration: 44s;
 }
@@ -1993,6 +2005,9 @@ html.dark .iphone-shell { color-scheme:dark; }
 .iphone-shell,.iphone-shell .iphone-app-layer,.iphone-shell .ios-app-window { touch-action:pan-y; }
 .iphone-shell .ios-photo-viewer,.iphone-shell .ios-photo-viewer img,.iphone-shell .ios-photo-viewer video { touch-action:none; }
 .iphone-shell button:focus-visible,.iphone-shell input:focus-visible { outline:2px solid rgba(10,132,255,.95); outline-offset:2px; }
+/* App Switcher snapshots are DOM clones of a live window: inert pixels only, so
+   they must never intercept the card's own tap and drag gestures. */
+.iphone-shell .ios-switcher-snapshot,.iphone-shell .ios-switcher-snapshot * { pointer-events:none !important; touch-action:none !important; }
 /* Device viewport must never act as a scroll container: an inner
    scrollIntoView()/focus() could otherwise scroll it and shift the whole UI. */
 .iphone-shell .ios-device-viewport { overflow:hidden; overflow:clip; }
@@ -2198,10 +2213,13 @@ html.dark .iphone-shell .ios-app-window__header { background:rgba(28,28,30,.88);
   .lock-rainbow { animation: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .iphone-shell .ios-control-center,.iphone-shell .ios-notification-center,.iphone-shell .ios-app-switcher,
-  .iphone-shell .ios-app-window,.iphone-shell .ios-app-icon--editing,.iphone-shell .ios-low-battery-alert { animation:none !important; transition:none !important; }
-}
+/* Reduce Motion, whichever source asked for it: DeviceFrame folds the system
+   preference and the in-phone switch into this class, and the JS springs are
+   gated separately through MotionConfig. */
+.iphone-shell.ios-reduce-motion [data-app-window],
+.iphone-shell.ios-reduce-motion [data-testid="app-switcher"],
+.iphone-shell.ios-reduce-motion [data-testid="cc-panel"],
+.iphone-shell.ios-reduce-motion [data-testid="nc-panel"] { animation:none !important; transition:none !important; }
 
 .mac-sequoia-wallpaper { background:radial-gradient(ellipse at 78% 12%,rgba(128,211,255,.76) 0%,rgba(43,128,196,.48) 22%,transparent 48%),radial-gradient(ellipse at 22% 74%,rgba(16,74,153,.9) 0%,rgba(7,35,91,.8) 42%,transparent 72%),linear-gradient(145deg,#061b46 0%,#0b4b8b 48%,#071b4d 100%); }
 .mac-sequoia-wallpaper::before,.mac-sequoia-wallpaper::after { content:''; position:absolute; inset:-15%; pointer-events:none; transform:rotate(-12deg) skewY(-8deg); border-radius:45%; filter:blur(18px); }

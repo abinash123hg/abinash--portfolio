@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Wifi } from 'lucide-react';
+import { Wifi, Flashlight } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
 import { getWallpaperById } from '../../data/wallpapers';
 
@@ -10,6 +10,7 @@ export const StatusBar: React.FC = () => {
     lowPowerMode,
     wifi,
     airplaneMode,
+    flashlight,
     batteryLevel,
     isCharging,
     isOnline,
@@ -56,6 +57,18 @@ export const StatusBar: React.FC = () => {
       }`}
       style={{ pointerEvents: 'none' }}
     >
+      {/* iOS keeps a lit torch honest with a yellow status-bar indicator. */}
+      {flashlight && (
+        <span
+          className="absolute left-[12px] top-[12px] z-[121] flex items-center justify-center w-[17px] h-[17px] rounded-[5px] bg-amber-400 text-black"
+          role="status"
+          aria-label="Flashlight is on"
+          title="Flashlight is on"
+        >
+          <Flashlight className="w-[11px] h-[11px] stroke-[2.4]" />
+        </span>
+      )}
+
       {/* Notification Center — clock (left) */}
       <button
         type="button"

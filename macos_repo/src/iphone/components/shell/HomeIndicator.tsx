@@ -119,8 +119,40 @@ export const HomeIndicator: React.FC = () => {
     gesture.current = null;
   };
 
+  // Keyboard users get the same two gestures the bar offers to a finger:
+  // Enter is swipe-up-to-Home, Shift+Enter is swipe-up-and-hold for the switcher.
+  const press = (wantsSwitcher: boolean) => {
+    if (isControlCenterOpen) {
+      toggleControlCenter(false);
+      return;
+    }
+    if (isNotificationCenterOpen) {
+      toggleNotificationCenter(false);
+      return;
+    }
+    if (wantsSwitcher) {
+      if (!isAppSwitcherOpen) toggleAppSwitcher();
+      return;
+    }
+    if (isAppSwitcherOpen) {
+      if (activeApp) closeApp();
+      else toggleAppSwitcher();
+      return;
+    }
+    if (activeApp) closeApp();
+  };
+
+  const handleKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    event.stopPropagation();
+    press(event.key === 'ArrowUp' || event.shiftKey);
+  };
+
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="absolute bottom-0 inset-x-0 h-[30px] flex items-end justify-center pb-[8px] cursor-pointer pointer-events-auto select-none"
       style={{
         touchAction: 'none',
@@ -132,8 +164,9 @@ export const HomeIndicator: React.FC = () => {
       onPointerMove={handleMove}
       onPointerUp={handleUp}
       onPointerCancel={handleCancel}
+      onKeyDown={handleKey}
       title="Swipe up for Home · Swipe up and hold for App Switcher"
-      aria-label="Home indicator"
+      aria-label="Home indicator. Enter goes Home, Shift+Enter opens the App Switcher."
       data-testid="home-indicator"
     >
       <div

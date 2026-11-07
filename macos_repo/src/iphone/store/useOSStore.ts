@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { AppId, PhotoItem, VideoItem } from '../types';
 import { audioPlayer, REAL_AUDIO_TRACKS } from '../utils/audioPlayer';
 import { sound } from '../utils/audioHaptics';
+import { prefersReducedMotion } from '../utils/motion';
 import { SEED_NOTIFICATIONS, OSNotification } from '../data/notifications';
 import { DEFAULT_PLACED_WIDGETS, PlacedWidget, WidgetSize } from '../data/widgetsRegistry';
 import { WALLPAPERS } from '../data/wallpapers';
@@ -40,6 +41,17 @@ export interface HomeIconAppearance {
   hideLabels: boolean;
 }
 
+export interface IslandActivity {
+  id: string;
+  appId: AppId;
+  appName: string;
+  iconName: string;
+  gradient: string;
+  title: string;
+  body: string;
+  startedAt: number;
+}
+
 export interface OSState {
   isLocked: boolean;
   activeApp: AppId | null;
@@ -51,8 +63,9 @@ export interface OSState {
   isControlCenterEditing: boolean;
   isSpotlightOpen: boolean;
   isDynamicIslandExpanded: boolean;
-  dynamicIslandMode: 'idle' | 'music' | 'rag-task' | 'resume' | 'call' | 'recording' | 'timer' | 'charging';
+  dynamicIslandMode: 'idle' | 'music' | 'rag-task' | 'resume' | 'call' | 'recording' | 'timer' | 'charging' | 'activity';
   islandTimerEndsAt: number | null;
+  islandActivity: IslandActivity | null;
   theme: 'dark' | 'light';
   brightness: number; // 0 - 100
   volume: number; // 0 - 100
@@ -94,7 +107,8 @@ export interface OSState {
   capturedPhotos: PhotoItem[];
   recordedVideos: VideoItem[];
   hapticsEnabled: boolean;
-  soundEnabled: boolean;
+  /** The Action Button's ringer switch. Silences UI sounds, never media. */
+  silentMode: boolean;
   controlCenterTiles: string[];
   activeToast: ToastNotification | null;
   notifications: OSNotification[];
@@ -185,7 +199,39 @@ const getStoredWallpaperId = (key: string, fallback: string): string => {
   }
 };
 
-const DEFAULT_STATE: OSState = {
+// Settings a real iPhone keeps across a reboot. Flashlight is deliberately
+// absent — iOS never restores the torch, and a persisted glow would light the
+// shell up again on every reload.
+const PERSISTED_OS_KEYS = [
+  'brightness',
+  'volume',
+  'wifi',
+  'bluetooth',
+  'airplaneMode',
+  'cellularData',
+  'personalHotspot',
+  'airDropMode',
+  'vpnConnected',
+  'focusMode',
+  'focusModeType',
+  'lowPowerMode',
+  'reduceMotion',
+  'nightShift',
+  'trueTone',
+  'orientationLocked',
+  'textSizePercent',
+  'fontSize',
+  'hapticsEnabled',
+  'silentMode'
+] as const;
+
+const persistedSnapshot = (state: OSState) => {
+  const snapshot: Record<string, unknown> = {};
+  for (const key of PERSISTED_OS_KEYS) snapshot[key] = state[key];
+  return snapshot;
+};
+
+const BASE_STATE: OSState = {
   isLocked: false,
   activeApp: null,
   runningApps: ['recruiter', 'projects', 'chatbot'],
@@ -209,7 +255,10 @@ const DEFAULT_STATE: OSState = {
   focusMode: false,
   focusModeType: 'dnd',
   lowPowerMode: false,
-  reduceMotion: false,
+  // First run inherits the host's own motion preference; after that the stored
+  // switch is the visitor's choice and only a live change to the preference
+  // overrides it (DeviceFrame listens for that).
+  reduceMotion: prefersReducedMotion(),
   flashlight: false,
   flashlightLevel: 4,
   nightShift: false,
@@ -237,7 +286,7 @@ const DEFAULT_STATE: OSState = {
   capturedPhotos: [],
   recordedVideos: [],
   hapticsEnabled: true,
-  soundEnabled: true,
+  silentMode: false,
   controlCenterTiles: getStoredCcPages()[0].tiles.map((tile) => tile.id),
   ccPages: getStoredCcPages(),
   activeToast: null,
@@ -288,15 +337,19 @@ const DEFAULT_STATE: OSState = {
   callContact: null,
   callStartedAt: null,
   islandTimerEndsAt: null,
+  islandActivity: null,
   isNotificationCenterOpen: false,
   safariUrl: 'https://github.com/abinash123hg',
   safariTitle: 'GitHub — abinash123hg',
   safariPreviousApp: null
 };
 
+const DEFAULT_STATE: OSState = { ...BASE_STATE, ...readStored<Partial<OSState>>('ios_os_settings_v1', {}) };
+
 // Global reactive store listeners
 type Listener = (state: OSState) => void;
 let currentState: OSState = { ...DEFAULT_STATE };
+let lastPersistedSettings = JSON.stringify(persistedSnapshot(DEFAULT_STATE));
 const listeners = new Set<Listener>();
 let screenRecorder: MediaRecorder | null = null;
 let screenRecorderStream: MediaStream | null = null;
@@ -310,6 +363,12 @@ export const setOSState = (updater: Partial<OSState> | ((prev: OSState) => OSSta
   } else {
     currentState = { ...currentState, ...updater };
   }
+  const nextSettings = persistedSnapshot(currentState);
+  const nextSettingsJson = JSON.stringify(nextSettings);
+  if (nextSettingsJson !== lastPersistedSettings) {
+    lastPersistedSettings = nextSettingsJson;
+    writeStored('ios_os_settings_v1', nextSettings);
+  }
   listeners.forEach((listener) => {
     try {
       listener(currentState);
@@ -320,7 +379,8 @@ export const setOSState = (updater: Partial<OSState> | ((prev: OSState) => OSSta
 };
 
 // Dev-only inspection hook so automated gesture tests can read the real store.
-if (import.meta.env.DEV && typeof window !== 'undefined') {
+// Typed loosely so the frozen macos tsconfig (no vite/client types) still checks.
+if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV && typeof window !== 'undefined') {
   (window as Window & { __ios?: unknown }).__ios = {
     getState: () => currentState,
     setState: setOSState
@@ -387,6 +447,11 @@ initializeDeviceTelemetry();
 
 // Initialize audio player subscription
 if (typeof window !== 'undefined') {
+  // The engines boot at their own defaults, so a persisted silent switch or
+  // media level would be ignored until the visitor touched a slider.
+  audioPlayer.setVolume(currentState.volume);
+  sound.setVolume(currentState.silentMode ? 0 : currentState.volume / 100);
+
   audioPlayer.subscribe((audioState) => {
     setOSState((prev) => ({
       ...prev,
@@ -402,6 +467,9 @@ if (typeof window !== 'undefined') {
 // Global recording timer ticker
 let recordingInterval: any = null;
 let countdownInterval: any = null;
+
+const ISLAND_ACTIVITY_TTL_MS = 6500;
+let islandActivityTimer: number | null = null;
 
 export const useOSStore = () => {
   const [state, setState] = useState<OSState>(currentState);
@@ -568,6 +636,51 @@ export const useOSStore = () => {
     });
   };
 
+  // A delivered notification raises a short-lived Live Activity in the island,
+  // the way iOS shows the source app as "live". A running call or screen
+  // recording owns the island, so those are never interrupted.
+  const clearIslandActivity = () => {
+    if (islandActivityTimer) {
+      window.clearTimeout(islandActivityTimer);
+      islandActivityTimer = null;
+    }
+    setOSState((prev) => ({
+      ...prev,
+      islandActivity: null,
+      dynamicIslandMode: prev.dynamicIslandMode === 'activity' ? 'idle' : prev.dynamicIslandMode,
+      isDynamicIslandExpanded: prev.dynamicIslandMode === 'activity' ? false : prev.isDynamicIslandExpanded
+    }));
+  };
+
+  const raiseIslandActivity = (notif: OSNotification) => {
+    if (islandActivityTimer) window.clearTimeout(islandActivityTimer);
+    setOSState((prev) => ({
+      ...prev,
+      islandActivity: {
+        id: notif.id,
+        appId: notif.appId,
+        appName: notif.appName,
+        iconName: notif.iconName,
+        gradient: notif.gradient,
+        title: notif.title,
+        body: notif.body,
+        startedAt: Date.now()
+      },
+      dynamicIslandMode: 'activity',
+      isDynamicIslandExpanded: false
+    }));
+    islandActivityTimer = window.setTimeout(() => {
+      islandActivityTimer = null;
+      setOSState((prev) => ({
+        ...prev,
+        islandActivity: null,
+        dynamicIslandMode: prev.dynamicIslandMode === 'activity' ? 'idle' : prev.dynamicIslandMode,
+        isDynamicIslandExpanded:
+          prev.dynamicIslandMode === 'activity' && prev.isDynamicIslandExpanded ? false : prev.isDynamicIslandExpanded
+      }));
+    }, ISLAND_ACTIVITY_TTL_MS);
+  };
+
   const addCapturedPhoto = (photo: PhotoItem) => {
     setOSState((prev) => ({ ...prev, capturedPhotos: [photo, ...prev.capturedPhotos] }));
   };
@@ -691,6 +804,7 @@ export const useOSStore = () => {
     endCall,
     toggleDynamicIsland,
     setDynamicIslandMode,
+    clearIslandActivity,
     showToast,
     startScreenRecording,
     stopScreenRecording,
@@ -737,8 +851,16 @@ export const useOSStore = () => {
     setVolume: (volume: number) => {
       const v = Math.max(0, Math.min(100, Math.round(volume)));
       audioPlayer.setVolume(v);
-      sound.setVolume(v / 100);
+      // The ringer switch wins over the media level: iOS keeps music playing at
+      // volume while alerts stay silent.
+      sound.setVolume(currentState.silentMode ? 0 : v / 100);
       setOSState({ volume: v });
+    },
+    toggleSilentMode: () => {
+      const next = !currentState.silentMode;
+      sound.setVolume(next ? 0 : currentState.volume / 100);
+      if (!next) sound.tap();
+      setOSState({ silentMode: next });
     },
     toggleWifi: () => {
       sound.tap();
@@ -787,6 +909,10 @@ export const useOSStore = () => {
     toggleLowPowerMode: () => {
       sound.tap();
       setOSState((prev) => ({ ...prev, lowPowerMode: !prev.lowPowerMode }));
+    },
+    toggleReduceMotion: () => {
+      sound.tap();
+      setOSState((prev) => ({ ...prev, reduceMotion: !prev.reduceMotion }));
     },
     toggleFlashlight: () => {
       sound.tap();
@@ -961,14 +1087,20 @@ export const useOSStore = () => {
       setOSState({ notifications: [] });
     },
     addNotification: (notif: OSNotification) => {
-      sound.notificationPing();
       const mutedUntil = currentState.notificationMuted[notif.appId] || 0;
       const muted = mutedUntil > Date.now();
+      // Focus, a per-app mute or quiet delivery silences the banner exactly the
+      // way iOS does — the notification itself still lands in the list.
+      const quiet = muted || currentState.deliverQuietly || currentState.focusMode;
+      if (!quiet) sound.notificationPing();
       setOSState((prev) => ({
         ...prev,
         notifications: [notif, ...prev.notifications],
-        banner: muted || prev.deliverQuietly ? prev.banner : notif
+        banner: quiet ? prev.banner : notif
       }));
+      const islandBusy =
+        currentState.dynamicIslandMode === 'call' || currentState.screenRecordingState === 'recording';
+      if (!quiet && !islandBusy) raiseIslandActivity(notif);
     },
     pushBanner: (notif: OSNotification | null) => setOSState({ banner: notif }),
     muteApp: (appId: string, durationMs: number) => {

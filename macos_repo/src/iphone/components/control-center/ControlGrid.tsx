@@ -96,6 +96,27 @@ export const ControlGrid: React.FC<Props> = ({ pageIndex, tiles, actions }) => {
 
   const rows = 7;
 
+  // The resize handle is a drag control, so keyboard users need the same four
+  // sizes without a pointer: Enter cycles, arrows pick a shape directly.
+  const resizeByKey = (event: React.KeyboardEvent, tile: CcTileModel) => {
+    const byArrow: Record<string, CcSize> = {
+      ArrowLeft: 'small',
+      ArrowRight: 'medium',
+      ArrowDown: 'tall',
+      ArrowUp: 'large'
+    };
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const order: CcSize[] = ['small', 'medium', 'tall', 'large'];
+      resizeCCTile(tile.id, order[(order.indexOf(tile.size) + 1) % order.length]);
+      return;
+    }
+    const size = byArrow[event.key];
+    if (!size) return;
+    event.preventDefault();
+    resizeCCTile(tile.id, size);
+  };
+
   return (
     <div
       className="relative w-full flex flex-col items-center"
@@ -201,8 +222,9 @@ export const ControlGrid: React.FC<Props> = ({ pageIndex, tiles, actions }) => {
                       <div
                         role="button"
                         tabIndex={0}
-                        aria-label={`Resize ${tile.id}`}
+                        aria-label={`Resize ${tile.id}. Current size ${tile.size}. Enter changes to the next size, arrow keys pick small, wide, tall or large.`}
                         onPointerDown={(event) => startResize(event, tile)}
+                        onKeyDown={(event) => resizeByKey(event, tile)}
                         className="absolute -bottom-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-2 border-white/80 bg-transparent"
                         style={{ zIndex: 30, touchAction: 'none' }}
                       />

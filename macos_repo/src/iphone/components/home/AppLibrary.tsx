@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, Search, X } from 'lucide-react';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
 import { AppDefinition } from '../../types';
-import { HomeIconAppearance } from '../../store/useOSStore';
+import { HomeIconAppearance, useOSStore } from '../../store/useOSStore';
 import { IconSurface } from './IconSurface';
 import { IOS_SPRING_FAST } from '../../utils/motion';
 
@@ -19,6 +19,11 @@ const NAME_STYLE: React.CSSProperties = {
   textShadow: '0 1px 2px rgba(0,0,0,0.8)'
 };
 
+const firstLetter = (name: string) => {
+  const initial = name.trim().charAt(0).toUpperCase();
+  return initial >= 'A' && initial <= 'Z' ? initial : '#';
+};
+
 interface AppLibraryProps {
   appearance: HomeIconAppearance;
   onOpenApp: (id: AppDefinition['id']) => void;
@@ -28,6 +33,10 @@ interface AppLibraryProps {
 export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp }) => {
   const [query, setQuery] = useState('');
   const [groupOpen, setGroupOpen] = useState<AppDefinition['category'] | null>(null);
+  const [alphaOpen, setAlphaOpen] = useState(false);
+  const reduceMotion = useOSStore().reduceMotion;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
 
   const grouped = useMemo(
     () =>
@@ -37,6 +46,22 @@ export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp })
       })),
     []
   );
+
+  const alphabetical = useMemo(() => {
+    const buckets = new Map<string, AppDefinition[]>();
+    for (const app of APPS_REGISTRY) {
+      const letter = firstLetter(app.name);
+      const bucket = buckets.get(letter);
+      if (bucket) bucket.push(app);
+      else buckets.set(letter, [app]);
+    }
+    return [...buckets.entries()]
+      .map(([letter, apps]) => ({
+        letter,
+        apps: [...apps].sort((a, b) => a.name.localeCompare(b.name))
+      }))
+      .sort((a, b) => (a.letter === '#' ? 1 : b.letter === '#' ? -1 : a.letter.localeCompare(b.letter)));
+  }, []);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -49,6 +74,38 @@ export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp })
   }, [query]);
 
   const openGroup = grouped.find((group) => group.key === groupOpen);
+
+  // The rail is an index into the A–Z list, so picking a letter may have to
+  // build that list first — and AnimatePresence only mounts it once the groups
+  // view has finished leaving. Poll for the section rather than guess a delay.
+  const jumpToLetter = (letter: string) => {
+    setGroupOpen(null);
+    setAlphaOpen(true);
+    const deadline = performance.now() + 1200;
+    const seek = () => {
+      const container = scrollRef.current;
+      const section = container?.querySelector<HTMLElement>(`[data-letter="${letter}"]`);
+      if (container && section) {
+        const top = section.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+        container.scrollTo({ top: Math.max(0, top - 4), behavior: reduceMotion ? 'auto' : 'smooth' });
+        return;
+      }
+      if (performance.now() < deadline) requestAnimationFrame(seek);
+    };
+    requestAnimationFrame(seek);
+  };
+
+  const moveRailFocus = (event: React.KeyboardEvent, delta: number) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const buttons = [...(railRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])];
+    if (buttons.length === 0) return;
+    const index = buttons.indexOf(event.currentTarget as HTMLButtonElement);
+    const next = buttons[Math.min(buttons.length - 1, Math.max(0, index + delta))];
+    next?.focus();
+  };
+
+  const showRail = !query.trim() && !groupOpen;
 
   return (
     <div
@@ -84,8 +141,14 @@ export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp })
       </div>
 
       <div
+        ref={scrollRef}
         className="flex-1 min-h-0 overflow-y-auto px-1 pb-3"
-        style={{ overscrollBehavior: 'contain', scrollbarWidth: 'none' }}
+        style={{
+          overscrollBehavior: 'contain',
+          scrollbarWidth: 'none',
+          // Inline so it beats the px-1 utility: content stays clear of the rail.
+          paddingRight: showRail ? 22 : 4
+        }}
       >
         <AnimatePresence mode="wait" initial={false}>
           {groupOpen && openGroup ? (
@@ -150,6 +213,51 @@ export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp })
                 </div>
               )}
             </motion.div>
+          ) : alphaOpen ? (
+            <motion.div key="alpha" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <div className="flex items-center gap-1 mb-2">
+                <button
+                  onClick={() => setAlphaOpen(false)}
+                  aria-label="Back to App Library groups"
+                  className="flex items-center text-[#0a84ff] text-[15px] active:opacity-60"
+                >
+                  <ChevronLeft className="w-5 h-5" strokeWidth={2.4} />
+                  App Library
+                </button>
+              </div>
+              <h2 className="text-[26px] leading-none font-bold tracking-tight mb-3">A–Z</h2>
+              {alphabetical.map(({ letter, apps }) => (
+                <section key={letter} data-letter={letter} data-testid={`az-section-${letter}`}>
+                  <h3
+                    className="sticky top-0 z-10 py-1 text-[13px] font-semibold text-white/75"
+                    style={{ background: 'rgba(20,20,24,0.72)', backdropFilter: 'blur(12px)' }}
+                  >
+                    {letter}
+                  </h3>
+                  <div className="rounded-[18px] bg-white/12 backdrop-blur-2xl border border-white/12 overflow-hidden mb-3">
+                    {apps.map((app, index) => (
+                      <button
+                        key={app.id}
+                        onClick={() => onOpenApp(app.id)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left active:bg-white/10 ${
+                          index > 0 ? 'border-t border-white/10' : ''
+                        }`}
+                      >
+                        <IconSurface app={app} appearance={appearance} size="36px" radius="9px" />
+                        <span className="min-w-0">
+                          <span className="block text-[14px] font-medium truncate" style={NAME_STYLE}>
+                            {app.name}
+                          </span>
+                          {app.subtitle && (
+                            <span className="block text-[11px] text-white/60 truncate">{app.subtitle}</span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </motion.div>
           ) : (
             <motion.div key="groups" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <h2 className="text-[26px] leading-none font-bold tracking-tight mb-3">App Library</h2>
@@ -198,6 +306,30 @@ export const AppLibrary: React.FC<AppLibraryProps> = ({ appearance, onOpenApp })
           )}
         </AnimatePresence>
       </div>
+
+      {showRail && (
+        <div
+          ref={railRef}
+          data-testid="library-az-rail"
+          role="navigation"
+          aria-label="App Library A to Z index"
+          className="absolute right-0 top-[52px] bottom-1 z-20 flex flex-col items-center justify-center gap-[1px] pr-0.5 pl-1"
+        >
+          {alphabetical.map(({ letter }) => (
+            <button
+              key={letter}
+              type="button"
+              data-testid={`az-letter-${letter}`}
+              onClick={() => jumpToLetter(letter)}
+              onKeyDown={(event) => moveRailFocus(event, event.key === 'ArrowDown' ? 1 : -1)}
+              aria-label={`Jump to apps starting with ${letter}`}
+              className="text-[9.5px] leading-[11px] font-semibold text-[#0a84ff] rounded-full px-[3px] active:bg-white/15 focus:outline-none focus-visible:bg-white/25"
+            >
+              {letter}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

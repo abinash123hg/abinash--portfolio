@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useOSStore, OSState } from '../../store/useOSStore';
 import { PORTFOLIO_DATA } from '../../data/portfolio';
+import { AppIconGlyph } from '../ui/AppIconGlyph';
 import { IOS_SPRING_SNAP } from '../../utils/motion';
 import { sound } from '../../utils/audioHaptics';
 
@@ -37,7 +38,8 @@ const compactWidth: Record<string, number> = {
   call: 158,
   'rag-task': 150,
   resume: 150,
-  recording: 150
+  recording: 150,
+  activity: 152
 };
 
 export const DynamicIsland: React.FC = () => {
@@ -56,7 +58,9 @@ export const DynamicIsland: React.FC = () => {
     callContact,
     callStartedAt,
     endCall,
-    showToast
+    showToast,
+    islandActivity,
+    clearIslandActivity
   } = useOSStore();
 
   const currentTrack = PORTFOLIO_DATA.musicTracks[currentTrackIndex];
@@ -103,12 +107,10 @@ export const DynamicIsland: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerActive, remaining > 0]);
 
-  // Charging stays in the island for as long as the cable is in; the pulse only
-  // drives the brief animation when power is first detected.
+  // A real island reports the cable only for the moment it goes in; a phone
+  // that has been charging all afternoon shows the plain idle pill again.
   const displayMode: IslandMode | 'charging' =
-    !isDynamicIslandExpanded && dynamicIslandMode === 'idle' && (isCharging || chargingPulse)
-      ? 'charging'
-      : dynamicIslandMode;
+    !isDynamicIslandExpanded && dynamicIslandMode === 'idle' && chargingPulse ? 'charging' : dynamicIslandMode;
 
   const openForMode = () => {
     if (displayMode === 'music') openApp('music');
@@ -117,6 +119,11 @@ export const DynamicIsland: React.FC = () => {
     else if (displayMode === 'charging') openApp('settings');
     else if (displayMode === 'rag-task') openApp('projects');
     else if (displayMode === 'resume') openApp('resume');
+    else if (displayMode === 'activity' && islandActivity) {
+      const appId = islandActivity.appId;
+      clearIslandActivity();
+      openApp(appId);
+    }
   };
 
   const handlePointerDown = () => {
@@ -230,6 +237,21 @@ export const DynamicIsland: React.FC = () => {
             <span className="text-[11px] font-medium text-emerald-300">Resume.pdf</span>
           </div>
           <span className="text-[10px] text-emerald-400">Ready</span>
+        </div>
+      );
+    }
+    if (displayMode === 'activity' && islandActivity) {
+      return (
+        <div className="w-full flex items-center gap-1.5" data-testid="island-activity">
+          <div
+            className={`w-[18px] h-[18px] shrink-0 rounded-[6px] bg-gradient-to-tr ${islandActivity.gradient} flex items-center justify-center`}
+          >
+            <AppIconGlyph name={islandActivity.iconName} className="w-3 h-3" />
+          </div>
+          <span className="text-[11px] font-medium text-zinc-200 truncate min-w-0 flex-1">
+            {islandActivity.appName}
+          </span>
+          <span className="text-[9px] text-zinc-500 shrink-0">now</span>
         </div>
       );
     }
@@ -463,6 +485,50 @@ export const DynamicIsland: React.FC = () => {
           >
             <X className="w-3 h-3" />
           </button>
+        </div>
+      )}
+
+      {dynamicIslandMode === 'activity' && islandActivity && (
+        <div className="flex items-start justify-between w-full gap-2" data-testid="island-activity-expanded">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${islandActivity.gradient} flex items-center justify-center shrink-0`}
+            >
+              <AppIconGlyph name={islandActivity.iconName} className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0 text-left">
+              <div className="text-[9px] uppercase tracking-wide text-zinc-500 truncate">
+                {islandActivity.appName}
+              </div>
+              <div className="text-[11px] font-semibold text-white truncate max-w-[132px]">
+                {islandActivity.title}
+              </div>
+              <div className="text-[10px] text-zinc-400 leading-snug line-clamp-2 max-w-[132px]">
+                {islandActivity.body}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={clearIslandActivity}
+              aria-label="Dismiss activity"
+              className="w-6 h-6 rounded-full bg-zinc-900 text-zinc-400 hover:text-white flex items-center justify-center"
+            >
+              <X className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const appId = islandActivity.appId;
+                clearIslandActivity();
+                openApp(appId);
+              }}
+              className="h-6 px-2.5 rounded-full bg-white/15 text-[10px] font-semibold text-white"
+            >
+              Open
+            </button>
+          </div>
         </div>
       )}
 

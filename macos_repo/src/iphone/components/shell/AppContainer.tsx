@@ -71,7 +71,8 @@ const OPEN_WINDOW = { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, borderRadius
 const HIDDEN_WINDOW = { scaleX: 0.92, scaleY: 0.92, opacity: 0, borderRadius: 44 };
 
 export const AppContainer: React.FC = () => {
-  const { activeApp, theme, appOrigin, keyboardVisible } = useOSStore();
+  const { activeApp, theme, appOrigin, keyboardVisible, textSizePercent, isAppSwitcherOpen, runningApps } =
+    useOSStore();
   const isDark = theme === 'dark';
 
   const edgeX = useMotionValue(0);
@@ -112,8 +113,20 @@ export const AppContainer: React.FC = () => {
     });
   }, [activeApp]);
 
-  // Released only once its close animation is over, so the stream is not cut
-  // while the window is still on screen.
+  // The App Switcher shows a real snapshot of every running app, so while it is
+  // open each running app needs a mounted (hidden) window to clone from.
+  React.useEffect(() => {
+    if (!isAppSwitcherOpen) return;
+    setWindows((prev) => {
+      const next = [...prev];
+      for (const id of runningApps) {
+        if (!next.includes(id) && !LIVE_STREAM_APPS.has(id)) next.push(id);
+      }
+      return next.length === prev.length ? prev : next;
+    });
+    for (const id of runningApps) prepare(id);
+  }, [isAppSwitcherOpen, runningApps, prepare]);
+
   React.useEffect(() => {
     if (activeApp === 'camera' || !windows.includes('camera')) return;
     const timer = window.setTimeout(() => {
@@ -356,9 +369,15 @@ export const AppContainer: React.FC = () => {
                 style={{ paddingBottom: restingBottom }}
               >
                 {prepared.includes(appId) ? (
-                  <PullToRefresh appName={appTitle} disabled={appId === 'camera'}>
-                    {renderApp(appId)}
-                  </PullToRefresh>
+                  /* iOS Dynamic Type reflows text at every app's own sizes, which a
+                     single web root cannot do per app. Zooming the content layer is
+                     the closest honest simulation: it scales the app's own type and
+                     metrics together and leaves the system chrome untouched. */
+                  <div className="flex-1 min-h-0 flex flex-col" style={{ zoom: textSizePercent / 100 }}>
+                    <PullToRefresh appName={appTitle} disabled={appId === 'camera'}>
+                      {renderApp(appId)}
+                    </PullToRefresh>
+                  </div>
                 ) : null}
               </div>
             </motion.div>

@@ -7,11 +7,54 @@ import { IOS_SPRING, IOS_SPRING_FAST, swallowNextClick } from '../../utils/motio
 import { sound } from '../../utils/audioHaptics';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
 
-const CARD_WIDTH = 264;
+const CARD_WIDTH = 210;
 
-/* A small, deliberately abstract preview: gradient wash, app glyph and a few
-   content rows. It reads as the app's snapshot without mounting a second copy
-   of the live app (which would duplicate scroll/audio state). */
+/**
+ * A real snapshot: the live window's DOM is cloned (not remounted), so the card
+ * shows exactly what the app is displaying — its own text, images and scroll
+ * position — without a second copy of its state, timers or media running.
+ */
+const buildSnapshot = (appId: AppId, live: HTMLElement, slot: HTMLElement): boolean => {
+  const rect = live.getBoundingClientRect();
+  if (!rect.width || !rect.height || !slot.clientWidth) return false;
+
+  const clone = live.cloneNode(true) as HTMLElement;
+  clone.setAttribute('data-switcher-snapshot', appId);
+  clone.classList.add('ios-switcher-snapshot');
+  clone.removeAttribute('data-app-window');
+  clone.removeAttribute('data-testid');
+  clone.removeAttribute('id');
+  clone.removeAttribute('inert');
+  clone.setAttribute('aria-hidden', 'true');
+  clone.querySelectorAll('[id],[data-testid]').forEach((el) => {
+    el.removeAttribute('id');
+    el.removeAttribute('data-testid');
+  });
+
+  const scale = slot.clientWidth / rect.width;
+  clone.style.position = 'absolute';
+  clone.style.left = '0';
+  clone.style.top = '0';
+  clone.style.width = `${rect.width}px`;
+  clone.style.height = `${rect.height}px`;
+  clone.style.transform = `scale(${scale})`;
+  clone.style.transformOrigin = 'top left';
+  clone.style.opacity = '1';
+  clone.style.borderRadius = '0';
+  clone.style.pointerEvents = 'none';
+
+  // A cloned <video autoplay> would start a second playback stream.
+  clone.querySelectorAll('video,audio').forEach((node) => {
+    node.removeAttribute('autoplay');
+    (node as HTMLMediaElement).pause();
+  });
+
+  slot.appendChild(clone);
+  return true;
+};
+
+/* Fallback for apps that are not mounted any more (evicted from the window
+   cache): a small, deliberately abstract preview from the app's own identity. */
 const CardPreview: React.FC<{ appId: AppId }> = ({ appId }) => {
   const app = APPS_REGISTRY.find((item) => item.id === appId);
   if (!app) return null;
@@ -50,6 +93,39 @@ export const AppSwitcher: React.FC = () => {
     useOSStore();
   const scrollerRef = React.useRef<HTMLDivElement | null>(null);
   const draggedRef = React.useRef(false);
+  const slotsRef = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const [snapped, setSnapped] = React.useState<string[]>([]);
+
+  // Snapshot after the cards have painted; the live windows are still in the
+  // tree behind the switcher, so their DOM can be cloned straight into them.
+  // Windows for background apps mount in the same frame, so a second pass
+  // catches the ones that were not in the DOM yet.
+  React.useEffect(() => {
+    if (!isAppSwitcherOpen) {
+      setSnapped([]);
+      return;
+    }
+    const collected: string[] = [];
+    const pass = () => {
+      for (const appId of runningApps) {
+        if (collected.includes(appId)) continue;
+        const slot = slotsRef.current[appId];
+        const live = document.querySelector<HTMLElement>(`[data-app-window="${appId}"]`);
+        if (!slot || !live) continue;
+        slot.replaceChildren();
+        if (buildSnapshot(appId, live, slot)) collected.push(appId);
+      }
+      setSnapped([...collected]);
+    };
+    pass();
+    const retry = window.setTimeout(pass, 260);
+    return () => {
+      window.clearTimeout(retry);
+      for (const appId of Object.keys(slotsRef.current)) {
+        slotsRef.current[appId]?.replaceChildren();
+      }
+    };
+  }, [isAppSwitcherOpen, runningApps]);
 
   // Centre the card for the app the user came from without using scrollIntoView
   // (which can scroll the device viewport itself).
@@ -193,7 +269,16 @@ export const AppSwitcher: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <CardPreview appId={appId} />
+                    <div className="relative flex-1 min-h-0 overflow-hidden">
+                      <div
+                        ref={(el) => {
+                          slotsRef.current[appId] = el;
+                        }}
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ visibility: snapped.includes(appId) ? 'visible' : 'hidden' }}
+                      />
+                      {!snapped.includes(appId) && <CardPreview appId={appId} />}
+                    </div>
                   </motion.div>
                 );
               })}

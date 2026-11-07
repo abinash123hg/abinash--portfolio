@@ -37,7 +37,7 @@ export const NotificationBanner: React.FC = () => {
             openApp(banner.appId);
             pushBanner(null);
           }}
-          className="absolute left-2 right-2 top-1.5 z-[107] mx-auto max-w-[366px] rounded-[24px] border border-white/15 px-3 py-2.5 flex items-start gap-2.5 cursor-pointer select-none"
+          className="absolute left-2 right-2 top-[46px] z-[107] mx-auto max-w-[366px] rounded-[24px] border border-white/15 px-3 py-2.5 flex items-start gap-2.5 cursor-pointer select-none"
           style={{
             background: 'rgba(28,28,30,0.82)',
             backdropFilter: 'blur(38px) saturate(180%)',

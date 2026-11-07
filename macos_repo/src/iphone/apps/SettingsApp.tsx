@@ -10,6 +10,7 @@ import {
   Info,
   Shield,
   Bell,
+  BellOff,
   Sparkles,
   ChevronRight,
   Image as ImageIcon,
@@ -38,7 +39,11 @@ export const SettingsApp: React.FC = () => {
     lockWallpaperId,
     setWallpaper,
     perspectiveZoom,
-    togglePerspectiveZoom
+    togglePerspectiveZoom,
+    reduceMotion,
+    toggleReduceMotion,
+    silentMode,
+    toggleSilentMode
   } = useOSStore();
 
   const [wallpaperTarget, setWallpaperTarget] = useState<'both' | 'lock' | 'home'>('both');
@@ -338,6 +343,69 @@ export const SettingsApp: React.FC = () => {
               onChange={(e) => setVolume(Number(e.target.value))}
               className="w-full accent-blue-500 cursor-pointer"
             />
+          </div>
+
+          {/* Same ringer switch the frame's Action Button drives — the buttons
+              only render on wide screens, so this keeps it reachable on mobile. */}
+          <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
+            <span className="flex items-center gap-1.5 text-zinc-400">
+              <BellOff className="w-3.5 h-3.5" />
+              <span>Silent Mode</span>
+            </span>
+            <button
+              onClick={toggleSilentMode}
+              aria-pressed={silentMode}
+              aria-label="Silent Mode"
+              className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                silentMode ? 'bg-emerald-500' : 'bg-zinc-700'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                  silentMode ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Motion & Accessibility Group */}
+        <div
+          className={`p-4 rounded-3xl border shadow-sm space-y-3 ${
+            isDark ? 'bg-zinc-900/80 border-white/10 text-white' : 'bg-white border-zinc-200 text-zinc-900'
+          }`}
+        >
+          <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            Accessibility &amp; Motion
+          </h4>
+
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center gap-3">
+              <div className="w-7 h-7 rounded-lg bg-blue-500 flex items-center justify-center text-white">
+                <Sliders className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-medium block">Reduce Motion</span>
+                <span className="text-[10px] text-zinc-400">
+                  {reduceMotion
+                    ? 'On — windows and panels move without springs'
+                    : 'Off — spring animations follow your finger'}
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={toggleReduceMotion}
+              aria-pressed={reduceMotion}
+              className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                reduceMotion ? 'bg-emerald-500' : 'bg-zinc-700'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                  reduceMotion ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </div>
         </div>
 

@@ -287,10 +287,8 @@ export const CcTile: React.FC<{ id: string; size: CcSize; actions: CcTileActions
 
     case 'media':
       return (
-        <button
-          type="button"
-          onClick={() => actions.openPage('music')}
-          className="relative w-full h-full rounded-[30px] border border-white/15 p-3 flex flex-col justify-between text-left active:scale-[0.98] transition-transform"
+        <div
+          className="relative w-full h-full rounded-[30px] border border-white/15 p-3 flex flex-col text-left"
           style={{
             backdropFilter: 'blur(24px) saturate(160%)',
             WebkitBackdropFilter: 'blur(24px) saturate(160%)',
@@ -298,15 +296,22 @@ export const CcTile: React.FC<{ id: string; size: CcSize; actions: CcTileActions
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 16px rgba(0,0,0,0.22)'
           }}
         >
-          <div className="flex items-center gap-2.5 w-full">
-            <div className={`w-9 h-9 rounded-[10px] bg-gradient-to-tr ${currentTrack.coverColor} flex items-center justify-center text-white shrink-0`}>
-              <Sparkles className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={() => actions.openPage('music')}
+            aria-label={`Open the Music controls for ${currentTrack.title}`}
+            className="flex-1 min-h-0 w-full flex items-center text-left active:scale-[0.98] transition-transform"
+          >
+            <div className="flex items-center gap-2.5 w-full">
+              <div className={`w-9 h-9 rounded-[10px] bg-gradient-to-tr ${currentTrack.coverColor} flex items-center justify-center text-white shrink-0`}>
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-white truncate">{currentTrack.title}</div>
+                <div className="text-[9px] text-white/60 truncate">{currentTrack.artist}</div>
+              </div>
             </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-white truncate">{currentTrack.title}</div>
-              <div className="text-[9px] text-white/60 truncate">{currentTrack.artist}</div>
-            </div>
-          </div>
+          </button>
           <div className="flex items-center justify-between w-full mt-1">
             <div className="flex items-end gap-0.5 h-4">
               {[40, 90, 60, 100, 50].map((h, i) => (
@@ -318,31 +323,25 @@ export const CcTile: React.FC<{ id: string; size: CcSize; actions: CcTileActions
               ))}
             </div>
             <div className="flex items-center gap-1.5">
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleMediaPlay();
-                }}
-                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
+              <button
+                type="button"
+                aria-label={isPlayingMedia ? 'Pause' : 'Play'}
+                onClick={toggleMediaPlay}
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition-all flex items-center justify-center text-white"
               >
                 {isPlayingMedia ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
-              </span>
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  nextMediaTrack();
-                }}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-white/80"
+              </button>
+              <button
+                type="button"
+                aria-label="Next track"
+                onClick={nextMediaTrack}
+                className="w-7 h-7 rounded-full hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center text-white/80"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
-              </span>
+              </button>
             </div>
           </div>
-        </button>
+        </div>
       );
 
     case 'brightness':

@@ -3,7 +3,7 @@ import { motion, useMotionValue } from 'motion/react';
 import { AppDefinition } from '../../types';
 import { FolderDefinition } from '../../data/foldersRegistry';
 import { HomeIconAppearance } from '../../store/useOSStore';
-import { IconSurface } from './IconSurface';
+import { IconSurface, SQUIRCLE_MASK_STYLE } from './IconSurface';
 import { sound } from '../../utils/audioHaptics';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
 
@@ -152,26 +152,38 @@ export const HomeIcon: React.FC<HomeIconProps> = ({
           {app && <IconSurface app={app} appearance={appearance} />}
           {folder && (
             <div
-              className={`ios-app-tile ios-app-folder backdrop-blur-xl grid grid-cols-2 place-items-center shadow-[0_4px_10px_rgba(0,0,0,0.35)] ${
-                isDark ? 'bg-white/20' : 'bg-white/70'
-              } ${appearance.mode === 'dark' ? 'brightness-[0.72]' : ''}`}
-              style={
-                appearance.mode === 'tinted'
-                  ? { background: `linear-gradient(180deg, ${appearance.tint}, rgba(0,0,0,0.35))` }
-                  : undefined
-              }
+              className="ios-app-tile relative"
+              style={{
+                borderRadius: 'var(--ios-icon-radius, 13.5px)',
+                boxShadow: '0 4px 10px rgba(0,0,0,0.35)'
+              }}
             >
-              {colors.map((c, i) => (
-                <span
-                  key={i}
-                  className={`bg-gradient-to-br ${c}`}
-                  style={
-                    appearance.mode === 'tinted'
-                      ? { backgroundImage: 'none', background: 'rgba(255,255,255,0.55)' }
-                      : undefined
-                  }
-                />
-              ))}
+              {/* Same split as IconSurface: the mask shapes the glass, an
+                  unmasked wrapper carries the shadow the mask would clip. */}
+              <div
+                className={`ios-app-folder absolute inset-0 grid grid-cols-2 place-items-center overflow-hidden backdrop-blur-xl ${
+                  isDark ? 'bg-white/20' : 'bg-white/70'
+                } ${appearance.mode === 'dark' ? 'brightness-[0.72]' : ''}`}
+                style={{
+                  borderRadius: 'var(--ios-icon-radius, 13.5px)',
+                  ...(appearance.mode === 'tinted'
+                    ? { background: `linear-gradient(180deg, ${appearance.tint}, rgba(0,0,0,0.35))` }
+                    : {}),
+                  ...SQUIRCLE_MASK_STYLE
+                }}
+              >
+                {colors.map((c, i) => (
+                  <span
+                    key={i}
+                    className={`bg-gradient-to-br ${c}`}
+                    style={
+                      appearance.mode === 'tinted'
+                        ? { backgroundImage: 'none', background: 'rgba(255,255,255,0.55)' }
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
             </div>
           )}
           {!editing && app?.badge != null && (
