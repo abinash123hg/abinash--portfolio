@@ -15,7 +15,7 @@ export const BootScreen: React.FC<BootScreenProps> = ({ platform, onComplete }) 
 
   const isDesktop = platform === 'desktop';
   const greeting = isDesktop ? "Welcome to Abinash's macOS" : "Abinash iOS";
-  const targetRole = "Data Analyst / Machine Learning Engineer";
+  const targetRole = portfolioData.title;
 
   useEffect(() => {
     sound.appOpen?.();
@@ -26,9 +26,9 @@ export const BootScreen: React.FC<BootScreenProps> = ({ platform, onComplete }) 
         const next = Math.min(100, prev + increment);
 
         if (next < 30) {
-          setStageText('Loading predictive AI models & telemetry...');
+          setStageText('Loading local RAG & OCR models...');
         } else if (next < 65) {
-          setStageText('Configuring Neural Engine & Analytics Lab...');
+          setStageText('Configuring retrieval indexes & vector stores...');
         } else if (next < 90) {
           setStageText('Verifying Oracle & Cloud credentials...');
         } else {
@@ -87,7 +87,7 @@ export const BootScreen: React.FC<BootScreenProps> = ({ platform, onComplete }) 
           {portfolioData.name}
         </h1>
 
-        {/* 2. For what role: Data Analyst / Machine Learning Engineer */}
+        {/* 2. Target role line */}
         <div className="mt-1.5 text-sm sm:text-base font-semibold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-200 to-blue-300">
           {targetRole}
         </div>

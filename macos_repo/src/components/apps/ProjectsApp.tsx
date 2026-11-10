@@ -5,7 +5,8 @@ import {
   ExternalLink, 
   Github, 
   Sparkles, 
-  Radio, 
+  ScanText, 
+  PenTool, 
   FileSpreadsheet, 
   TrendingUp, 
   Activity, 
@@ -27,6 +28,56 @@ import {
 import { sound } from '../../utils/audioHaptics';
 import { ProjectThumbnail } from '../ui/ProjectThumbnail';
 
+interface DocRoute {
+  page: string;
+  engine: string;
+  index: string;
+  gate: string;
+}
+
+const DOC_ROUTES: Record<string, DocRoute[]> = {
+  'doculens-vision-rag': [
+    {
+      page: 'Born-digital PDF',
+      engine: 'PyMuPDF reads the embedded text layer, so no OCR is run and no characters are lost.',
+      index: 'Chunks are embedded with nomic-embed-text into FAISS, and each one keeps the page number it came from.',
+      gate: 'Generation is limited to retrieved evidence; citations are assembled server-side from the retrieved sections.'
+    },
+    {
+      page: 'Scanned page or image',
+      engine: 'Tesseract OCR transcribes the page before it enters the index.',
+      index: 'Transcribed text is chunked with the page number preserved, then added to the same FAISS index.',
+      gate: 'If no chunk clears the similarity threshold the model is never called and the fixed refusal is returned.'
+    },
+    {
+      page: 'Table region',
+      engine: 'pdfplumber extracts the rows and columns instead of a flat text read.',
+      index: 'Table text is indexed with its page reference so a cited figure can be checked.',
+      gate: 'Every multi-digit figure in a draft answer must appear in the evidence or the draft is rejected.'
+    }
+  ],
+  'handwriting-document-agent': [
+    {
+      page: 'Page with a text layer',
+      engine: 'PyMuPDF takes it directly; a page that already carries text is never sent to TrOCR.',
+      index: 'Sentence-Transformers embeddings are stored in ChromaDB, with stale vectors purged.',
+      gate: 'Dense and BM25 candidates are fused by Reciprocal Rank Fusion, then reranked by an ms-marco cross-encoder.'
+    },
+    {
+      page: 'Printed scan',
+      engine: 'Tesseract reads it first; TrOCR is reached only when Tesseract fails.',
+      index: 'Repeated headers, footers and URL-only lines are dropped before indexing.',
+      gate: 'Answers are verified claim by claim, so supported claims keep their citation and the rest is refused.'
+    },
+    {
+      page: 'Handwritten page',
+      engine: 'Binarize, deskew and line segmentation run before TrOCR base reads the lines.',
+      index: 'A standalone image is read by both engines and stored as two page records.',
+      gate: 'OCR confidence gating decides whether the agent answers at all.'
+    }
+  ]
+};
+
 export const ProjectsApp: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string>(portfolioData.projects[0].id);
   const [activeTab, setActiveTab] = useState<'case-study' | 'overview' | 'simulator'>('case-study');
@@ -37,21 +88,13 @@ export const ProjectsApp: React.FC = () => {
   const [simulatedTokens, setSimulatedTokens] = useState<string>('');
   const [isSimulatingRAG, setIsSimulatingRAG] = useState(false);
 
-  // 2. DocuRAG Hybrid Weight Simulator
-  const [bm25Weight, setBm25Weight] = useState<number>(0.4);
-  const [useCrossEncoder, setUseCrossEncoder] = useState<boolean>(true);
-
-  // 3. TeamCopilot Incident Simulator
-  const [incidentType, setIncidentType] = useState<'504 Gateway Timeout' | 'PostgreSQL High Connection Spill' | 'Embedding API Rate Limit'>('504 Gateway Timeout');
-  
-  // 4. 5G Simulator
-  const [sliceType, setSliceType] = useState<'eMBB' | 'URLLC' | 'mMTC' | 'HC'>('eMBB');
-  const [latency, setLatency] = useState<number>(12); // ms
-  const [throughput, setThroughput] = useState<number>(380); // Mbps
-  const [packetLoss, setPacketLoss] = useState<number>(0.04); // %
+  // 2. Document routing lab (DocuLens + handwriting agent)
+  const [docRouteIndex, setDocRouteIndex] = useState<number>(0);
 
   const selectedProject = portfolioData.projects.find(p => p.id === selectedProjectId) || portfolioData.projects[0];
   const cs = selectedProject.caseStudy;
+  const routes = DOC_ROUTES[selectedProject.id] ?? DOC_ROUTES['doculens-vision-rag'];
+  const activeRoute = routes[docRouteIndex] ?? routes[0];
 
   // Run RAG simulation
   const handleRunRAGSimulation = () => {
@@ -76,14 +119,11 @@ export const ProjectsApp: React.FC = () => {
     }, 25);
   };
 
-  // Calculated 5G SLA Compliance
-  const is5gSlaCompliant = latency <= (sliceType === 'URLLC' ? 5 : 25) && packetLoss <= 0.1 && throughput >= 150;
-  const slaConfidence = is5gSlaCompliant ? (96.2 + Math.random() * 2.5).toFixed(1) : (94.8 + Math.random() * 2).toFixed(1);
-
   const getProjectIcon = (name: string) => {
     switch (name) {
       case 'Sparkles': return <Sparkles className="w-4 h-4" />;
-      case 'Radio': return <Radio className="w-4 h-4" />;
+      case 'ScanText': return <ScanText className="w-4 h-4" />;
+      case 'PenTool': return <PenTool className="w-4 h-4" />;
       case 'FileSpreadsheet': return <FileSpreadsheet className="w-4 h-4" />;
       case 'TrendingUp': return <TrendingUp className="w-4 h-4" />;
       default: return <FolderGit2 className="w-4 h-4" />;
@@ -446,7 +486,7 @@ export const ProjectsApp: React.FC = () => {
                   Interactive Technical Experimentation Lab
                 </div>
                 <p className="text-xs text-neutral-300 mt-1">
-                  Directly simulate and test the inference mechanisms, retrieval algorithms, and latency characteristics built by Abinash.
+                  Step through the routing, retrieval and verification stages each project actually implements.
                 </p>
               </div>
 
@@ -489,186 +529,49 @@ export const ProjectsApp: React.FC = () => {
                     </div>
                   )}
                 </div>
-              ) : selectedProject.id === 'docurag-engine' ? (
-                /* DocuRAG Hybrid Retrieval Lab */
-                <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-4">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Search className="w-4 h-4 text-emerald-400" />
-                    Hybrid Retrieval & Cross-Encoder Precision Tuning
-                  </h3>
-                  <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between text-xs text-neutral-300 mb-1 font-medium">
-                        <span>BM25 Sparse vs Dense Vector Search Weight</span>
-                        <span className="text-cyan-400 font-mono">BM25: {(bm25Weight * 100).toFixed(0)}% | Vector: {((1 - bm25Weight) * 100).toFixed(0)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={bm25Weight}
-                        onChange={(e) => setBm25Weight(Number(e.target.value))}
-                        className="w-full accent-cyan-400 cursor-pointer"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-950 border border-neutral-800">
-                      <div>
-                        <div className="text-xs font-bold text-white">Enable Cross-Encoder Re-Ranking (FlashRank ONNX)</div>
-                        <div className="text-[11px] text-neutral-400">Re-scores top 25 candidates down to top 4 highest precision passages</div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={useCrossEncoder}
-                        onChange={(e) => setUseCrossEncoder(e.target.checked)}
-                        className="w-4 h-4 accent-cyan-500 cursor-pointer"
-                      />
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-emerald-300">Simulated Context Precision</div>
-                        <div className="text-xs text-neutral-300 mt-0.5">
-                          {useCrossEncoder ? '94.2% (Re-ranked with FlashRank, -42% Hallucinations)' : '78.5% (Standard Naive Vector Search)'}
-                        </div>
-                      </div>
-                      <div className="text-xs font-mono text-cyan-300">
-                        {useCrossEncoder ? 'Latency: ~412ms' : 'Latency: ~180ms'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : selectedProject.id === 'team-copilot-agent' ? (
-                /* TeamCopilot Incident Simulator */
-                <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-4">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Radio className="w-4 h-4 text-purple-400" />
-                    Agentic Incident Triage & Tool Calling Simulator
-                  </h3>
-                  <div className="space-y-3">
-                    <label className="text-xs text-neutral-300 block font-medium">Select Production Incident Alert</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {(['504 Gateway Timeout', 'PostgreSQL High Connection Spill', 'Embedding API Rate Limit'] as const).map(type => (
-                        <button
-                          key={type}
-                          onClick={() => { sound.tap(); setIncidentType(type); }}
-                          className={`p-2.5 rounded-xl text-xs font-semibold border text-left transition-all cursor-pointer ${
-                            incidentType === type ? 'bg-purple-600 text-white border-purple-500 shadow-md' : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-neutral-700'
-                          }`}
-                        >
-                          {type}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
-                      <div className="text-xs font-bold text-cyan-400">Agent Execution Trace (LangGraph DAG)</div>
-                      <div className="space-y-1.5 text-[11px] font-mono text-neutral-300">
-                        <div className="text-emerald-400">✓ [Node: Dispatch] Parsed incident alert '{incidentType}'</div>
-                        <div className="text-emerald-400">✓ [Tool: Pgvector Runbooks] Retrieved 2 matching mitigation procedures (Score: 0.94)</div>
-                        <div className="text-emerald-400">✓ [Tool: GitHub PRs] Located recent merge commit #4128 deploying pooling changes</div>
-                        <div className="text-purple-300">★ [Node: Confidence Gate] Confidence: 94.8% &gt; 80% Threshold (Auto-drafted Slack post-mortem)</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               ) : (
-                /* 5G Small-Cell KPI Simulator */
-                <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-5">
+                /* Document Routing & Refusal Gate */
+                <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-4">
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Radio className="w-4 h-4 text-blue-400" />
-                    5G Small-Cell Telemetry SLA Evaluator (Random Forest Engine)
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    Document Routing &amp; Verification Gate
                   </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Slice Selection */}
-                    <div>
-                      <label className="text-xs font-semibold text-neutral-300 block mb-1.5">Network Slice Type</label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(['eMBB', 'URLLC', 'mMTC', 'HC'] as const).map(s => (
-                          <button
-                            key={s}
-                            onClick={() => { sound.tap(); setSliceType(s); }}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                              sliceType === s
-                                ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
-                                : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
-                            }`}
-                          >
-                            {s}
-                          </button>
-                        ))}
+                  <p className="text-xs text-neutral-400">
+                    Pick the kind of page {selectedProject.title} receives and follow it through the stages implemented in the repository.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {routes.map((route, idx) => (
+                      <button
+                        key={route.page}
+                        onClick={() => { sound.tap(); setDocRouteIndex(idx); }}
+                        className={`p-2.5 rounded-xl text-xs font-semibold border text-left transition-all cursor-pointer ${
+                          docRouteIndex === idx ? 'bg-emerald-600 text-white border-emerald-500 shadow-md' : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-neutral-700'
+                        }`}
+                      >
+                        {route.page}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-2">
+                    <div className="text-xs font-bold text-emerald-400">Pipeline Trace</div>
+                    <div className="space-y-2 text-[11px] text-neutral-300">
+                      <div className="flex gap-2">
+                        <FileCode className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                        <span><span className="text-cyan-400 font-semibold">Extraction &amp; routing:</span> {activeRoute.engine}</span>
                       </div>
-                    </div>
-
-                    {/* Latency Slider */}
-                    <div>
-                      <div className="flex justify-between text-xs font-semibold text-neutral-300 mb-1.5">
-                        <span>Latency (RTT)</span>
-                        <span className="text-cyan-400 font-mono">{latency} ms</span>
+                      <div className="flex gap-2">
+                        <Database className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" />
+                        <span><span className="text-purple-400 font-semibold">Indexing &amp; retrieval:</span> {activeRoute.index}</span>
                       </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="80"
-                        value={latency}
-                        onChange={(e) => setLatency(Number(e.target.value))}
-                        className="w-full accent-cyan-400 cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Downlink Throughput */}
-                    <div>
-                      <div className="flex justify-between text-xs font-semibold text-neutral-300 mb-1.5">
-                        <span>Throughput</span>
-                        <span className="text-cyan-400 font-mono">{throughput} Mbps</span>
+                      <div className="flex gap-2">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span><span className="text-emerald-400 font-semibold">Grounding gate:</span> {activeRoute.gate}</span>
                       </div>
-                      <input
-                        type="range"
-                        min="10"
-                        max="1200"
-                        step="10"
-                        value={throughput}
-                        onChange={(e) => setThroughput(Number(e.target.value))}
-                        className="w-full accent-cyan-400 cursor-pointer"
-                      />
-                    </div>
-
-                    {/* Packet Loss */}
-                    <div>
-                      <div className="flex justify-between text-xs font-semibold text-neutral-300 mb-1.5">
-                        <span>Packet Loss</span>
-                        <span className="text-cyan-400 font-mono">{packetLoss.toFixed(2)} %</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="0.01"
-                        max="2.0"
-                        step="0.01"
-                        value={packetLoss}
-                        onChange={(e) => setPacketLoss(Number(e.target.value))}
-                        className="w-full accent-cyan-400 cursor-pointer"
-                      />
                     </div>
                   </div>
-
-                  {/* Inference Result Card */}
-                  <div className={`p-4 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 ${
-                    is5gSlaCompliant ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300' : 'bg-red-950/30 border-red-500/40 text-red-300'
-                  }`}>
-                    <div>
-                      <div className="text-xs font-bold uppercase tracking-wider">
-                        {is5gSlaCompliant ? '✓ 5G SLA Compliance: PASSED' : '⚠️ 5G SLA Compliance: VIOLATION DETECTED'}
-                      </div>
-                      <div className="text-xs text-neutral-300 mt-1">
-                        Slice: <span className="font-semibold text-white">{sliceType}</span> • Model Confidence: <span className="font-semibold text-cyan-300">{slaConfidence}%</span>
-                      </div>
-                    </div>
-                    <div className="text-xs font-mono px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200">
-                      Inference: 3.2ms (Local)
-                    </div>
-                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    This lab traces documented pipeline behaviour. It does not run the models, so it shows no simulated accuracy or latency.
+                  </p>
                 </div>
               )}
             </div>

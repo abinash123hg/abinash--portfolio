@@ -11,6 +11,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ size }) => {
   const { setActiveApp } = useOSStore();
   const now = new Date();
   const dayName = now.toLocaleDateString('en-US', { weekday: 'short' });
+  const weekdayLong = now.toLocaleDateString('en-US', { weekday: 'long' });
   const dayNum = now.getDate();
 
   const handleOpenCalendar = () => {
@@ -61,28 +62,21 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ size }) => {
     );
   }
 
-  // Small 2x2
+  // Small 2x2 — a flat paper calendar: red weekday, big date, empty-day line.
   return (
     <div
       onClick={handleOpenCalendar}
       className="w-full h-full p-3.5 flex flex-col justify-between select-none cursor-pointer hover:opacity-95 transition-opacity"
+      style={{ background: '#f9f6f2' }}
     >
-      <div className="flex items-start justify-between">
-        <div className="w-8 h-8 rounded-lg bg-rose-500 flex flex-col items-center justify-center text-white shadow-xs">
-          <span className="text-[8px] font-bold uppercase leading-none">{dayName}</span>
-          <span className="text-sm font-extrabold leading-none">{dayNum}</span>
-        </div>
-        <span className="text-[10px] font-bold text-rose-400 uppercase">Up Next</span>
+      <div>
+        <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#e0382d' }}>
+          {weekdayLong}
+        </span>
+        <div className="text-[40px] leading-[1.05] font-normal text-zinc-900 mt-0.5">{dayNum}</div>
       </div>
 
-      <div className="my-auto">
-        <div className="text-[11px] font-bold text-white line-clamp-2 leading-snug">
-          Agentic Systems Review
-        </div>
-        <div className="text-[10px] text-zinc-300 mt-0.5">10:00 AM</div>
-      </div>
-
-      <div className="text-[9px] text-zinc-400">CUTM AI Lab</div>
+      <span className="text-[11px] text-zinc-500">No events today</span>
     </div>
   );
 };

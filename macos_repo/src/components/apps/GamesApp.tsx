@@ -21,7 +21,7 @@ export const GamesApp: React.FC = () => {
   const [activeGame, setActiveGame] = useState<GameMode>('quiz');
 
   // Memory Game State
-  const MEMORY_ICONS = ['Python', 'SQL', 'Scikit-learn', 'Streamlit', 'RandomForest', 'Pandas', 'NumPy', '5G-KPI'];
+  const MEMORY_ICONS = ['Python', 'SQL', 'Scikit-learn', 'Streamlit', 'RandomForest', 'Pandas', 'NumPy', 'TrOCR'];
   const [cards, setCards] = useState<{ id: number; value: string; flipped: boolean; matched: boolean }[]>([]);
   const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);

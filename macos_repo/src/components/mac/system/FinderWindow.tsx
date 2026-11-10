@@ -42,8 +42,10 @@ interface FinderItem {
   type: 'folder' | 'file' | 'pdf' | 'link';
   appId?: string;
   category?: string;
-  iconType?: 'folder' | 'pdf' | 'code' | 'model' | 'cert' | 'work' | 'contact' | 'link';
+  iconType?: 'folder' | 'pdf' | 'code' | 'model' | 'cert' | 'work' | 'contact' | 'link' | 'photo' | 'track' | 'app';
   badgeColor?: string;
+  goto?: string;
+  thumb?: string;
 }
 
 export const FinderWindow: React.FC = () => {
@@ -62,6 +64,8 @@ export const FinderWindow: React.FC = () => {
     closeDesktopWindow,
     minimizeDesktopWindow,
     maximizeDesktopWindow,
+    mediaItems,
+    musicTracks,
   } = useDevice();
 
   const sidebarSections: MacSidebarSection[] = [
@@ -101,11 +105,9 @@ export const FinderWindow: React.FC = () => {
     { id: 'f-skills', name: 'Skills', type: 'folder', appId: 'skills', iconType: 'folder' },
 
     // Real Portfolio Files & Models
-    { id: 'file-5g', name: '5G KPI Analytics', type: 'file', appId: 'projects', iconType: 'model', badgeColor: 'from-blue-500 to-indigo-600' },
-    { id: 'file-csv', name: 'CSV Intelligence', type: 'file', appId: 'projects', iconType: 'code', badgeColor: 'from-teal-500 to-emerald-700' },
-    { id: 'file-safedrive', name: 'SafeDrive AI', type: 'file', appId: 'projects', iconType: 'model', badgeColor: 'from-cyan-500 to-blue-700' },
-    { id: 'file-viral', name: 'Viral Predictor', type: 'file', appId: 'projects', iconType: 'code', badgeColor: 'from-rose-500 to-pink-600' },
-    { id: 'file-inventory', name: 'Smart Inventory AI', type: 'file', appId: 'projects', iconType: 'model', badgeColor: 'from-amber-500 to-orange-600' },
+    { id: 'file-mcp', name: 'MLOps MCP Agent', type: 'file', appId: 'projects', iconType: 'model', badgeColor: 'from-blue-500 to-indigo-600' },
+    { id: 'file-doculens', name: 'DocuLens Vision RAG', type: 'file', appId: 'projects', iconType: 'code', badgeColor: 'from-teal-500 to-emerald-700' },
+    { id: 'file-handwriting', name: 'Handwriting Document Agent', type: 'file', appId: 'projects', iconType: 'model', badgeColor: 'from-violet-500 to-purple-700' },
 
     // Real Certifications
     { id: 'file-oracle', name: 'Oracle Agentic AI', type: 'file', appId: 'certificates', iconType: 'cert', badgeColor: 'from-amber-400 to-red-500' },
@@ -121,6 +123,65 @@ export const FinderWindow: React.FC = () => {
     { id: 'file-linkedin', name: 'LinkedIn', type: 'link', appId: 'about', iconType: 'link' },
     { id: 'file-contact', name: 'Contact', type: 'link', appId: 'mail', iconType: 'contact' },
   ];
+
+  const byId = (id: string) => finderItems.find((item) => item.id === id)!;
+  const appLauncher = (appId: string, name: string): FinderItem => ({
+    id: `app-${appId}`,
+    name,
+    type: 'file',
+    appId,
+    iconType: 'app'
+  });
+
+  const sectionItems: Record<string, FinderItem[]> = {
+    'portfolio-drive': finderItems,
+    recents: ['file-resume-pdf', 'file-mcp', 'file-doculens', 'file-handwriting', 'file-oracle', 'file-tata'].map(byId),
+    applications: [
+      appLauncher('projects', 'Projects'),
+      appLauncher('certificates', 'Certifications'),
+      appLauncher('photos', 'Photos'),
+      appLauncher('music', 'Music'),
+      appLauncher('mail', 'Mail'),
+      appLauncher('skills', 'Skills'),
+      appLauncher('experience', 'Experience'),
+      appLauncher('education', 'Education'),
+      appLauncher('recruiter', 'Resume'),
+      appLauncher('videoplayer', 'Video Demos'),
+      appLauncher('favorites', 'Favorites'),
+      appLauncher('terminal', 'Terminal'),
+      appLauncher('safari', 'Safari'),
+      appLauncher('settings', 'Settings')
+    ],
+    photos: mediaItems.slice(0, 12).map((media) => ({
+      id: `photo-${media.id}`,
+      name: media.title,
+      type: 'file' as const,
+      appId: 'photos',
+      iconType: 'photo' as const,
+      thumb: media.thumbnail
+    })),
+    music: musicTracks.map((track) => ({
+      id: `track-${track.id}`,
+      name: track.title,
+      type: 'file' as const,
+      appId: 'music',
+      iconType: 'track' as const
+    })),
+    downloads: ['file-resume-pdf', 'file-oracle', 'file-deloitte', 'file-tata'].map(byId),
+    desktop: ['f-projects', 'file-resume-pdf', 'file-contact'].map(byId),
+    documents: ['file-resume-pdf', 'file-internpe', 'file-cutm', 'file-oracle', 'file-deloitte', 'file-tata'].map(byId),
+    projects: ['f-projects', 'file-mcp', 'file-doculens', 'file-handwriting'].map(byId),
+    trash: [],
+    'abinash-swain': ['file-linkedin', 'file-contact', 'file-resume-pdf'].map(byId),
+    machd: [
+      { id: 'sys-applications', name: 'Applications', type: 'folder', goto: 'applications', iconType: 'folder' },
+      { id: 'sys-documents', name: 'Documents', type: 'folder', goto: 'documents', iconType: 'folder' },
+      { id: 'sys-downloads', name: 'Downloads', type: 'folder', goto: 'downloads', iconType: 'folder' },
+      { id: 'sys-photos', name: 'Photos', type: 'folder', goto: 'photos', iconType: 'folder' },
+      { id: 'sys-music', name: 'Music', type: 'folder', goto: 'music', iconType: 'folder' },
+      { id: 'sys-trash', name: 'Trash', type: 'folder', goto: 'trash', iconType: 'folder' }
+    ]
+  };
 
   const handleLaunch = (item: FinderItem) => {
     sound.tap();
@@ -171,7 +232,8 @@ export const FinderWindow: React.FC = () => {
     setActionMessage(message);
   };
 
-  const filteredItems = finderItems
+  const sectionList = sectionItems[selectedSidebar] ?? finderItems;
+  const filteredItems = sectionList
     .filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((first, second) => isGrouped
       ? first.type.localeCompare(second.type) || first.name.localeCompare(second.name)
@@ -179,7 +241,7 @@ export const FinderWindow: React.FC = () => {
     );
 
   return (
-    <div className="w-[840px] max-w-[95vw] h-[520px] max-h-[80vh] min-h-0 rounded-[13px] bg-white/95 backdrop-blur-2xl border border-black/15 shadow-[0_25px_65px_-10px_rgba(0,0,0,0.35),0_0_0_1px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.05)] flex flex-col overflow-hidden text-neutral-800 select-none animate-in fade-in zoom-in-95 duration-200">
+    <div className="w-[840px] max-w-[95vw] h-[520px] max-h-[80vh] min-h-0 rounded-[13px] bg-white/95 mac-glass border border-black/15 shadow-[0_25px_65px_-10px_rgba(0,0,0,0.35),0_0_0_1px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.05)] flex flex-col overflow-hidden text-neutral-800 select-none animate-in fade-in zoom-in-95 duration-200">
       {/* 1. macOS Title & Unified Toolbar */}
       <div className="min-h-[52px] px-3.5 py-2 bg-gradient-to-b from-[#f6f6f6] to-[#ececec] border-b border-black/12 flex flex-wrap items-center gap-2 shrink-0">
         {/* Left: Traffic Lights & Navigation */}
@@ -313,7 +375,7 @@ export const FinderWindow: React.FC = () => {
       {/* 2. Window Body: 2-Pane Layout (Translucent Sidebar + Content Area) */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Sidebar */}
-        <aside className="w-[185px] max-[640px]:w-[140px] bg-[#eeeff2]/90 backdrop-blur-xl border-r border-black/10 flex flex-col shrink-0 overflow-y-auto custom-scrollbar p-1">
+        <aside className="w-[185px] max-[640px]:w-[140px] bg-[#eeeff2]/90 mac-glass border-r border-black/10 flex flex-col shrink-0 overflow-y-auto custom-scrollbar p-1">
           <MacList
             sections={sidebarSections}
             selectedId={selectedSidebar}
@@ -323,6 +385,13 @@ export const FinderWindow: React.FC = () => {
 
         {/* Main Content Area (Icon View) */}
         <main className="flex-1 min-w-0 bg-white p-5 max-[640px]:p-3 overflow-y-auto custom-scrollbar flex flex-col justify-between">
+          {filteredItems.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-neutral-400">
+              <Trash2 className="w-10 h-10 stroke-[1.5]" />
+              <p className="text-[13px] font-medium text-neutral-500">Folder is empty</p>
+              <p className="text-[11px]">Nothing here yet — pick another location from the sidebar.</p>
+            </div>
+          ) : (
           <div className={
             viewMode === 'list'
               ? 'grid grid-cols-1 gap-1'
@@ -340,6 +409,12 @@ export const FinderWindow: React.FC = () => {
                   key={item.id}
                   onClick={() => {
                     sound.tap();
+                    if (item.goto) {
+                      setSelectedSidebar(item.goto);
+                      setNavigationHistory((history) => [...history.slice(0, historyIndex + 1), item.goto!]);
+                      setHistoryIndex((index) => index + 1);
+                      return;
+                    }
                     setSelectedItem(item.name);
                     handleLaunch(item);
                   }}
@@ -391,6 +466,11 @@ export const FinderWindow: React.FC = () => {
                     <div className={`${viewMode === 'gallery' ? 'w-[64px] h-[64px]' : 'w-[52px] h-[52px]'} rounded-[12px] bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)]`}>
                       {item.iconType === 'contact' ? <Mail className="w-6 h-6" /> : <Linkedin className="w-6 h-6" />}
                     </div>
+                  ) : item.iconType === 'photo' ? (
+                    /* Photo Library Thumbnail */
+                    <div className={`${viewMode === 'gallery' ? 'w-[76px] h-[62px]' : 'w-[64px] h-[52px]'} rounded-[8px] overflow-hidden border border-black/10 bg-neutral-100 shadow-[0_3px_8px_rgba(0,0,0,0.15)]`}>
+                      <img src={item.thumb} alt={item.name} loading="lazy" className="w-full h-full object-cover" />
+                    </div>
                   ) : (
                     /* Model / Code File Thumbnail */
                     <div className={`${viewMode === 'gallery' ? 'w-[64px] h-[64px]' : 'w-[52px] h-[52px]'} rounded-[12px] bg-gradient-to-br ${item.badgeColor || 'from-blue-500 to-indigo-600'} flex items-center justify-center text-white shadow-[0_3px_8px_rgba(0,0,0,0.18)] border border-white/40`}>
@@ -398,6 +478,10 @@ export const FinderWindow: React.FC = () => {
                         <Award className="w-6 h-6" />
                       ) : item.iconType === 'work' ? (
                         <Briefcase className="w-6 h-6" />
+                      ) : item.iconType === 'track' ? (
+                        <Music className="w-6 h-6" />
+                      ) : item.iconType === 'app' ? (
+                        <Grid className="w-6 h-6" />
                       ) : (
                         <Sparkles className="w-6 h-6" />
                       )}
@@ -420,6 +504,7 @@ export const FinderWindow: React.FC = () => {
               );
             })}
           </div>
+          )}
 
           {/* 3. Bottom Finder Status Bar */}
           <div className="h-6 border-t border-black/8 text-[11px] text-neutral-500 flex items-center justify-between px-2 shrink-0 pt-1 font-normal">

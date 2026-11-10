@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { APPS_REGISTRY } from '../../data/appsRegistry';
 import { FOLDERS_REGISTRY } from '../../data/foldersRegistry';
+import { PORTFOLIO_DATA } from '../../data/portfolio';
 import { useOSStore } from '../../store/useOSStore';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
 import { sound } from '../../utils/audioHaptics';
@@ -64,7 +65,7 @@ export const IPadHomeScreen: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               </div>
               <p className="text-[11px] text-cyan-300 font-medium truncate">AI & ML Engineer</p>
-              <p className="text-[10px] text-white/60 truncate">B.Tech CSE • CGPA 8.5</p>
+              <p className="text-[10px] text-white/60 truncate">B.Tech CSE • CGPA {PORTFOLIO_DATA.personal.cgpa.split(' /')[0]}</p>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-white/80">

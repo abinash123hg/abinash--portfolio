@@ -17,6 +17,7 @@ import {
   SearchCode,
 } from 'lucide-react';
 import { portfolioData } from '../../data/portfolioData';
+import { Swash } from '../ui/Swash';
 
 const expertise = [
   {
@@ -63,108 +64,31 @@ const workflow = [
   { step: '05', name: 'Deliver', text: 'Turn the solution into a usable application or interactive system.' },
 ];
 
-const projects = [
-  {
-    projectNumber: '01',
-    name: 'MCP Server for Local ML Operations',
-    description: 'A Python MCP server built with the MCP FastMCP SDK for local machine-learning workflows, including dataset profiling, model training, hyperparameter optimization, evaluation, and tool-based interaction with AI applications.',
-    technologies: ['Python', 'MCP', 'FastMCP', 'Scikit-learn', 'Pandas'],
-    githubUrl: 'https://github.com/abinash123hg/agentic-mlops-mcp-engine.git',
-    projectUrl: '',
-  },
-  {
-    projectNumber: '02',
-    name: 'RAG Knowledge Assistant',
-    description: 'A retrieval-based AI application that processes documents, creates embeddings, searches relevant content, and uses an LLM to generate grounded answers.',
-    technologies: ['Python', 'LLM', 'RAG', 'Embeddings', 'Vector Database'],
-    githubUrl: 'https://github.com/abinash123hg/Document-RAG-Agent',
-    projectUrl: '',
-  },
-  {
-    projectNumber: '03',
-    name: 'LLM-Powered Data Analyst',
-    description: 'An AI analytics application that allows users to ask questions about datasets in natural language and receive structured analytical insights and visual exploration support.',
-    technologies: ['Python', 'LLM', 'Pandas', 'SQL', 'Data Visualization'],
-    githubUrl: '',
-    projectUrl: '',
-  },
-  {
-    projectNumber: '04',
-    name: 'AI Agent System',
-    description: 'A tool-using AI workflow that combines an LLM, structured tools, contextual information, and task execution for multi-step workflows.',
-    technologies: ['Python', 'LLM', 'AI Agents', 'Tool Calling', 'MCP'],
-    githubUrl: 'https://github.com/abinash123hg/team-copilot-agent',
-    projectUrl: '',
-  },
-  {
-    projectNumber: '05',
-    name: 'Smart Inventory AI',
-    description: 'An AI/ML project focused on inventory analysis and prediction using data-driven techniques to support inventory-related decisions.',
-    technologies: ['Python', 'Machine Learning', 'Pandas', 'Data Analytics'],
-    githubUrl: '',
-    projectUrl: '',
-  },
-];
+// Every below-the-fold list is derived from portfolioData so the landing copy
+// cannot drift from the resume facts the apps render.
+const projects = portfolioData.projects.map((project, index) => ({
+  projectNumber: String(index + 1).padStart(2, '0'),
+  name: project.title,
+  description: `${project.subtitle}. ${project.description}`,
+  technologies: project.technologies,
+  githubUrl: project.githubUrl ?? '',
+  projectUrl: project.liveDemoUrl ?? '',
+}));
 
-const experience = [
-  {
-    title: 'Data Analyst Intern',
-    organization: 'InternPe',
-    range: 'August 2026 – Present',
-    text: 'Data preprocessing, exploratory data analysis, machine learning models, predictive analytics, and project development.',
-  },
-  {
-    title: 'AI/ML Developer',
-    organization: 'TutorialsPoint',
-    range: 'June 2026 – Present',
-    text: 'AI/ML development, RAG, deep learning, LLM-related systems, and intelligent applications.',
-  },
-];
+const experience = portfolioData.experience.map((item) => ({
+  title: item.role,
+  organization: item.company,
+  range: item.period,
+  text: item.responsibilities[0],
+}));
 
-const certifications = [
-  {
-    organization: 'Oracle',
-    title: 'Oracle Agentic AI Foundations Associate',
-    credential: '1Z0-1157-26',
-    date: 'August 17, 2026',
-    description: 'Oracle Agentic AI Foundations Associate credential.',
-  },
-  {
-    organization: 'Adobe',
-    title: 'AI Essentials for Marketers: Mindset, Use Cases and Workflows',
-    credential: '',
-    date: '',
-    description: 'Adobe AI essentials learning credential for marketing workflows and generative AI use cases.',
-  },
-  {
-    organization: 'Deloitte',
-    title: 'Data Analytics Job Simulation',
-    credential: '',
-    date: '',
-    description: 'Deloitte data analytics job simulation focused on practical analytics and interpretation.',
-  },
-  {
-    organization: 'Tata / Forage',
-    title: 'GenAI Powered Data Analytics Job Simulation',
-    credential: '',
-    date: '',
-    description: 'GenAI-powered data analytics job simulation covering practical analytics and insight workflows.',
-  },
-  {
-    organization: 'TutorialsPoint',
-    title: 'AI/ML Developer',
-    credential: '',
-    date: 'June 2026 – Present',
-    description: 'AI/ML development, RAG, deep learning, LLM-related systems, and intelligent applications.',
-  },
-  {
-    organization: 'InternPe',
-    title: 'Data Analyst Internship Certificate',
-    credential: '',
-    date: 'August 2026 – Present',
-    description: 'Data analytics internship certificate covering preprocessing, exploratory analysis, machine learning, and predictive analytics.',
-  },
-];
+const certifications = portfolioData.certificates.map((item) => ({
+  organization: item.issuer,
+  title: item.title,
+  credential: item.credentialId ?? '',
+  date: item.date,
+  description: item.description,
+}));
 
 export const LandingSections: React.FC = () => {
   return (
@@ -172,7 +96,7 @@ export const LandingSections: React.FC = () => {
       <section id="about" className="portfolio-section portfolio-about">
         <div className="portfolio-section-heading">
           <span className="portfolio-kicker">About</span>
-          <h2>About Abinash</h2>
+          <h2><Swash scale="display" initial>About Abinash</Swash></h2>
         </div>
         <div className="portfolio-about-grid">
           <div className="portfolio-about-copy">
@@ -290,7 +214,7 @@ export const LandingSections: React.FC = () => {
             <article className={`portfolio-work-item${index === 0 ? ' portfolio-work-item--lead' : ''}`} key={project.name}>
               <span className="portfolio-work-item__number">{project.projectNumber}</span>
               <div className="portfolio-work-item__body">
-                <h3>{project.name}</h3>
+                <h3><Swash>{project.name}</Swash></h3>
                 <p>{project.description}</p>
                 <div className="portfolio-tag-row">
                   {project.technologies.map((tech) => <span key={tech}>{tech}</span>)}
@@ -367,7 +291,7 @@ export const LandingSections: React.FC = () => {
         <div className="portfolio-contact-panel">
           <div className="portfolio-contact-copy">
             <span className="portfolio-kicker">Contact</span>
-            <h2>Let&rsquo;s build something practical.</h2>
+            <h2><Swash scale="display" tone="violet">Let&rsquo;s build something practical.</Swash></h2>
             <p>Interested in AI/ML projects, LLM applications, RAG systems, MCP tooling, data analytics, internships, or collaboration? Feel free to get in touch.</p>
             <a className="portfolio-contact-mail" href={`mailto:${portfolioData.email}`}>
               <Mail size={16} />{portfolioData.email}

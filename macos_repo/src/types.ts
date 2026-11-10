@@ -223,7 +223,6 @@ export interface WindowState {
   isMaximized: boolean;
   position: { x: number; y: number };
   size: { width: number; height: number };
-  zIndex: number;
 }
 
 export type DynamicIslandMode = 
@@ -325,6 +324,10 @@ export interface SystemSettings {
   iCloudSync: boolean;
   cameraControlClickCount: 'single' | 'double';
   lockFocusExposureSetting: boolean;
+  reduceMotion: boolean;
+  minimizeEffect: 'genie' | 'scale';
+  dockMagnification: boolean;
+  dockBounce: boolean;
   use24HourClock?: boolean;
   lowPowerMode?: boolean;
 }

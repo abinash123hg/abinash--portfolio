@@ -22,11 +22,18 @@ import {
   FolderGit2, 
   ShieldCheck,
   Send,
-  UserCheck
+  UserCheck,
+  Layers,
+  Database,
+  Zap
 } from 'lucide-react';
 import { portfolioData } from '../../data/portfolioData';
 import { useDevice } from '../../context/DeviceContext';
 import { sound } from '../../utils/audioHaptics';
+
+const SKILL_ICONS: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
+  Code2, BarChart3, Cpu, Sparkles, Layers, Database, Zap
+};
 
 export const HRPolitelyApp: React.FC = () => {
   const { openDesktopWindow, requestMailCompose } = useDevice();
@@ -38,7 +45,7 @@ export const HRPolitelyApp: React.FC = () => {
     sound.tap();
     const pitch = `Candidate Profile: ${portfolioData.name} - ${portfolioData.title}\n` +
       `Education: ${portfolioData.education[0]?.degree} at ${portfolioData.college} (CGPA: ${portfolioData.cgpa})\n` +
-      `Key Strengths: RAG Pipelines, AI Agents, Data Analytics, Python, PyTorch, React & TypeScript\n` +
+      `Key Strengths: Local RAG & OCR pipelines, MCP tool servers, Python, FastAPI, Scikit-learn, FAISS/ChromaDB, Ollama\n` +
       `Contact: ${portfolioData.email} | ${portfolioData.phone} | ${portfolioData.location}\n` +
       `LinkedIn: ${portfolioData.linkedin}\n` +
       `GitHub: ${portfolioData.github}`;
@@ -207,23 +214,23 @@ export const HRPolitelyApp: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-xl bg-neutral-900 border border-white/10">
                 <div className="text-[10px] text-neutral-400 font-medium">Primary Focus</div>
-                <div className="text-[14px] font-bold text-white mt-0.5">Data Analytics & ML</div>
-                <div className="text-[9.5px] text-cyan-400 mt-0.5">RAG & Knowledge Systems</div>
+                <div className="text-[14px] font-bold text-white mt-0.5">AI/ML Developer</div>
+                <div className="text-[9.5px] text-cyan-400 mt-0.5">RAG, OCR &amp; Document AI</div>
               </div>
               <div className="p-3 rounded-xl bg-neutral-900 border border-white/10">
                 <div className="text-[10px] text-neutral-400 font-medium">Academic CGPA</div>
-                <div className="text-[14px] font-bold text-amber-300 mt-0.5">8.32 / 10.0</div>
+                <div className="text-[14px] font-bold text-amber-300 mt-0.5">{portfolioData.cgpa}</div>
                 <div className="text-[9.5px] text-neutral-400 mt-0.5">B.Tech AI/ML</div>
               </div>
               <div className="p-3 rounded-xl bg-neutral-900 border border-white/10">
-                <div className="text-[10px] text-neutral-400 font-medium">Model Accuracy (5G KPI)</div>
-                <div className="text-[14px] font-bold text-emerald-400 mt-0.5">96.2% F1-Score</div>
-                <div className="text-[9.5px] text-neutral-400 mt-0.5">Random Forest Telemetry</div>
+                <div className="text-[10px] text-neutral-400 font-medium">Handwriting CER</div>
+                <div className="text-[14px] font-bold text-emerald-400 mt-0.5">0.017</div>
+                <div className="text-[9.5px] text-neutral-400 mt-0.5">TrOCR, synthetic page</div>
               </div>
               <div className="p-3 rounded-xl bg-neutral-900 border border-white/10">
                 <div className="text-[10px] text-neutral-400 font-medium">Certifications</div>
-                <div className="text-[14px] font-bold text-purple-400 mt-0.5">6+ Credentials</div>
-                <div className="text-[9.5px] text-neutral-400 mt-0.5">Oracle, Tata, Deloitte</div>
+                <div className="text-[14px] font-bold text-purple-400 mt-0.5">{portfolioData.certificates.length} Credentials</div>
+                <div className="text-[9.5px] text-neutral-400 mt-0.5">Oracle, Adobe, Tata, Deloitte</div>
               </div>
             </div>
 
@@ -274,79 +281,25 @@ export const HRPolitelyApp: React.FC = () => {
         {activeTab === 'skills' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {/* AI / Machine Learning Skills */}
-              <div className="p-4 rounded-xl bg-neutral-900 border border-white/10 space-y-3">
-                <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                  <Brain className="w-4 h-4 text-purple-400" />
-                  <h3 className="text-[13px] font-bold text-white">AI & Machine Learning</h3>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'RAG Pipelines', 'LangGraph', 'LlamaIndex', 'Vector Databases (Qdrant, Faiss)', 
-                    'Scikit-Learn', 'PyTorch', 'XGBoost', 'Random Forest', 
-                    'Cross-Encoder Re-ranking', 'Prompt Grounding', 'Ragas Evaluation'
-                  ].map((skill) => (
-                    <span key={skill} className="px-2.5 py-1 rounded-md bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[11.5px] font-medium">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Data Analytics & Modeling */}
-              <div className="p-4 rounded-xl bg-neutral-900 border border-white/10 space-y-3">
-                <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                  <BarChart3 className="w-4 h-4 text-emerald-400" />
-                  <h3 className="text-[13px] font-bold text-white">Data Analytics & Statistics</h3>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Pandas', 'NumPy', 'Exploratory Data Analysis (EDA)', 'Statistical Modeling', 
-                    'KPI Dashboards', 'Streamlit', 'Matplotlib / Seaborn', 'Data Cleansing & Preprocessing',
-                    'ROC-AUC & F1 Validation', 'Forensic Data Analysis'
-                  ].map((skill) => (
-                    <span key={skill} className="px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11.5px] font-medium">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Programming & Databases */}
-              <div className="p-4 rounded-xl bg-neutral-900 border border-white/10 space-y-3">
-                <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                  <Code2 className="w-4 h-4 text-blue-400" />
-                  <h3 className="text-[13px] font-bold text-white">Programming & Development</h3>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Python (Advanced)', 'TypeScript', 'JavaScript (ES6+)', 'SQL / Database Queries', 
-                    'FastAPI', 'Express.js', 'REST APIs', 'Git & GitHub', 'Bash / Terminal'
-                  ].map((skill) => (
-                    <span key={skill} className="px-2.5 py-1 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11.5px] font-medium">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* UI & Software Engineering */}
-              <div className="p-4 rounded-xl bg-neutral-900 border border-white/10 space-y-3">
-                <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                  <Cpu className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-[13px] font-bold text-white">Frontend & System Design</h3>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'React 18', 'Tailwind CSS', 'Apple HIG Design Systems', 'Full-Stack Architecture', 
-                    'Server-Sent Events (SSE)', 'Performance Optimization', 'Component Modularity'
-                  ].map((skill) => (
-                    <span key={skill} className="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11.5px] font-medium">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              {portfolioData.skills.map((group) => {
+                const Icon = SKILL_ICONS[group.icon] ?? Brain;
+                return (
+                  <div key={group.name} className="p-4 rounded-xl bg-neutral-900 border border-white/10 space-y-3">
+                    <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+                      <Icon className="w-4 h-4" style={{ color: group.color }} />
+                      <h3 className="text-[13px] font-bold text-white">{group.name}</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.skills.map((skill) => (
+                        <span key={skill.name} className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-neutral-300 text-[11.5px] font-medium">
+                          {skill.name}
+                          <span className="ml-1.5 font-mono text-[10px] text-neutral-500">{skill.level}%</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

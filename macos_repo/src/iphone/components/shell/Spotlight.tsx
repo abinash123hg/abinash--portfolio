@@ -29,7 +29,7 @@ export const Spotlight: React.FC = () => {
       title: 'Abinash Swain — Candidate Brief',
       category: 'Recruiter',
       appId: 'recruiter',
-      description: 'LLM Engineer – RAG, AI Assistants & Knowledge Systems. Open to 2027 full-time roles.',
+      description: `${PORTFOLIO_DATA.personal.targetRole}. Open to 2027 full-time roles.`,
       icon: Briefcase
     });
 
@@ -54,7 +54,9 @@ export const Spotlight: React.FC = () => {
           title: skill.name,
           category: `Skill (${cat.category})`,
           appId: 'skills',
-          description: `Proficiency Level ${skill.level}/5 in ${cat.category}`,
+          description: skill.level
+            ? `Proficiency Level ${skill.level}/5 in ${cat.category}`
+            : cat.category,
           icon: Cpu
         });
       });
@@ -114,7 +116,7 @@ export const Spotlight: React.FC = () => {
     if (!query.trim()) {
       // Return suggestions
       return searchIndex.filter((item) =>
-        ['recruiter-profile', 'proj-docurag-engine', 'proj-mlops-agent-mcp', 'edu-btech'].includes(item.id)
+        ['recruiter-profile', 'proj-doculens-vision-rag', 'proj-mlops-agent-mcp', 'edu-btech'].includes(item.id)
       );
     }
     const q = query.toLowerCase();
@@ -164,7 +166,7 @@ export const Spotlight: React.FC = () => {
 
           {/* Quick Suggestion Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 text-xs">
-            {['RAG', 'MCP', 'LangGraph', 'DocuRAG', 'CUTM', 'Oracle', 'InternPe'].map((tag) => (
+            {['RAG', 'MCP', 'OCR', 'DocuLens', 'CUTM', 'Oracle', 'InternPe'].map((tag) => (
               <button
                 key={tag}
                 onClick={() => setQuery(tag)}

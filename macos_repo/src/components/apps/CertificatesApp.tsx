@@ -28,7 +28,7 @@ export const CertificatesApp: React.FC = () => {
             Certifications & Industry Credentials
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Verified credentials from Oracle, Adobe, Deloitte, Tata, and Skill India NSDC.
+            Verified credentials from Oracle, Adobe, Tata, Deloitte, TutorialsPoint Academy and InternPe.
           </p>
         </div>
         <div className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-1.5">

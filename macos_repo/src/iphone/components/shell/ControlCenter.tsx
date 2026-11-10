@@ -28,7 +28,8 @@ export const ControlCenter: React.FC = () => {
     setControlCenterPage,
     ccPages,
     isControlCenterEditing,
-    toggleControlCenterEdit
+    toggleControlCenterEdit,
+    isHomeEditing
   } = useOSStore();
 
   const [activeSheet, setActiveSheet] = React.useState<string | null>(null);
@@ -292,8 +293,10 @@ export const ControlCenter: React.FC = () => {
 
   return (
     <>
-      {/* Corner hotspot: pull down from the top-right to reveal Control Center */}
-      {!visible && (
+      {/* Corner hotspot: pull down from the top-right to reveal Control Center.
+          Suppressed in home jiggle mode, where the edit toolbar's Done button
+          sits just under this strip and its taps were being swallowed. */}
+      {!visible && !isHomeEditing && (
         <div
           aria-hidden="true"
           data-testid="cc-hotspot"
@@ -304,7 +307,7 @@ export const ControlCenter: React.FC = () => {
       )}
 
       {visible && (
-        <div className="absolute inset-0 z-[130]">
+        <div className="ios-keep-dark absolute inset-0 z-[130]">
           <motion.div
             aria-hidden="true"
             onClick={() => {
@@ -437,7 +440,7 @@ export const ControlCenter: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: IOS_EASE }}
-            className="absolute inset-0 z-[140] bg-black/55 backdrop-blur-xl flex items-center justify-center p-4"
+            className="ios-keep-dark absolute inset-0 z-[140] bg-black/55 backdrop-blur-xl flex items-center justify-center p-4"
             onClick={() => setActiveSheet(null)}
           >
             {activeSheet === 'connectivity' && (

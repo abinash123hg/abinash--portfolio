@@ -16,7 +16,7 @@ export const SystemInfoApp: React.FC = () => {
     { label: 'Candidate', value: PORTFOLIO_DATA.personal.name },
     { label: 'Specialization', value: 'AI/ML & RAG Systems' },
     { label: 'University', value: 'Centurion University (CUTM)' },
-    { label: 'Verified CGPA', value: `${PORTFOLIO_DATA.personal.cgpa} / 10.0` },
+    { label: 'Verified CGPA', value: PORTFOLIO_DATA.personal.cgpa },
     { label: 'Target Employment', value: '2027 Full-Time & High-Impact Roles' },
     { label: 'Hardware Enclave', value: 'Apple A17 Pro Neural Engine (35 TOPS)' }
   ];

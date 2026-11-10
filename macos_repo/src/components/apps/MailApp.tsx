@@ -13,6 +13,7 @@ import {
   Sparkles 
 } from 'lucide-react';
 import { sound } from '../../utils/audioHaptics';
+import { sendContactMessage } from '../../utils/contactRelay';
 
 interface EmailItem {
   id: string;
@@ -69,14 +70,14 @@ Congratulations on your analytical excellence!`
     id: 'mail-3',
     sender: 'Centurion University CUTM',
     senderEmail: 'academics@cutm.ac.in',
-    subject: 'Semester Academic Standing — CGPA: 8.32',
+    subject: `Semester Academic Standing — CGPA: ${portfolioData.cgpa}`,
     preview: 'Department of Computer Science & Engineering (AI & ML) official records...',
     date: 'Aug 05, 2026',
     unread: true,
     starred: false,
     body: `Dear Abinash,
 
-Your current academic performance in the B.Tech AI/ML program stands at CGPA 8.32 / 10.0. Keep up the high standard in Machine Learning, Statistical Analysis, and Predictive Modeling coursework.
+Your current academic performance in the B.Tech AI/ML program stands at CGPA ${portfolioData.cgpa}. Keep up the high standard in Machine Learning, Statistical Analysis, and Predictive Modeling coursework.
 
 CUTM Examination & Academic Cell`
   }
@@ -125,6 +126,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
 
   const handleSendCompose = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSending) return;
     sound.tap();
     setSendError('');
     setMailtoFallback(false);
@@ -142,34 +144,24 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 12000);
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: composeName,
-          email: composeEmail,
-          subject: composeSubject,
-          message: composeMessage,
-          website: String(formData.get('website') || ''),
-        }),
-        signal: controller.signal,
-      });
+      const result = await sendContactMessage({
+        name: composeName,
+        email: composeEmail,
+        subject: composeSubject,
+        message: composeMessage,
+        website: String(formData.get('website') || ''),
+      }, controller.signal);
       window.clearTimeout(timeout);
 
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const serverMessage = result?.error?.message;
-        if (response.status === 429 && serverMessage) {
-          setSendError(serverMessage);
+      if (!result.ok) {
+        if (result.rateLimited) {
+          setSendError(result.error || 'Daily limit reached. Please try again tomorrow.');
           setMailtoFallback(true);
           return;
         }
-        if (response.status === 502 || response.status === 503) {
-          setSendError(serverMessage || 'The website mail service is unavailable right now.');
-          setMailtoFallback(true);
-          return;
-        }
-        throw new Error(serverMessage || 'Message could not be sent.');
+        setSendError(result.error || 'Message could not be sent.');
+        setMailtoFallback(true);
+        return;
       }
 
       setSentSuccess(true);
@@ -294,7 +286,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
               <div className="p-8 text-center space-y-3">
                 <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
                 <h3 className="text-lg font-bold text-white">Message Sent</h3>
-                <p className="text-xs text-neutral-400">Delivered to {portfolioData.email}. Replies will reach you at your own address.</p>
+                <p className="text-xs text-neutral-400">Delivered to Abinash&apos;s inbox. Replies will reach you at your own address.</p>
               </div>
             ) : (
               <form onSubmit={handleSendCompose} className="space-y-3">
@@ -306,6 +298,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                     id="mail-from"
                     type="email"
                     required
+                    maxLength={254}
                     autoComplete="email"
                     placeholder="you@gmail.com"
                     value={composeEmail}
@@ -341,6 +334,7 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                     id="mail-name"
                     type="text"
                     required
+                    maxLength={80}
                     placeholder="e.g. Recruiter / Collaborator"
                     value={composeName}
                     onChange={(e) => setComposeName(e.target.value)}
@@ -355,7 +349,8 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                     id="mail-subject"
                     type="text"
                     required
-                    placeholder="e.g. Data Analyst / AI Engineering Opportunity"
+                    maxLength={120}
+                    placeholder="e.g. AI/ML Developer Opportunity — RAG &amp; Document AI"
                     value={composeSubject}
                     onChange={(e) => setComposeSubject(e.target.value)}
                     className="w-full p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -369,7 +364,8 @@ export const MailApp: React.FC<MailAppProps> = ({ initialCompose = false, onInit
                     id="mail-message"
                     rows={6}
                     required
-                    placeholder="Hi Abinash, I was impressed by your 5G SLA management model and SafeDrive AI project..."
+                    maxLength={2000}
+                    placeholder="Hi Abinash, I was impressed by your DocuLens local RAG assistant and handwritten document agent..."
                     value={composeMessage}
                     onChange={(e) => setComposeMessage(e.target.value)}
                     className="w-full p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"

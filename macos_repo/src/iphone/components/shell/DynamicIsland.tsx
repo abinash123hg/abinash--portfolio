@@ -47,6 +47,7 @@ export const DynamicIsland: React.FC = () => {
     isDynamicIslandExpanded,
     dynamicIslandMode,
     toggleDynamicIsland,
+    toggleControlCenter,
     isPlayingMusic,
     toggleMusic,
     currentTrackIndex,
@@ -114,8 +115,7 @@ export const DynamicIsland: React.FC = () => {
 
   const openForMode = () => {
     if (displayMode === 'music') openApp('music');
-    else if (displayMode === 'timer') openApp('clock');
-    else if (displayMode === 'call') openApp('phone');
+    else if (displayMode === 'timer') toggleControlCenter(true);
     else if (displayMode === 'charging') openApp('settings');
     else if (displayMode === 'rag-task') openApp('projects');
     else if (displayMode === 'resume') openApp('resume');
@@ -221,10 +221,10 @@ export const DynamicIsland: React.FC = () => {
         <div className="w-full flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin [animation-duration:3s]" />
-            <span className="text-[11px] font-medium text-cyan-300">DocuRAG</span>
+            <span className="text-[11px] font-medium text-cyan-300">DocuLens</span>
           </div>
           <span className="text-[10px] text-zinc-400 bg-cyan-950/80 px-1.5 py-0.5 rounded-full border border-cyan-800/50">
-            94.2%
+            Local
           </span>
         </div>
       );
@@ -423,8 +423,8 @@ export const DynamicIsland: React.FC = () => {
               <Sparkles className="w-4 h-4 text-cyan-400" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-white truncate">DocuRAG Engine</div>
-              <div className="text-[9px] text-cyan-400 whitespace-nowrap">94.2% precision</div>
+              <div className="text-[11px] font-semibold text-white truncate">DocuLens RAG Engine</div>
+              <div className="text-[9px] text-cyan-400 whitespace-nowrap">100% local · FAISS</div>
             </div>
           </div>
           <button

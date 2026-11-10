@@ -45,7 +45,6 @@ export const CC_CONTROLS: CcControlDef[] = [
   { id: 'airdrop_solo', label: 'AirDrop', description: 'Cycle AirDrop visibility', category: 'Connectivity', defaultSize: 'small', kind: 'button' },
   { id: 'vpn_solo', label: 'VPN', description: 'Toggle the WireGuard tunnel', category: 'Connectivity', defaultSize: 'small', kind: 'toggle' },
   { id: 'home', label: 'Home', description: 'Smart home scenes and accessories', category: 'Smart Home', defaultSize: 'small', kind: 'action' },
-  { id: 'wallet', label: 'Wallet', description: 'Open Wallet', category: 'Portfolio', defaultSize: 'small', kind: 'action' },
   { id: 'resume_shortcut', label: 'Resume PDF', description: 'Download the official resume', category: 'Portfolio', defaultSize: 'medium', kind: 'action' },
   { id: 'restart', label: 'Restart', description: 'Return to the portfolio landing page', category: 'Portfolio', defaultSize: 'medium', kind: 'action' }
 ];
@@ -92,7 +91,6 @@ export const DEFAULT_CC_PAGES: CcPage[] = [
       t('camera'),
       t('low_power'),
       t('screen_recording'),
-      t('wallet'),
       t('home')
     ]
   },

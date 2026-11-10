@@ -6,12 +6,9 @@ import {
   Lock,
   Unlock,
   CheckCircle2,
-  Sun,
   Battery,
   Calendar as CalendarIcon,
-  Wallet,
   Timer,
-  Calculator,
   FileText,
   Minus
 } from 'lucide-react';
@@ -23,6 +20,7 @@ import { LockCustomizeSheet } from '../lock/LockCustomizeSheet';
 import { PasscodePad } from '../lock/PasscodePad';
 import { AppId } from '../../types';
 import { IOS_EASE, IOS_SPRING, clamp } from '../../utils/motion';
+import { useWeather } from '../../../utils/weather';
 
 const DEMO_PASSCODE = '1234';
 
@@ -39,9 +37,7 @@ const FONT_STACKS: Record<string, string> = {
 const CORNER_ICONS: Record<string, typeof Flashlight> = {
   flashlight: Flashlight,
   camera: Camera,
-  wallet: Wallet,
   timer: Timer,
-  calculator: Calculator,
   notes: FileText
 };
 
@@ -134,6 +130,7 @@ export const LockScreen: React.FC = () => {
   const {
     toggleLock,
     openApp,
+    toggleControlCenter,
     lockWallpaperId,
     notifications,
     theme,
@@ -152,6 +149,8 @@ export const LockScreen: React.FC = () => {
 
   const lockWallpaper = getWallpaperById(lockWallpaperId);
   const now = useClock();
+  const wx = useWeather();
+  const WeatherIcon = wx.cond.icon;
 
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const movedRef = React.useRef(false);
@@ -159,6 +158,7 @@ export const LockScreen: React.FC = () => {
   const [passcodeOpen, setPasscodeOpen] = React.useState(false);
   const [passcodeError, setPasscodeError] = React.useState(0);
   const [pendingApp, setPendingApp] = React.useState<AppId | null>(null);
+  const pendingAfterRef = React.useRef<(() => void) | null>(null);
   const [hintVisible, setHintVisible] = React.useState(true);
 
   const progress = useMotionValue(0);
@@ -185,26 +185,28 @@ export const LockScreen: React.FC = () => {
   }, [notifications]);
 
   const runUnlockAnimation = React.useCallback(
-    (targetApp?: AppId | null) => {
+    (targetApp?: AppId | null, after?: () => void) => {
       setFaceId(true);
       animate(progress, 1, { type: 'spring', stiffness: 280, damping: 30 });
       window.setTimeout(() => {
         toggleLock(false);
         if (targetApp) openApp(targetApp);
+        after?.();
       }, 320);
     },
     [openApp, progress, toggleLock]
   );
 
   const requestUnlock = React.useCallback(
-    (targetApp?: AppId | null) => {
+    (targetApp?: AppId | null, after?: () => void) => {
       if (isLockCustomizing) return;
       if (passcodeEnabled) {
         setPendingApp(targetApp ?? null);
+        pendingAfterRef.current = after ?? null;
         setPasscodeOpen(true);
         return;
       }
-      runUnlockAnimation(targetApp);
+      runUnlockAnimation(targetApp, after);
     },
     [isLockCustomizing, passcodeEnabled, runUnlockAnimation]
   );
@@ -303,6 +305,7 @@ export const LockScreen: React.FC = () => {
 
   const activateCorner = (id: string) => {
     if (id === 'flashlight') toggleFlashlight();
+    else if (id === 'timer') requestUnlock(null, () => toggleControlCenter(true));
     else requestUnlock(id as AppId);
   };
 
@@ -372,15 +375,14 @@ export const LockScreen: React.FC = () => {
 
         {/* Widgets under the clock */}
         <div className="mt-2 flex items-center gap-2" data-lock-control data-testid="lock-widgets">
-          <button
-            type="button"
-            onClick={() => requestUnlock('weather')}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-[11px] text-white active:scale-95 transition-transform"
+          <div
+            data-testid="lock-weather-chip"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 text-[11px] text-white"
           >
-            <Sun className="w-3.5 h-3.5 text-amber-400" />
-            <span className="font-semibold">29°</span>
-            <span className="text-[10px] text-white/65">Bhubaneswar</span>
-          </button>
+            <WeatherIcon className={`w-3.5 h-3.5 ${wx.isDay ? 'text-amber-400' : 'text-indigo-300'}`} />
+            <span className="font-semibold">{wx.temp === null ? '—°' : `${wx.temp}°`}</span>
+            <span className="text-[10px] text-white/65">{wx.place}</span>
+          </div>
 
           <button
             type="button"
@@ -508,12 +510,15 @@ export const LockScreen: React.FC = () => {
             onCancel={() => {
               setPasscodeOpen(false);
               setPendingApp(null);
+              pendingAfterRef.current = null;
               animate(progress, 0, { duration: 0.25, ease: IOS_EASE });
             }}
             onComplete={(code) => {
               if (code === DEMO_PASSCODE) {
                 setPasscodeOpen(false);
-                runUnlockAnimation(pendingApp);
+                const after = pendingAfterRef.current;
+                pendingAfterRef.current = null;
+                runUnlockAnimation(pendingApp, after ?? undefined);
               } else {
                 setPasscodeError((value) => value + 1);
               }

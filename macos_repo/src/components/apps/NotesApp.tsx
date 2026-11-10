@@ -23,8 +23,8 @@ export const NotesApp: React.FC = () => {
   const [notes, setNotes] = useState<NoteItem[]>([
     {
       id: '1',
-      title: '5G Small-Cell KPI Optimization Notes',
-      body: `10 Essential KPIs monitored:\n- Downlink/Uplink Throughput (Mbps)\n- Jitter & Packet Loss Ratio\n- Radio Link Failure (RLF) Rate\n- PRB Utilization Rate\n- RSRP / RSRQ metrics\n\nValidation Strategy: Stratified 80/20 train-test split over 5,000 telemetry instances yielded 96.2% generalization accuracy.`,
+      title: 'Handwriting Pipeline Notes',
+      body: `Routing decided per page:\n- Existing text layer -> PyMuPDF\n- Printed scan -> Tesseract\n- Failed Tesseract -> TrOCR base\n\nMeasured on the shipped synthetic page: 5/5 lines segmented, 0.017 CER, 0.204 WER, 0.993 mean token confidence.\n\nCost: about 11 s for a five-line handwritten page, close to 3 minutes if TrOCR is forced onto a printed one.`,
       date: 'Aug 28, 2026',
       category: 'Research & ML',
     },

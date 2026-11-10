@@ -3,6 +3,7 @@ import { Mail, Send, ChevronRight, CheckCircle2, User, Star, ArrowLeft } from 'l
 import { AppHeader } from '../components/ui/AppHeader';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { useOSStore } from '../store/useOSStore';
+import { sendContactMessage } from '../../utils/contactRelay';
 
 interface EmailItem {
   id: string;
@@ -18,12 +19,12 @@ interface EmailItem {
 const EMAILS: EmailItem[] = [
   {
     id: 'mail-1',
-    sender: 'AI Recruiting Team',
-    senderEmail: 'careers@anthropic.com',
-    subject: 'FastMCP and Autonomous Agent Portfolio Review',
+    sender: 'Talent Team',
+    senderEmail: 'talent@recruitingmail.com',
+    subject: 'We liked your portfolio',
     time: '10:42 AM',
-    preview: 'We evaluated your FastMCP tool-calling server and local Ollama pipeline...',
-    body: `Hi Abinash,\n\nWe reviewed your recent work on FastMCP tool-calling agents and your hybrid RAG implementation (DocuRAG). Your focus on sub-580ms latency budgets and Reciprocal Rank Fusion re-ranking aligns directly with our engineering standards.\n\nWe would love to connect for 2027 engineering roles.\n\nBest,\nAutonomous Systems Recruiting Team`
+    preview: 'Thanks for sharing your projects — we would love to connect...',
+    body: `Hi Abinash,\n\nWe went through your portfolio and your project demos. We liked what we saw and would love to talk with you about future engineering roles.\n\nCan you reply with a good time this week?\n\nBest,\nTalent Team`
   },
   {
     id: 'mail-2',
@@ -31,17 +32,17 @@ const EMAILS: EmailItem[] = [
     senderEmail: 'academics@cutm.ac.in',
     subject: 'Academic Record & Merit Status Confirmation',
     time: 'Yesterday',
-    preview: 'Current cumulative CGPA verified at 8.32 / 10.0 for B.Tech AI & ML...',
-    body: `Dear Abinash Swain,\n\nThis confirms your academic standing in the B.Tech Computer Science & Engineering (Artificial Intelligence & Machine Learning) cohort at Centurion University of Technology and Management, Bhubaneswar. Your current cumulative GPA is 8.32 / 10.0.\n\nOffice of Academic Affairs`
+    preview: `Current cumulative CGPA verified at ${PORTFOLIO_DATA.personal.cgpa} for B.Tech AI & ML...`,
+    body: `Dear Abinash Swain,\n\nThis confirms your academic standing in the B.Tech Computer Science & Engineering (Artificial Intelligence & Machine Learning) cohort at Centurion University of Technology and Management, Bhubaneswar. Your current cumulative GPA is ${PORTFOLIO_DATA.personal.cgpa}.\n\nOffice of Academic Affairs`
   },
   {
     id: 'mail-3',
     sender: 'TutorialsPoint Academy',
     senderEmail: 'team@tutorialspoint.com',
-    subject: 'Smart Inventory RAG & Fine-Tuning Checkpoint',
+    subject: 'Course progress update',
     time: 'Sep 10',
-    preview: 'The demand forecasting model and semantic vector search updates are live...',
-    body: `Hi Abinash,\n\nExcellent work on the inventory log retrieval pipeline. The supervised fine-tuning on open-source LLMs and token embeddings threshold tuning reduced search latency significantly across warehouse logs.\n\nTutorialsPoint Engineering Lead`
+    preview: 'Your latest project submission has been reviewed and approved...',
+    body: `Hi Abinash,\n\nGood news — your latest project submission was reviewed and approved by our team. Your course progress is up to date, and your certificate will be issued with the next batch.\n\nKeep it up.\n\nTutorialsPoint Academy Team`
   }
 ];
 
@@ -89,6 +90,7 @@ export const MailApp: React.FC = () => {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     setSendError('');
     setMailtoFallback(false);
     if (fromName.trim().length < 2) {
@@ -111,27 +113,17 @@ export const MailApp: React.FC = () => {
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 12000);
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: fromName.trim(),
-          email: fromEmail.trim(),
-          subject: composeMsg.subject.trim(),
-          message: composeMsg.body.trim()
-        }),
-        signal: controller.signal
-      });
+      const result = await sendContactMessage({
+        name: fromName.trim(),
+        email: fromEmail.trim(),
+        subject: composeMsg.subject.trim(),
+        message: composeMsg.body.trim()
+      }, controller.signal);
       window.clearTimeout(timeout);
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const serverMessage = result?.error?.message;
-        if (response.status === 429 || response.status === 502 || response.status === 503) {
-          setSendError(serverMessage || 'The website mail service is unavailable right now.');
-          setMailtoFallback(true);
-          return;
-        }
-        throw new Error(serverMessage || 'Message could not be sent.');
+      if (!result.ok) {
+        setSendError(result.error || 'The website mail service is unavailable right now.');
+        setMailtoFallback(true);
+        return;
       }
       try {
         window.localStorage.setItem('portfolio-compose-email', fromEmail.trim());
@@ -178,7 +170,7 @@ export const MailApp: React.FC = () => {
             <div className="p-5 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-center space-y-2 my-auto">
               <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-400" />
               <h3 className="font-bold text-sm">Message Sent</h3>
-              <p className="text-xs text-zinc-400">Delivered to {PORTFOLIO_DATA.personal.email}</p>
+              <p className="text-xs text-zinc-400">Delivered to Abinash&apos;s inbox. Replies will reach you at your own address.</p>
             </div>
           ) : (
             <form onSubmit={handleSend} className="space-y-3 text-xs">
@@ -197,6 +189,7 @@ export const MailApp: React.FC = () => {
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   placeholder="Your name"
                   value={fromName}
                   onChange={(e) => setFromName(e.target.value)}
@@ -209,6 +202,7 @@ export const MailApp: React.FC = () => {
                 <input
                   type="email"
                   required
+                  maxLength={254}
                   inputMode="email"
                   autoComplete="email"
                   placeholder="you@gmail.com (for the reply)"
@@ -223,6 +217,7 @@ export const MailApp: React.FC = () => {
                 <input
                   type="text"
                   required
+                  maxLength={120}
                   placeholder="e.g. 2027 AI/ML Interview Invitation"
                   value={composeMsg.subject}
                   onChange={(e) => setComposeMsg({ ...composeMsg, subject: e.target.value })}
@@ -234,6 +229,7 @@ export const MailApp: React.FC = () => {
                 <textarea
                   required
                   rows={8}
+                  maxLength={2000}
                   placeholder="Write your email here..."
                   value={composeMsg.body}
                   onChange={(e) => setComposeMsg({ ...composeMsg, body: e.target.value })}

@@ -23,19 +23,10 @@ import { GamesApp } from '../../apps/GamesApp';
 import { FavoritesApp } from '../../apps/FavoritesApp';
 import { FinderApp } from '../../apps/FinderApp';
 import { MailApp } from '../../apps/MailApp';
-import { MessagesApp } from '../../apps/MessagesApp';
-import { AnalyticsApp } from '../../apps/AnalyticsApp';
 import { SettingsApp } from '../../apps/SettingsApp';
 import { SystemInfoApp } from '../../apps/SystemInfoApp';
-import { UtilityApp } from '../../apps/UtilityApp';
 import { TrashApp } from '../../apps/TrashApp';
 import { VideosApp } from '../../apps/VideosApp';
-import { ClockApp } from '../../apps/ClockApp';
-import { CalculatorApp } from '../../apps/CalculatorApp';
-import { WeatherApp } from '../../apps/WeatherApp';
-import { PhoneApp } from '../../apps/PhoneApp';
-import { MapsApp } from '../../apps/MapsApp';
-import { WalletApp } from '../../apps/WalletApp';
 import { CVApp } from '../../apps/CVApp';
 import { CertificatePreview } from '../../apps/CertificatePreview';
 import { EmptyState } from '../../apps/EmptyState';
@@ -279,32 +270,14 @@ export const AppContainer: React.FC = () => {
         return <FinderApp />;
       case 'mail':
         return <MailApp />;
-      case 'messages':
-        return <MessagesApp />;
-      case 'analytics':
-        return <AnalyticsApp />;
       case 'settings':
         return <SettingsApp />;
       case 'systeminfo':
         return <SystemInfoApp />;
-      case 'utility':
-        return <UtilityApp />;
       case 'trash':
         return <TrashApp />;
       case 'videos':
         return <VideosApp />;
-      case 'clock':
-        return <ClockApp />;
-      case 'calculator':
-        return <CalculatorApp />;
-      case 'weather':
-        return <WeatherApp />;
-      case 'phone':
-        return <PhoneApp />;
-      case 'maps':
-        return <MapsApp />;
-      case 'wallet':
-        return <WalletApp />;
       default:
         return <EmptyState title={appId || 'App'} />;
     }

@@ -10,7 +10,6 @@ export type AppId =
   | 'chatbot'
   | 'contact'
   | 'safari'
-  | 'analytics'
   | 'photos'
   | 'gallery'
   | 'music'
@@ -24,15 +23,9 @@ export type AppId =
   | 'settings'
   | 'systeminfo'
   | 'mail'
-  | 'utility'
   | 'trash'
-  | 'messages'
   | 'phone'
-  | 'clock'
-  | 'calculator'
-  | 'weather'
   | 'maps'
-  | 'wallet'
   | 'cv'
   | 'certificatepreview'
   | 'certificate-preview';
@@ -44,7 +37,7 @@ export interface AppDefinition {
   iconName: string;
   gradient: string;
   iconColor?: string;
-  category: 'professional' | 'system' | 'media' | 'utility';
+  category: 'professional' | 'system' | 'media';
   badge?: number | string;
   dock?: boolean;
 }
@@ -160,7 +153,8 @@ export interface SkillCategory {
   category: string;
   skills: {
     name: string;
-    level: 1 | 2 | 3 | 4 | 5; // signal strength bars
+    /** Omitted for interests and other non-technical entries, which render without bars. */
+    level?: 1 | 2 | 3 | 4 | 5; // signal strength bars
     highlight?: boolean;
     tags?: string[];
   }[];

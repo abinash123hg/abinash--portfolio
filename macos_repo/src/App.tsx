@@ -219,7 +219,7 @@ const PortfolioRoot: React.FC = () => {
     <div 
       className={`fixed inset-0 w-full h-[100dvh] overflow-hidden select-none font-sans transition-colors duration-200 ${
         resolvedTheme === 'dark' ? 'dark bg-neutral-950 text-white' : 'light bg-neutral-100 text-neutral-900'
-      }`}
+      } ${settings.reduceMotion ? 'mac-no-motion' : ''}`}
     >
       {/* Render View Based on Active Mode and Landing Lock State */}
       <Suspense fallback={<div className="fixed inset-0 bg-[#05080d]" aria-hidden="true" />}>

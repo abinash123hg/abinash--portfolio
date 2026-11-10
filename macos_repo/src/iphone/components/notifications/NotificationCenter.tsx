@@ -10,7 +10,6 @@ import {
 import {
   Bell,
   BellOff,
-  Check,
   ChevronUp,
   Clock3,
   Settings2,
@@ -20,7 +19,6 @@ import {
   Play,
   Trash2,
   X,
-  Send,
   CalendarCheck,
   CalendarX,
   Calendar as CalendarIcon
@@ -57,12 +55,11 @@ const resolveApp = (app?: string) => {
 };
 
 const RANDOM_TEMPLATES = [
-  { app: 'messages', title: 'Priya Menon', body: 'The RAG walkthrough deck is ready — sending it over tonight.' },
-  { app: 'calendar', title: 'Standup in 10 minutes', body: 'Agentic AI sync · Google Meet · 10:30 AM.' },
+  { app: 'calendar', title: 'Meeting in 10 minutes', body: 'Team catch-up on Google Meet at 10:30 AM.' },
   { app: 'music', title: 'Now Playing · Lo-Fi Focus', body: 'Abinash’s Deep Work mix — 42 min left.' },
-  { app: 'mail', title: 'NVIDIA Research', body: 'Following up on your FastMCP tool-calling benchmark.' },
-  { app: 'projects', title: 'DocuRAG build passed', body: 'Hybrid BM25 + dense retrieval suite is green.' },
-  { app: 'recruiter', title: 'Recruiter viewed your profile', body: '3 new AI/ML role matches this week.' }
+  { app: 'mail', title: 'New email', body: 'A recruiter asked about your projects.' },
+  { app: 'projects', title: 'Project update is live', body: 'A new demo is ready for you to watch.' },
+  { app: 'recruiter', title: 'Recruiter viewed your profile', body: '3 new job matches this week.' }
 ];
 
 let pushSequence = 0;
@@ -304,8 +301,6 @@ export const NotificationCenter: React.FC = () => {
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
   const [optionsFor, setOptionsFor] = React.useState<OSNotification | null>(null);
   const [richFor, setRichFor] = React.useState<OSNotification | null>(null);
-  const [reply, setReply] = React.useState('');
-  const [replySent, setReplySent] = React.useState(false);
   const [playing, setPlaying] = React.useState(true);
   const [rsvp, setRsvp] = React.useState<'none' | 'accepted' | 'declined'>('none');
 
@@ -789,44 +784,7 @@ export const NotificationCenter: React.FC = () => {
             </div>
 
             <p className="text-[14px] font-semibold">{richFor.title}</p>
-            {richFor.appId !== 'messages' && (
-              <p className="text-[12px] text-white/65 leading-snug mt-1">{richFor.body}</p>
-            )}
-
-            {richFor.appId === 'messages' && (
-              <div className="mt-3 space-y-2">
-                <div className="max-w-[85%] rounded-[18px] rounded-bl-[6px] bg-white/12 px-3 py-2 text-[12px] text-white/85">
-                  {richFor.body}
-                </div>
-                {replySent && (
-                  <div className="ml-auto max-w-[85%] w-fit rounded-[18px] rounded-br-[6px] bg-[#0a84ff] px-3 py-2 text-[12px] text-white">
-                    {reply || 'On it!'}
-                    <Check className="inline w-3 h-3 ml-1" />
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <input
-                    value={reply}
-                    onChange={(event) => setReply(event.target.value)}
-                    placeholder="Reply…"
-                    aria-label="Quick reply"
-                    className="flex-1 rounded-full bg-white/10 border border-white/12 px-3 py-2 text-[12px] placeholder-white/35 outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Send reply"
-                    onClick={() => {
-                      setReplySent(true);
-                      dismissNotification(richFor.id);
-                      window.setTimeout(() => setRichFor(null), 900);
-                    }}
-                    className="w-9 h-9 rounded-full bg-[#0a84ff] flex items-center justify-center active:scale-90 transition-transform"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <p className="text-[12px] text-white/65 leading-snug mt-1">{richFor.body}</p>
 
             {richFor.appId === 'calendar' && (
               <div className="mt-3 space-y-2">

@@ -52,12 +52,13 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
   const soundVolume = settings.volume ?? 75;
 
   return (
-    <div 
-      className="fixed top-[32px] right-3 z-50 w-[325px] rounded-[18px] bg-[#eef2f8]/80 backdrop-blur-3xl border border-white/80 p-3 shadow-[0_24px_50px_rgba(0,0,0,0.22),0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.9)] text-neutral-800 select-none animate-in fade-in zoom-in-95 duration-150"
+    <div
+      data-control-center
+      className="fixed top-[32px] right-3 z-50 w-[325px] rounded-[18px] bg-[#eef2f8]/80 mac-glass border border-white/80 p-3 shadow-[0_24px_50px_rgba(0,0,0,0.22),0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.9)] text-neutral-800 select-none animate-in fade-in zoom-in-95 duration-150"
       onClick={(e) => e.stopPropagation()}
     >
       {/* 1. Large System Settings Microphone Pill (Top indicator) */}
-      <div className="mb-2.5 px-3 py-2 rounded-[13px] bg-white/70 backdrop-blur-xl border border-white/80 shadow-xs flex items-center justify-between">
+      <div className="mb-2.5 px-3 py-2 rounded-[13px] bg-white/70 mac-glass border border-white/80 shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white shadow-xs">
             <Mic className="w-3.5 h-3.5" />
@@ -77,7 +78,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
       {/* 2. Top 2-Column Section */}
       <div className="grid grid-cols-2 gap-2.5 mb-2.5">
         {/* Left Column: Connectivity (Wi-Fi, Bluetooth, AirDrop) Card */}
-        <div className="rounded-[14px] bg-white/70 backdrop-blur-xl border border-white/80 p-2 shadow-xs space-y-1.5">
+        <div className="rounded-[14px] bg-white/70 mac-glass border border-white/80 p-2 shadow-xs space-y-1.5">
           {/* Wi-Fi */}
           <div 
             onClick={() => {
@@ -150,7 +151,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
             onClick={() => {
               updateSettings({ focusMode: !focusEnabled });
             }}
-            className="rounded-[14px] bg-white/70 backdrop-blur-xl border border-white/80 p-2.5 shadow-xs flex items-center justify-between hover:bg-white/85 transition-all cursor-pointer flex-1"
+            className="rounded-[14px] bg-white/70 mac-glass border border-white/80 p-2.5 shadow-xs flex items-center justify-between hover:bg-white/85 transition-all cursor-pointer flex-1"
           >
             <div className="flex items-center gap-2">
               <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
@@ -204,7 +205,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
       </div>
 
       {/* 3. Display Brightness Slider Card */}
-      <div className="rounded-[14px] bg-white/70 backdrop-blur-xl border border-white/80 p-3 mb-2.5 shadow-xs">
+      <div className="rounded-[14px] bg-white/70 mac-glass border border-white/80 p-3 mb-2.5 shadow-xs">
         <div className="flex items-center justify-between text-[11.5px] font-semibold text-neutral-900 mb-1.5">
           <span>Display</span>
           <span className="text-[10px] font-normal text-neutral-500">{displayBrightness}%</span>
@@ -227,7 +228,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
       </div>
 
       {/* 4. Sound Volume Slider Card */}
-      <div className="rounded-[14px] bg-white/70 backdrop-blur-xl border border-white/80 p-3 mb-2.5 shadow-xs">
+      <div className="rounded-[14px] bg-white/70 mac-glass border border-white/80 p-3 mb-2.5 shadow-xs">
         <div className="flex items-center justify-between text-[11.5px] font-semibold text-neutral-900 mb-1.5">
           <span>Sound</span>
           <span className="text-[10px] font-normal text-neutral-500">{soundVolume}%</span>
@@ -250,7 +251,7 @@ export const ControlCenter: React.FC<ControlCenterProps> = ({ isOpen, onClose })
       </div>
 
       {/* 5. Music / Media Player Module */}
-      <div className="rounded-[14px] bg-white/70 backdrop-blur-xl border border-white/80 p-3 shadow-xs flex items-center justify-between">
+      <div className="rounded-[14px] bg-white/70 mac-glass border border-white/80 p-3 shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[8px] bg-gradient-to-br from-purple-500 to-indigo-600 border border-black/5 flex items-center justify-center text-white shadow-inner">
             <Sparkles className="w-4 h-4" />

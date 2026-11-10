@@ -145,16 +145,16 @@ export const AboutApp: React.FC = () => {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
             <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-1">
-              <div className="font-bold text-cyan-300">1. Production RAG</div>
-              <p className="text-[11px] text-neutral-400">Hybrid dense + BM25 search, cross-encoders, and 98.4% Ragas faithfulness.</p>
+              <div className="font-bold text-cyan-300">1. Local RAG & Document AI</div>
+              <p className="text-[11px] text-neutral-400">PyMuPDF, Tesseract and pdfplumber extraction, nomic-embed-text in FAISS, evidence-gated answers with server-side page citations.</p>
             </div>
             <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-1">
-              <div className="font-bold text-purple-300">2. Autonomous Copilots</div>
-              <p className="text-[11px] text-neutral-400">LangGraph state machines, multi-tool API calling, and confidence scoring gates.</p>
+              <div className="font-bold text-purple-300">2. OCR & Agents</div>
+              <p className="text-[11px] text-neutral-400">TrOCR handwriting recognition with dense + BM25 + cross-encoder retrieval, and a FastMCP server for the ML lifecycle.</p>
             </div>
             <div className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 space-y-1">
-              <div className="font-bold text-emerald-300">3. Full-Stack Craft</div>
-              <p className="text-[11px] text-neutral-400">Apple HIG desktop and mobile ecosystems with streaming token latencies.</p>
+              <div className="font-bold text-emerald-300">3. Predictive ML & Craft</div>
+              <p className="text-[11px] text-neutral-400">Random Forest and PyTorch models reported with measured metrics, shipped as FastAPI backends and native-grade interfaces.</p>
             </div>
           </div>
         </div>

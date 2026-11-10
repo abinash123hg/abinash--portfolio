@@ -108,7 +108,7 @@ export const SkillsApp: React.FC = () => {
                 <h3 className={`text-sm font-bold tracking-tight ${isDark ? 'text-white' : 'text-zinc-900'}`}>{group.category}</h3>
               </div>
               <span className="text-[10px] text-zinc-400 font-mono">
-                {group.skills.length} competencies
+                {group.skills.length} {group.skills.some((s) => s.level) ? 'competencies' : 'interests'}
               </span>
             </div>
 
@@ -133,19 +133,21 @@ export const SkillsApp: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-end gap-1 shrink-0 ml-2" title={`Proficiency ${skill.level}/5`}>
-                    {[1, 2, 3, 4, 5].map((bar) => (
-                      <div
-                        key={bar}
-                        className={`w-1 rounded-xs transition-all ${
-                          bar <= skill.level
-                            ? skill.highlight ? 'bg-amber-400' : 'bg-blue-400'
-                            : isDark ? 'bg-zinc-700' : 'bg-zinc-300'
-                        }`}
-                        style={{ height: `${bar * 3.2}px` }}
-                      />
-                    ))}
-                  </div>
+                  {skill.level ? (
+                    <div className="flex items-end gap-1 shrink-0 ml-2" title={`Proficiency ${skill.level}/5`}>
+                      {[1, 2, 3, 4, 5].map((bar) => (
+                        <div
+                          key={bar}
+                          className={`w-1 rounded-xs transition-all ${
+                            bar <= skill.level
+                              ? skill.highlight ? 'bg-amber-400' : 'bg-blue-400'
+                              : isDark ? 'bg-zinc-700' : 'bg-zinc-300'
+                          }`}
+                          style={{ height: `${bar * 3.2}px` }}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>

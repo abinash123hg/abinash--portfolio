@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StickyNote, ChevronRight, Search, Copy, CheckCircle2, X } from 'lucide-react';
 import { AppHeader } from '../components/ui/AppHeader';
 import { useOSStore } from '../store/useOSStore';
+import { PORTFOLIO_DATA } from '../data/portfolio';
 
 interface NoteItem {
   id: string;
@@ -12,77 +13,11 @@ interface NoteItem {
   content: string;
 }
 
-const NOTES: NoteItem[] = [
-  {
-    id: 'note-1',
-    title: 'Production RAG Architecture Blueprint',
-    category: 'Architecture',
-    date: 'Sep 12, 2026',
-    snippet: 'Hybrid search with Reciprocal Rank Fusion (RRF) beats single vector search by 31%...',
-    content: `PRODUCTION RAG BEST PRACTICES (DocuRAG Case Study):
+const NOTES: NoteItem[] = PORTFOLIO_DATA.notes.map((note) => ({
+  ...note,
+  snippet: note.content.split('\n')[0]
+}));
 
-1. Chunking Strategy:
-- Semantic window chunking with 512 tokens + 64 token overlap preserves multi-turn reasoning context.
-- Separate chunk metadata for parent document IDs and timestamps.
-
-2. Hybrid Retrieval:
-- Dense retrieval: BAAI/bge-large-en-v1.5 embeddings for semantic depth.
-- Sparse retrieval: BM25 for precise part numbers, IDs, and domain acronyms.
-- Fusion: Reciprocal Rank Fusion (RRF) with k=60 to normalize disparate score scales.
-
-3. Re-ranking:
-- Re-rank top-25 candidate passages with FlashRank cross-encoder to yield top-5 high-relevance chunks.
-- Result: 94.2% Context Precision, 42% hallucination reduction.`
-  },
-  {
-    id: 'note-2',
-    title: 'Model Context Protocol (FastMCP) Setup',
-    category: 'AI Agents',
-    date: 'Aug 29, 2026',
-    snippet: 'Exposing Python ML pipelines to Claude Desktop & Cursor via standardized stdio JSON-RPC...',
-    content: `FAST-MCP IMPLEMENTATION NOTES:
-
-- Model Context Protocol (MCP) enables LLM clients to safely invoke local tools without custom API glue.
-- Server Architecture:
-  * FastMCP wrapper exposing tool decorators: @mcp.tool()
-  * Profiling tool: automated pandas-profiling / ydata summary JSON.
-  * Training tool: Train classifier asynchronously, returning ROC-AUC and confusion matrix.
-  * Local Ollama integration: Vector query over ChromaDB embeddings completely offline.`
-  },
-  {
-    id: 'note-3',
-    title: 'Search Ranking: LambdaMART & Two-Stage Scoring',
-    category: 'Machine Learning',
-    date: 'Aug 15, 2026',
-    snippet: 'Faiss candidate generation paired with LambdaMART LightGBM optimization for 100k+ catalog...',
-    content: `SEARCH RANKING & EXPLAINABILITY:
-
-Stage 1: Candidate Generation
-- Faiss IndexFlatIP (Inner Product) to retrieve top-200 candidates in <12ms.
-
-Stage 2: Re-ranking
-- LambdaMART via LightGBM optimized directly for NDCG@10.
-- Features: BM25 score, semantic cosine similarity, user click history, freshness decay, price distance.
-- Metric achieved: NDCG@10 of 0.892, +19.4% CTR lift, <65ms P95 latency.`
-  },
-  {
-    id: 'note-4',
-    title: '2027 AI/ML Interview Preparation Goals',
-    category: 'Career Focus',
-    date: 'Sep 01, 2026',
-    snippet: 'Core milestones for LLM Engineer, RAG Architect, and Machine Learning internships...',
-    content: `TARGET CAPABILITIES FOR 2027 APPLICATIONS:
-
-1. End-to-End MLOps:
-- CI/CD deployment, model monitoring (data drift, concept drift), containerization.
-
-2. Agentic Workflows:
-- LangGraph state machines, multi-agent coordination, human-in-the-loop validation, FastMCP.
-
-3. Production Guardrails:
-- NeMo Guardrails, hallucination detection, prompt injection mitigation, latency budget optimization.`
-  }
-];
 
 export const NotesApp: React.FC = () => {
   const { theme } = useOSStore();

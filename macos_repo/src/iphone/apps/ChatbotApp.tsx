@@ -1,31 +1,190 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Sparkles, User, Bot, RefreshCw, MessageSquare, ArrowRight } from 'lucide-react';
+import { Send, Bot, RefreshCw, ArrowRight } from 'lucide-react';
 import { AppHeader } from '../components/ui/AppHeader';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { ChatMessage, AppId } from '../types';
 import { useOSStore } from '../store/useOSStore';
 
-const INITIAL_MESSAGES: ChatMessage[] = [
+const P = PORTFOLIO_DATA.personal;
+const projectById = (id: string) => PORTFOLIO_DATA.projects.find((p) => p.id === id)!;
+const metric = (id: string, label: string) =>
+  projectById(id).metrics.find((m) => m.label === label)?.value ?? '';
+
+const DOCU = projectById('doculens-vision-rag');
+const HAND = projectById('handwriting-document-agent');
+const MCP = projectById('mlops-agent-mcp');
+
+const GREETINGS = [
+  `Hi! I'm Abinash's AI Portfolio Assistant. I can answer questions about his local RAG pipelines, OCR and handwriting recognition, the MCP agent server, or his background.`,
+  `You're talking to Abinash's portfolio assistant. Everything I say comes from his recorded projects, internships and credentials — ask away.`,
+  `Hello — I answer from Abinash's portfolio data: document AI and RAG systems, the MCP tool server, predictive ML, internships, certifications and contact details.`
+];
+
+const GREETING_ACTIONS = [
+  { label: 'View RAG Projects' },
+  { label: 'What is his MCP Agent?' },
+  { label: 'Education & CGPA' },
+  { label: 'Contact Info' }
+];
+
+const makeGreeting = (): ChatMessage => ({
+  id: 'msg-0',
+  sender: 'assistant',
+  text: GREETINGS[Math.floor(Math.random() * GREETINGS.length)],
+  timestamp: 'Just now',
+  suggestedActions: GREETING_ACTIONS
+});
+
+interface BotAction {
+  label: string;
+  appId?: AppId;
+  projectId?: string;
+}
+
+interface Intent {
+  key: string;
+  matches: string[];
+  action: BotAction;
+  variants: string[];
+}
+
+// Order matters: the first intent whose keywords appear in the question wins.
+const INTENTS: Intent[] = [
   {
-    id: 'msg-0',
-    sender: 'assistant',
-    text: `Hi! I'm Abinash's AI Portfolio Assistant. I can answer questions about his production RAG pipelines, autonomous AI agents, MCP integration, neural networks, or background.`,
-    timestamp: 'Just now',
-    suggestedActions: [
-      { label: 'View RAG Projects' },
-      { label: 'What is his MCP Agent?' },
-      { label: 'Education & CGPA' },
-      { label: 'Contact Info' }
+    key: 'about',
+    matches: ['who is', 'about', 'specialize', 'bio', 'profile'],
+    action: { label: 'Open About App', appId: 'about' },
+    variants: [
+      `${P.name} is an ${P.title}. ${P.positioning} He is pursuing his B.Tech in CSE (AI & ML) at Centurion University of Technology and Management with a CGPA of ${P.cgpa}.`,
+      `In short: ${P.name} is an ${P.role} focused on ${P.primaryAreas.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1')}. He's a B.Tech CSE (AI & ML) student at ${P.college}, currently at ${P.cgpa}.`,
+      `${P.name} describes his work as: ${P.headline}. He's at CUTM doing B.Tech CSE (AI & ML), CGPA ${P.cgpa}, and he's ${P.statusBadge}.`
+    ]
+  },
+  {
+    key: 'rag',
+    matches: ['rag', 'retrieval', 'doculens', 'document qa', 'pdf'],
+    action: { label: 'Inspect DocuLens', appId: 'projects', projectId: 'doculens-vision-rag' },
+    variants: [
+      `For RAG, look at "${DOCU.title}". It runs ${metric('doculens-vision-rag', 'Runtime')} — PyMuPDF for native PDF text, Tesseract for scans, ${metric('doculens-vision-rag', 'Embedding model')} embeddings into ${metric('doculens-vision-rag', 'Vector index')}, and ${metric('doculens-vision-rag', 'Answer model')} answering only from the retrieved chunks.`,
+      `"${DOCU.title}" answers questions about PDFs and images with page-level citations. Every multi-digit figure in a draft answer has to appear in the evidence, and if no chunk clears the similarity threshold the model is never called — the system refuses instead.`,
+      `RAG work = "${DOCU.title}". FastAPI backend, ${metric('doculens-vision-rag', 'Vector index')} index, ${metric('doculens-vision-rag', 'Answer model')} on Ollama, and five layered hallucination controls. The repository documents those as reducing hallucination, not eliminating it.`
+    ]
+  },
+  {
+    key: 'mcp',
+    matches: ['mcp', 'mlops', 'agentic', 'claude desktop'],
+    action: { label: 'View MLOps MCP Project', appId: 'projects', projectId: 'mlops-agent-mcp' },
+    variants: [
+      `"${MCP.title}" exposes ${metric('mlops-agent-mcp', 'MCP tools')} over ${metric('mlops-agent-mcp', 'Transport')} and plugs into ${metric('mlops-agent-mcp', 'Clients')}. It profiles datasets, cleans them, trains and evaluates models and runs ${metric('mlops-agent-mcp', 'Vector Store')} retrieval — all local, no cloud data leakage.`,
+      `His MCP project is "${MCP.title}". A FastMCP server over scikit-learn training (Random Forest, Gradient Boosting, MLP, deep MLP) that also generates a Streamlit dashboard and an HTML report at the end of each run.`,
+      `On the tool-calling side: "${MCP.title}" automates profiling, preprocessing, training, evaluation and report generation through MCP, with Ollama keeping inference local.`
+    ]
+  },
+  {
+    key: 'ocr',
+    matches: ['handwriting', 'handwritten', 'trocr', 'ocr', 'scan'],
+    action: { label: 'View Handwriting Agent', appId: 'projects', projectId: 'handwriting-document-agent' },
+    variants: [
+      `"${HAND.title}" reads handwritten pages: binarize, deskew and line segmentation first, then ${metric('handwriting-document-agent', 'Handwriting model')} per line with Tesseract handling printed scans. Retrieval is ${metric('handwriting-document-agent', 'Retrieval')} before a cross-encoder rerank.`,
+      `On the synthetic handwriting page shipped in the repo, "${HAND.title}" measured ${metric('handwriting-document-agent', 'Synthetic page CER')} character error rate and 0.204 word error rate at 0.993 mean token confidence. No number is claimed for real human handwriting because none has been measured against a transcript.`,
+      `${HAND.title} runs with ${metric('handwriting-document-agent', 'API keys')}. Per-claim verification instead of whole-draft verification moved answered questions from 6 of 19 to 11–12 of 19 on a 13-page scanned deck.`
+    ]
+  },
+  {
+    key: 'ml',
+    matches: ['prediction', 'predictive', 'random forest', 'classifier', 'regression', 'model', 'training'],
+    action: { label: 'View MLOps Data Agent', appId: 'projects', projectId: 'mlops-agent-mcp' },
+    variants: [
+      `Predictive ML lives inside "${MCP.title}". It trains scikit-learn Random Forest and Gradient Boosting models plus MLP and deep MLP networks, runs hyperparameter search, and returns confusion matrices, HTML reports and a generated Streamlit dashboard through ${metric('mlops-agent-mcp', 'MCP tools')} exposed over ${metric('mlops-agent-mcp', 'Transport')}.`,
+      `Classic modelling also covers the InternPe internship: an IPL match predictor built from preprocessing, feature engineering and one-hot encoding, plus used-car price regression and diabetes risk prediction in Python, Pandas, NumPy and Scikit-learn.`,
+      `No benchmark score is claimed for those models. The repositories document the workflow and the evaluation artifacts it produces, and only the numbers that were actually measured are quoted here.`
+    ]
+  },
+  {
+    key: 'education',
+    matches: ['education', 'cgpa', 'college', 'university', 'cutm'],
+    action: { label: 'View Education App', appId: 'education' },
+    variants: [
+      `${P.degree} at ${P.college}, Bhubaneswar (2024–present), CGPA ${P.cgpa}. Before that, +2 Science at Royal Higher Secondary Education, Bhubaneswar.`,
+      `He's at Centurion University (CUTM) on the AI & ML track of B.Tech CSE, currently ${P.cgpa}, with +2 Science from Royal Higher Secondary Education behind him.`,
+      `B.Tech CSE (AI & ML) at ${P.college} since 2024 — ${P.cgpa} CGPA — after +2 Science at Royal Higher Secondary Education, Bhubaneswar.`
+    ]
+  },
+  {
+    key: 'experience',
+    matches: ['work', 'experience', 'job', 'company', 'internship', 'tutorialspoint', 'internpe'],
+    action: { label: 'View Experience App', appId: 'experience' },
+    variants: [
+      `Two training stints. A 6-week AI-Powered Smart Inventory Management System program at TutorialsPoint Academy (May – July 2026, remote), certified with Certificate No. TP-1OTGS7EX. And a 4-week AI/ML internship at InternPe (10 August – 06 September 2026, Bhubaneswar, Offer ID IPI#87258).`,
+      `At TutorialsPoint Academy he completed the 6-week AI-powered smart inventory management course in Python — inventory data analysis, pattern detection and workflow automation. At InternPe he spent four weeks on classification and regression work: IPL match prediction, used-car price regression and diabetes risk models.`,
+      `InternPe — AI/ML Intern, 10 August to 06 September 2026, in Bhubaneswar. TutorialsPoint Academy — 6-week AI-powered smart inventory management training, May to July 2026, remote. Both are listed with dates and certificate numbers in the Experience app.`
+    ]
+  },
+  {
+    key: 'certifications',
+    matches: ['cert', 'oracle', 'adobe', 'tata', 'deloitte', 'credentials'],
+    action: { label: 'View Certifications', appId: 'certifications' },
+    variants: [
+      `${PORTFOLIO_DATA.certifications.length} credentials on record: ${PORTFOLIO_DATA.certifications.map((c) => `${c.title} (${c.issuer})`).join(', ')}. Scans and verification links are in the Certifications app.`,
+      `Oracle Agentic AI Certified Foundations Associate is the headline, with Adobe's AI Essentials for Marketers and the Tata and Deloitte Forage simulations alongside. The TutorialsPoint inventory course certificate and the InternPe internship completion certificate are there too.`,
+      `His strongest credential is the Oracle Agentic AI Foundations Associate; the Tata and Deloitte entries are Forage job simulations, and the Adobe one is a certificate of completion. Every entry has its issuer, date and credential number in the Certifications app.`
+    ]
+  },
+  {
+    key: 'contact',
+    matches: ['contact', 'email', 'phone', 'reach', 'github', 'linkedin'],
+    action: { label: 'Open Contact App', appId: 'contact' },
+    variants: [
+      `Direct: ${P.email} · ${P.phone} · GitHub ${P.github} · LinkedIn ${P.linkedin}. Based in ${P.locationShort}.`,
+      `Email ${P.email}, or catch him on LinkedIn (${P.linkedin}); code is on GitHub at ${P.github}. He's in Bhubaneswar and remote-friendly.`,
+      `Reachable at ${P.phone} or ${P.email}. Profiles: ${P.github} and ${P.linkedin}.`
+    ]
+  },
+  {
+    key: 'resume',
+    matches: ['resume', 'cv', 'download'],
+    action: { label: 'Open Resume App', appId: 'resume' },
+    variants: [
+      `The CV is in the Resume app as "${P.resumeFileName}" — summary, experience, projects, skills and education in one file.`,
+      `You can open "${P.resumeFileName}" right here in the Resume app; same document, sectioned the way recruiters expect.`,
+      `It's available as "${P.resumeFileName}" inside the Resume app, covering experience, projects, skills and education.`
+    ]
+  },
+  {
+    key: 'stack',
+    matches: ['tech', 'stack', 'tools', 'python'],
+    action: { label: 'View Skills Matrix', appId: 'skills' },
+    variants: [
+      `Core stack: Python for everything; Pandas, NumPy, scikit-learn and PyTorch for modelling; FAISS and ChromaDB with Ollama for retrieval and local inference; TrOCR, Tesseract and PyMuPDF for document and OCR work; FastAPI to serve it.`,
+      `Day to day he works in Python — Pandas and NumPy, scikit-learn, Random Forest pipelines — plus RAG tooling (FAISS, ChromaDB, BM25, cross-encoder reranking, Ollama with qwen2.5:3b and nomic-embed-text) and FastAPI for the API layer.`,
+      `Retrieval: FAISS, ChromaDB, BM25, cross-encoder reranking. Document AI: TrOCR, Tesseract, PyMuPDF, OpenCV. Agents: FastMCP over stdio. Models: scikit-learn, PyTorch, Random Forest. Serving: FastAPI, Streamlit. Tools: Git, Jupyter, Google Colab, VS Code, MySQL and SQLite.`
     ]
   }
 ];
 
+const FALLBACK: { action: BotAction; variants: string[] } = {
+  action: { label: 'View Candidate Brief', appId: 'recruiter' },
+  variants: [
+    `That specific detail isn't recorded in the portfolio data. What is: DocuLens, the handwriting document agent, the MCP data agent and his predictive ML work, plus experience, certifications and contact details — ask about any of those.`,
+    `I only answer from Abinash's portfolio data, and that isn't in it. Try asking about his RAG projects, the OCR and handwriting work, the MCP engine, his internships, certifications, or how to contact him.`,
+    `Nothing in the recorded data covers that. His documented work is local RAG and document AI, OCR and handwriting recognition, the MCP tool server and predictive ML — pick any of those and I'll go deep.`
+  ]
+};
+
+const answerFor = (query: string) => {
+  const q = query.toLowerCase();
+  const intent = INTENTS.find((entry) => entry.matches.some((keyword) => q.includes(keyword)));
+  return intent ?? { key: 'fallback', matches: [], action: FALLBACK.action, variants: FALLBACK.variants };
+};
+
 export const ChatbotApp: React.FC = () => {
   const { openApp, selectProject, theme } = useOSStore();
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [makeGreeting()]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesListRef = useRef<HTMLDivElement>(null);
+  const bagRef = useRef<Record<string, number[]>>({});
+  const lastPickRef = useRef<Record<string, number>>({});
   const isDark = theme === 'dark';
 
   // Scroll only the transcript itself. scrollIntoView() would also scroll the
@@ -37,124 +196,26 @@ export const ChatbotApp: React.FC = () => {
     list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  // High-fidelity knowledge-grounded answering engine based on PORTFOLIO_DATA
-  const generateGroundedResponse = (query: string): { text: string; action?: { label: string; appId?: AppId; projectId?: string } } => {
-    const q = query.toLowerCase();
-
-    // 1. Who is Abinash / Specialization
-    if (q.includes('who is') || q.includes('about') || q.includes('specialize') || q.includes('bio') || q.includes('profile')) {
-      return {
-        text: `${PORTFOLIO_DATA.personal.name} is an ${PORTFOLIO_DATA.personal.title}. He specializes in ${PORTFOLIO_DATA.personal.positioning}. He is currently pursuing his B.Tech in CSE (AI & ML) at Centurion University of Technology and Management with a CGPA of ${PORTFOLIO_DATA.personal.cgpa}.`,
-        action: { label: 'Open About App', appId: 'about' }
-      };
+  // Same question twice should not read like a canned reply. Each intent draws
+  // from a shuffled bag of its phrasings, so every variant is used before any
+  // one repeats — three asks in a row give three different answers.
+  const pickVariant = (key: string, variants: string[]) => {
+    if (variants.length < 2) return variants[0];
+    let bag = bagRef.current[key];
+    if (!bag || bag.length === 0) {
+      bag = variants.map((_, i) => i);
+      for (let i = bag.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag[bag.length - 1] === lastPickRef.current[key]) {
+        [bag[bag.length - 1], bag[0]] = [bag[0], bag[bag.length - 1]];
+      }
+      bagRef.current[key] = bag;
     }
-
-    // 2. RAG Projects
-    if (q.includes('rag') || q.includes('retrieval') || q.includes('knowledge engine') || q.includes('docurag')) {
-      const docu = PORTFOLIO_DATA.projects.find((p) => p.id === 'docurag-engine')!;
-      return {
-        text: `For RAG, check out "${docu.title}". It is an enterprise document intelligence engine featuring hybrid search (BM25 + Sentence Transformers dense retrieval), Reciprocal Rank Fusion (RRF), and FlashRank cross-encoder re-ranking. It achieves a 94.2% Context Precision, 0.912 Retrieval NDCG@5, 42% hallucination reduction, and <580ms latency.`,
-        action: { label: 'Inspect DocuRAG', appId: 'projects', projectId: 'docurag-engine' }
-      };
-    }
-
-    // 3. MCP / Model Context Protocol / MLOps Agent
-    if (q.includes('mcp') || q.includes('mlops') || q.includes('agentic') || q.includes('claude desktop')) {
-      const mcp = PORTFOLIO_DATA.projects.find((p) => p.id === 'mlops-agent-mcp')!;
-      return {
-        text: `Abinash built "${mcp.title}". It features an MCP server compatible with VS Code, Cursor, and Claude Desktop using FastMCP. It automates dataset profiling, EDA, model training (Random Forest, Gradient Boosting, MLP), and ChromaDB vector search with local Ollama inference without cloud data leakage.`,
-        action: { label: 'View MLOps MCP Project', appId: 'projects', projectId: 'mlops-agent-mcp' }
-      };
-    }
-
-    // 4. AI Agents / Copilot / LangGraph
-    if (q.includes('agent') || q.includes('copilot') || q.includes('langgraph') || q.includes('teamcopilot')) {
-      const copilot = PORTFOLIO_DATA.projects.find((p) => p.id === 'team-copilot')!;
-      return {
-        text: `For autonomous agents, look at "${copilot.title}". Built with LangGraph, FastAPI, pgvector, and Redis, it connects internal knowledge with live engineering tools for automated incident triage. It achieved a 68% MTTA reduction, 96.8% tool calling accuracy, and 74.5% autonomous resolution.`,
-        action: { label: 'Explore TeamCopilot', appId: 'projects', projectId: 'team-copilot' }
-      };
-    }
-
-    // 5. Ranking / NeuralRank / Search
-    if (q.includes('rank') || q.includes('neuralrank') || q.includes('lambdamart') || q.includes('search')) {
-      const rank = PORTFOLIO_DATA.projects.find((p) => p.id === 'neuralrank-explain')!;
-      return {
-        text: `Abinash engineered "${rank.title}" — a two-stage search ranking system combining dense Faiss candidate retrieval with LambdaMART LightGBM scoring and LLM explanations for a catalog of 100,000+ items with <65ms P95 latency and +19.4% CTR lift.`,
-        action: { label: 'View NeuralRank', appId: 'projects', projectId: 'neuralrank-explain' }
-      };
-    }
-
-    // 6. Education
-    if (q.includes('education') || q.includes('cgpa') || q.includes('college') || q.includes('university') || q.includes('cutm')) {
-      return {
-        text: `Abinash is pursuing B.Tech in CSE specializing in AI & ML at Centurion University of Technology and Management (CUTM), Bhubaneswar (2024–Present) with an outstanding CGPA of ${PORTFOLIO_DATA.personal.cgpa} / 10.0. He previously completed +2 Science at Royal Higher Secondary Education, Bhubaneswar.`,
-        action: { label: 'View Education App', appId: 'education' }
-      };
-    }
-
-    // 7. Experience / Work history
-    if (q.includes('work') || q.includes('experience') || q.includes('job') || q.includes('company') || q.includes('internship') || q.includes('tutorialspoint') || q.includes('internpe')) {
-      return {
-        text: `Abinash has two key experience roles:
-1. TutorialsPoint Academy (June 2026–Present, Remote): AI/ML Developer developing AI Smart Inventory Management, supervised fine-tuning on open-source LLMs, RAG framework with vector search over inventory logs.
-2. InternPe (August 2026–Present, Bhubaneswar): Data Analyst Intern building classification & regression models (IPL prediction, car price regression, diabetes risk).`,
-        action: { label: 'View Experience App', appId: 'experience' }
-      };
-    }
-
-    // 8. Certifications
-    if (q.includes('cert') || q.includes('oracle') || q.includes('tata') || q.includes('deloitte') || q.includes('tutorialspoint') || q.includes('credentials')) {
-      return {
-        text: `Abinash holds verified credentials, led by:
-1. Oracle Certified Associate — Agentic AI (Oracle University)
-2. GenAI Powered Data Analytics Job Simulation (Tata / Forage)
-3. Deloitte Data Analytics Job Simulation (Deloitte / Forage)
-4. AI-Powered Smart Inventory Management System using Python (TutorialsPoint Academy • Skill India / NSDC)
-
-Official verification links and document scans are viewable in the Certifications app.`,
-        action: { label: 'View Certifications', appId: 'certifications' }
-      };
-    }
-
-    // 9. Contact / Email / Phone / Links
-    if (q.includes('contact') || q.includes('email') || q.includes('phone') || q.includes('reach') || q.includes('github') || q.includes('linkedin')) {
-      return {
-        text: `You can reach Abinash directly:
-• Email: ${PORTFOLIO_DATA.personal.email}
-• Phone: ${PORTFOLIO_DATA.personal.phone}
-• Location: ${PORTFOLIO_DATA.personal.locationShort}
-• GitHub: ${PORTFOLIO_DATA.personal.github}
-• LinkedIn: ${PORTFOLIO_DATA.personal.linkedin}`,
-        action: { label: 'Open Contact App', appId: 'contact' }
-      };
-    }
-
-    // 10. Resume
-    if (q.includes('resume') || q.includes('cv') || q.includes('download')) {
-      return {
-        text: `Abinash's resume is available directly as "${PORTFOLIO_DATA.personal.resumeFileName}" in the Resume App with full sections for Summary, Experience, Projects, Skills, and Education.`,
-        action: { label: 'Open Resume App', appId: 'resume' }
-      };
-    }
-
-    // 11. Technologies
-    if (q.includes('tech') || q.includes('stack') || q.includes('tools') || q.includes('python')) {
-      return {
-        text: `Abinash's core stack includes:
-• LLM/RAG: LlamaIndex, LangChain, Qdrant, ChromaDB, Faiss, BM25, Cross-Encoder (FlashRank), Ragas
-• AI Agents: LangGraph, FastMCP, Function Calling, Prompt Engineering, Claude APIs, Gemini SDK
-• ML: Python, PyTorch, Scikit-learn, XGBoost, LambdaMART, Pandas, NumPy
-• Full-Stack: FastAPI, React, TypeScript, Tailwind CSS, REST APIs`,
-        action: { label: 'View Skills Matrix', appId: 'skills' }
-      };
-    }
-
-    // Default Fallback
-    return {
-      text: `Based on Abinash's verified portfolio dataset: Abinash Swain is an AI/ML Developer focusing on Production RAG systems, MCP Agents, and ML Ranking. That specific detail is not recorded in the portfolio data, but feel free to ask about his RAG projects, MCP engine, experience, certifications, or contact details!`,
-      action: { label: 'View Candidate Brief', appId: 'recruiter' }
-    };
+    const index = bag.pop();
+    lastPickRef.current[key] = index;
+    return variants[index];
   };
 
   const handleSend = (textToSend?: string) => {
@@ -172,28 +233,33 @@ Official verification links and document scans are viewable in the Certification
     if (!textToSend) setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const response = generateGroundedResponse(query);
+    window.setTimeout(() => {
+      const intent = answerFor(query);
+      const action = intent.action;
       const botMsg: ChatMessage = {
         id: `bot-${Date.now()}`,
         sender: 'assistant',
-        text: response.text,
+        text: pickVariant(intent.key, intent.variants),
         timestamp: 'Just now',
-        suggestedActions: response.action
-          ? [
-              {
-                label: response.action.label,
-                action: () => {
-                  if (response.action?.projectId) selectProject(response.action.projectId);
-                  if (response.action?.appId) openApp(response.action.appId);
-                }
-              }
-            ]
-          : undefined
+        suggestedActions: [
+          {
+            label: action.label,
+            action: () => {
+              if (action.projectId) selectProject(action.projectId);
+              if (action.appId) openApp(action.appId);
+            }
+          }
+        ]
       };
       setMessages((prev) => [...prev, botMsg]);
       setIsTyping(false);
-    }, 450);
+    }, 380 + Math.round(Math.random() * 420));
+  };
+
+  const resetChat = () => {
+    bagRef.current = {};
+    lastPickRef.current = {};
+    setMessages([makeGreeting()]);
   };
 
   return (
@@ -203,7 +269,7 @@ Official verification links and document scans are viewable in the Certification
         subtitle="Grounded in Verified Portfolio Data"
         rightAction={
           <button
-            onClick={() => setMessages(INITIAL_MESSAGES)}
+            onClick={resetChat}
             className="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
             title="Reset Chat"
           >

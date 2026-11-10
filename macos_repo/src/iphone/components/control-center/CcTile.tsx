@@ -4,7 +4,6 @@ import {
   Calculator,
   Camera,
   Cast,
-  Clock,
   Flame,
   Home,
   Moon,
@@ -19,7 +18,6 @@ import {
   Timer,
   Volume2,
   VolumeX,
-  Wallet,
   Wifi,
   WifiOff,
   Battery,
@@ -512,9 +510,6 @@ export const CcTile: React.FC<{ id: string; size: CcSize; actions: CcTileActions
     case 'home':
       return <TileButton size={size} icon={Home} onClick={() => actions.openPage('home')} />;
 
-    case 'wallet':
-      return <TileButton size={size} icon={Wallet} onClick={() => openApp('wallet')} />;
-
     case 'resume_shortcut':
       return (
         <a
@@ -566,9 +561,6 @@ export const CcTile: React.FC<{ id: string; size: CcSize; actions: CcTileActions
 
     case 'lock':
       return <TileButton size={size} icon={Lock} onClick={() => store.toggleLock(true)} />;
-
-    case 'clock':
-      return <TileButton size={size} icon={Clock} onClick={() => openApp('clock')} />;
 
     default:
       return <TileButton size={size} icon={Sliders} />;

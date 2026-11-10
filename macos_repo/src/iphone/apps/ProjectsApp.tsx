@@ -42,8 +42,8 @@ export const ProjectsApp: React.FC = () => {
   const filteredProjects = projects.filter((p) => {
     // Category filter
     if (filter === 'rag' && !(p.category.includes('RAG') || p.technologies.includes('RAG'))) return false;
-    if (filter === 'agents' && !(p.category.includes('Agents') || p.technologies.includes('FastMCP') || p.technologies.includes('LangGraph'))) return false;
-    if (filter === 'ml' && !(p.category.includes('Machine Learning') || p.category.includes('Ranking'))) return false;
+    if (filter === 'agents' && !(p.category.includes('Agents') || p.technologies.includes('FastMCP'))) return false;
+    if (filter === 'ml' && !p.category.includes('Machine Learning')) return false;
 
     // Search query filter
     if (searchQuery.trim()) {
@@ -109,7 +109,7 @@ export const ProjectsApp: React.FC = () => {
             { id: 'all', label: 'All' },
             { id: 'rag', label: 'RAG Systems' },
             { id: 'agents', label: 'AI Agents' },
-            { id: 'ml', label: 'ML & Ranking' }
+            { id: 'ml', label: 'ML & Analytics' }
           ].map((tab) => (
             <button
               key={tab.id}

@@ -144,7 +144,7 @@ export const ResumeApp: React.FC = () => {
             <div className="space-y-1">
               <div className="flex justify-between font-semibold text-white">
                 <span>Centurion University of Technology and Management (CUTM)</span>
-                <span className="text-emerald-400 font-mono">CGPA: 8.32 / 10.0</span>
+                <span className="text-emerald-400 font-mono">CGPA: {PORTFOLIO_DATA.education[0].cgpa}</span>
               </div>
               <p className="text-[11px] text-zinc-400">B.Tech Computer Science & Engineering (AI & ML) • 2024–Present</p>
             </div>
@@ -200,7 +200,7 @@ export const ResumeApp: React.FC = () => {
               <span>Verified Certifications</span>
             </h3>
             <p className="text-[11px] text-zinc-300">
-              Oracle Certified Associate — Agentic AI (Oracle University), GenAI Powered Data Analytics Job Simulation (Tata / Forage), Deloitte Data Analytics Job Simulation (Deloitte / Forage), AI-Powered Smart Inventory Management System using Python (TutorialsPoint Academy • Skill India / NSDC).
+              {PORTFOLIO_DATA.certifications.map((c) => `${c.title} (${c.issuer})`).join(', ')}.
             </p>
           </div>
         </div>

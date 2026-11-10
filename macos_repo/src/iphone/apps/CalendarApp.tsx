@@ -41,13 +41,15 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 /** Portfolio milestones land on the calendar; weekday availability fills the current month. */
 const buildSeedEvents = (): CalEvent[] => {
   const seed: CalEvent[] = [
-    { id: 'm1', date: '2026-08-17', title: 'Oracle Agentic AI certification', time: '10:00', calendar: 'Certification' },
+    { id: 'm1', date: '2026-08-17', title: 'Oracle Agentic AI Foundations Associate', time: '10:00', calendar: 'Certification' },
     { id: 'm2', date: '2026-08-14', title: 'Deloitte Data Analytics simulation', time: '12:30', calendar: 'Certification' },
     { id: 'm3', date: '2026-08-12', title: 'GenAI Data Analytics simulation (Tata)', time: '09:00', calendar: 'Certification' },
     { id: 'm4', date: '2026-07-29', title: 'AI Inventory Management certificate', time: '16:00', calendar: 'Certification' },
-    { id: 'm5', date: '2026-08-01', title: 'Data Analyst internship · InternPe', time: '09:30', calendar: 'Career' },
-    { id: 'm6', date: '2026-06-01', title: 'Joined TutorialsPoint Academy', time: '11:00', calendar: 'Career' },
-    { id: 'm7', date: '2024-08-01', title: 'B.Tech CSE (AI & ML) · CUTM', time: '09:00', calendar: 'Academic' }
+    { id: 'm5', date: '2026-09-01', title: 'Adobe AI Essentials for Marketers', time: '12:00', calendar: 'Certification' },
+    { id: 'm6', date: '2026-08-10', title: 'AI/ML internship · InternPe', time: '09:30', calendar: 'Career' },
+    { id: 'm7', date: '2026-09-06', title: 'InternPe internship completion', time: '17:00', calendar: 'Career' },
+    { id: 'm8', date: '2026-05-01', title: 'TutorialsPoint 6-week training start', time: '11:00', calendar: 'Career' },
+    { id: 'm9', date: '2024-08-01', title: 'B.Tech CSE (AI & ML) · CUTM', time: '09:00', calendar: 'Academic' }
   ];
 
   const today = new Date();

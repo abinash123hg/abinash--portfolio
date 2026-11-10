@@ -10,7 +10,7 @@ export const FOLDERS_REGISTRY: FolderDefinition[] = [
   {
     id: 'folder-devtools',
     name: 'Dev Tools',
-    appIds: ['finder', 'analytics', 'systeminfo', 'utility']
+    appIds: ['finder', 'systeminfo']
   },
   {
     id: 'folder-media',

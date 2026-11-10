@@ -15,6 +15,7 @@ import {
   nextPageId
 } from '../data/ccControls';
 import { DEFAULT_HOME_LAYOUT, HomeSlot } from '../data/homeLayout';
+import { APPS_REGISTRY } from '../data/appsRegistry';
 
 export interface ToastNotification {
   id: string;
@@ -170,7 +171,11 @@ export const writeStored = (key: string, value: unknown) => {
 const getStoredCcPages = (): CcPage[] => {
   const stored = readStored<CcPage[] | null>('ios_cc_pages_v3', null);
   if (Array.isArray(stored) && stored.length > 0 && stored.every((page) => Array.isArray(page?.tiles))) {
-    return stored;
+    // Layouts saved before a control was retired can still name it.
+    return stored.map((page) => ({
+      ...page,
+      tiles: page.tiles.filter((tile) => CC_CONTROL_MAP[tile.id])
+    }));
   }
   // Migrate the flat tile list from the first Control Center build.
   const legacy = readStored<string[] | null>('ios_cc_tiles', null);
@@ -178,10 +183,12 @@ const getStoredCcPages = (): CcPage[] => {
     return [
       {
         ...DEFAULT_CC_PAGES[0],
-        tiles: legacy.map((id) => ({
-          id,
-          size: DEFAULT_CC_PAGES[0].tiles.find((tile) => tile.id === id)?.size || 'small'
-        }))
+        tiles: legacy
+          .filter((id) => CC_CONTROL_MAP[id])
+          .map((id) => ({
+            id,
+            size: DEFAULT_CC_PAGES[0].tiles.find((tile) => tile.id === id)?.size || 'small'
+          }))
       },
       ...DEFAULT_CC_PAGES.slice(1)
     ];
@@ -291,8 +298,8 @@ const BASE_STATE: OSState = {
   ccPages: getStoredCcPages(),
   activeToast: null,
   notifications: SEED_NOTIFICATIONS,
-  wallpaperId: getStoredWallpaperId('ios_wallpaper_id', 'dynamic-aurora'),
-  lockWallpaperId: getStoredWallpaperId('ios_lock_wallpaper_id', 'dynamic-aurora'),
+  wallpaperId: getStoredWallpaperId('ios_wallpaper_id_v2', 'ios-blue-satin'),
+  lockWallpaperId: getStoredWallpaperId('ios_lock_wallpaper_id_v2', 'ios-blue-satin'),
   perspectiveZoom: true,
   homePageIndex: 0,
   isHomeEditing: false,
@@ -300,7 +307,7 @@ const BASE_STATE: OSState = {
   placedWidgets: (() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem('ios_placed_widgets_v2');
+        const saved = localStorage.getItem('ios_placed_widgets_v4');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -311,7 +318,12 @@ const BASE_STATE: OSState = {
     }
     return DEFAULT_PLACED_WIDGETS;
   })(),
-  homeLayout: readStored<HomeSlot[]>('ios_home_layout_v2', DEFAULT_HOME_LAYOUT),
+  // A layout saved before an app was removed can still name it; drop those
+  // slots so the home screen falls back to the shipped arrangement.
+  homeLayout: readStored<HomeSlot[]>('ios_home_layout_v5', DEFAULT_HOME_LAYOUT).filter((slot) => {
+    if (slot.kind === 'folder') return true;
+    return APPS_REGISTRY.some((app) => app.id === slot.target);
+  }),
   iconAppearance: readStored<HomeIconAppearance>('ios_icon_appearance_v1', {
     mode: 'auto',
     tint: '#0A84FF',
@@ -323,10 +335,16 @@ const BASE_STATE: OSState = {
     font: 'rounded',
     rainbow: false
   }),
-  lockCornerButtons: readStored<LockCornerButtons>('ios_lock_corners_v1', {
-    left: 'flashlight',
-    right: 'camera'
-  }),
+  lockCornerButtons: (() => {
+    const stored = readStored<LockCornerButtons>('ios_lock_corners_v1', {
+      left: 'flashlight',
+      right: 'camera'
+    });
+    const valid = ['flashlight', 'camera', 'timer', 'notes'];
+    const clean = (value: string | null, fallback: string) =>
+      value === null || valid.includes(value) ? value : fallback;
+    return { left: clean(stored.left, 'flashlight'), right: clean(stored.right, 'camera') };
+  })(),
   passcodeEnabled: readStored<boolean>('ios_passcode_enabled_v1', false),
   isLockCustomizing: false,
   banner: null,
@@ -1137,10 +1155,10 @@ export const useOSStore = () => {
       sound.tap();
       try {
         if (target === 'both' || target === 'home') {
-          localStorage.setItem('ios_wallpaper_id', id);
+          localStorage.setItem('ios_wallpaper_id_v2', id);
         }
         if (target === 'both' || target === 'lock') {
-          localStorage.setItem('ios_lock_wallpaper_id', id);
+          localStorage.setItem('ios_lock_wallpaper_id_v2', id);
         }
       } catch {}
       setOSState((prev) => ({
@@ -1185,7 +1203,7 @@ export const useOSStore = () => {
         };
         const updated = [...prev.placedWidgets, newWidget];
         try {
-          localStorage.setItem('ios_placed_widgets_v2', JSON.stringify(updated));
+          localStorage.setItem('ios_placed_widgets_v4', JSON.stringify(updated));
         } catch {}
         return {
           ...prev,
@@ -1199,7 +1217,7 @@ export const useOSStore = () => {
       setOSState((prev) => {
         const updated = prev.placedWidgets.filter((w) => w.instanceId !== instanceId);
         try {
-          localStorage.setItem('ios_placed_widgets_v2', JSON.stringify(updated));
+          localStorage.setItem('ios_placed_widgets_v4', JSON.stringify(updated));
         } catch {}
         return { ...prev, placedWidgets: updated };
       });
@@ -1209,7 +1227,7 @@ export const useOSStore = () => {
       setOSState({ activeFolderId: id });
     },
     setHomeLayout: (layout: HomeSlot[]) => {
-      writeStored('ios_home_layout_v2', layout);
+      writeStored('ios_home_layout_v5', layout);
       setOSState({ homeLayout: layout });
     },
     moveHomeSlot: (slotId: string, page: number, col: number, row: number) => {
@@ -1224,7 +1242,7 @@ export const useOSStore = () => {
           if (target && slot.id === target.id) return { ...slot, page: moving.page, col: moving.col, row: moving.row };
           return slot;
         });
-        writeStored('ios_home_layout_v2', layout);
+        writeStored('ios_home_layout_v5', layout);
         return { ...prev, homeLayout: layout };
       });
     },

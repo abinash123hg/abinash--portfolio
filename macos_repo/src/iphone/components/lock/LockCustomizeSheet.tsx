@@ -4,9 +4,7 @@ import {
   Check,
   Flashlight,
   Camera,
-  Wallet,
   Timer,
-  Calculator,
   FileText,
   X,
   Sparkles
@@ -29,9 +27,7 @@ const COLORS = ['#ffffff', '#ffd60a', '#ff9f0a', '#ff375f', '#bf5af2', '#0a84ff'
 const CONTROL_OPTIONS: { id: string | null; label: string; icon: typeof Flashlight | null }[] = [
   { id: 'flashlight', label: 'Flashlight', icon: Flashlight },
   { id: 'camera', label: 'Camera', icon: Camera },
-  { id: 'wallet', label: 'Wallet', icon: Wallet },
   { id: 'timer', label: 'Timer', icon: Timer },
-  { id: 'calculator', label: 'Calculator', icon: Calculator },
   { id: 'notes', label: 'Notes', icon: FileText },
   { id: null, label: 'None', icon: null }
 ];

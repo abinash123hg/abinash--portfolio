@@ -2,6 +2,7 @@
 import { WidgetSize } from '../../data/widgetsRegistry';
 import { CheckCircle2 } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
+import { PORTFOLIO_DATA } from '../../data/portfolio';
 
 interface RecruiterWidgetProps {
   size: WidgetSize;
@@ -18,6 +19,7 @@ export const RecruiterWidget: React.FC<RecruiterWidgetProps> = ({ size }) => {
   const primary = isDark ? 'text-white' : 'text-zinc-900';
   const muted = isDark ? 'text-zinc-400' : 'text-zinc-600';
   const chip = isDark ? 'bg-white/5 border-white/10' : 'bg-zinc-100/90 border-zinc-200';
+  const cgpaShort = PORTFOLIO_DATA.personal.cgpa.split(' /')[0];
 
   const shellProps = {
     onClick: handleOpenRecruiter,
@@ -53,7 +55,7 @@ export const RecruiterWidget: React.FC<RecruiterWidgetProps> = ({ size }) => {
         <div className="min-w-0">
           <div className={`text-[15px] font-bold leading-tight truncate ${primary}`}>Abinash Swain</div>
           <div className={`text-[10px] mt-0.5 truncate ${muted}`}>B.Tech CSE (AI &amp; ML)</div>
-          <div className={`text-[13px] font-extrabold font-mono mt-1.5 ${primary}`}>CGPA 8.32</div>
+          <div className={`text-[13px] font-extrabold font-mono mt-1.5 ${primary}`}>CGPA {cgpaShort}</div>
         </div>
 
         <span className="self-start px-1.5 py-[1px] rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 truncate max-w-full">
@@ -82,7 +84,7 @@ export const RecruiterWidget: React.FC<RecruiterWidgetProps> = ({ size }) => {
           <p className={`text-[11px] truncate ${muted}`}>B.Tech CSE (AI &amp; Machine Learning)</p>
         </div>
         <div className="text-right shrink-0">
-          <span className={`text-[13px] font-extrabold font-mono ${primary}`}>CGPA 8.32</span>
+          <span className={`text-[13px] font-extrabold font-mono ${primary}`}>CGPA {cgpaShort}</span>
           <span className={`text-[10px] block ${muted}`}>Centurion Univ.</span>
         </div>
       </div>

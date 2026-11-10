@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDevice } from '../../context/DeviceContext';
 import { portfolioData } from '../../data/portfolioData';
 import { sound } from '../../utils/audioHaptics';
@@ -455,13 +455,136 @@ const DOCK_ITEMS: DockItemConfig[] = [
   }
 ];
 
+// --- FISHEYE MAGNIFICATION ---
+// s(d) = 1 + (S_MAX-1)·cos²(π·d / (2R)) : C1-continuous, reaches exactly 1.0 at the
+// influence radius, so tiles never pop in or out at the edge of the cursor field.
+const W_BASE = 44;            // matches w-11
+const INFLUENCE_R = 130;      // ~3 tile widths
+const S_MAX = 1.5;
+const SMOOTH_TAU = 0.05;      // seconds; exponential smoothing of the scale field
+
+const scaleForDistance = (px: number, center: number): number => {
+  const t = Math.min(Math.abs(px - center) / INFLUENCE_R, 1);
+  const c = Math.cos((Math.PI * t) / 2);
+  return 1 + (S_MAX - 1) * c * c;
+};
+
 export const DesktopDock: React.FC = () => {
-  const { windows, openDesktopWindow, focusDesktopWindow, trashItems } = useDevice();
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const { windows, openDesktopWindow, focusDesktopWindow, trashItems, settings } = useDevice();
+
+  // Magnification is off when the visitor turns it off in Settings, and with it goes the
+  // whole cursor field; Reduce Motion covers the same ground for every other surface.
+  const fieldOff = !settings.dockMagnification || settings.reduceMotion;
+
+  const railRef = useRef<HTMLDivElement>(null);
+  const boxRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const tileRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const baseLeftsRef = useRef<number[]>([]);
+  const gapsRef = useRef<number[]>([]);
+  const scalesRef = useRef<number[]>(DOCK_ITEMS.map(() => 1));
+  const pointerClientRef = useRef<number | null>(null);
+  const rafRef = useRef(0);
+  const lastTsRef = useRef(0);
+
+  // Launch bounce: fires when a window goes from closed to open, whichever surface opened it.
+  const [bouncing, setBouncing] = useState<Record<string, boolean>>({});
+  const openRef = useRef<Record<string, boolean> | null>(null);
+
+  useEffect(() => {
+    const opened: Record<string, boolean> = {};
+    DOCK_ITEMS.forEach(item => { opened[item.id] = Boolean(windows[item.id]?.isOpen); });
+    const first = openRef.current === null;
+    const started = first ? [] : Object.keys(opened).filter(id => opened[id] && !openRef.current![id]);
+    openRef.current = opened;
+    if (!started.length || !settings.dockBounce || settings.reduceMotion) return;
+    setBouncing(prev => {
+      const next = { ...prev };
+      started.forEach(id => { next[id] = true; });
+      return next;
+    });
+  }, [windows, settings.dockBounce, settings.reduceMotion]);
+
+  // Tile centres move as neighbours widen, so solve the field twice against itself.
+  const targetsFor = (px: number | null): number[] => {
+    const n = DOCK_ITEMS.length;
+    if (px === null || fieldOff || baseLeftsRef.current.length !== n) {
+      return new Array(n).fill(1);
+    }
+    const base = baseLeftsRef.current;
+    const s = new Array(n).fill(1);
+    for (let pass = 0; pass < 2; pass++) {
+      let left = base[0];
+      for (let i = 0; i < n; i++) {
+        s[i] = scaleForDistance(px, left + (W_BASE * s[i]) / 2);
+        left += W_BASE * s[i] + (gapsRef.current[i] ?? 0);
+      }
+    }
+    return s;
+  };
+
+  const tick = (ts: number) => {
+    // Re-anchor every frame: the rail grows under the cursor, so its left edge moves.
+    const rail = railRef.current;
+    const clientX = pointerClientRef.current;
+    const target = targetsFor(rail && clientX !== null ? clientX - rail.getBoundingClientRect().left : null);
+    const s = scalesRef.current;
+    const dt = lastTsRef.current ? Math.min((ts - lastTsRef.current) / 1000, 0.05) : 0.016;
+    lastTsRef.current = ts;
+    const alpha = 1 - Math.exp(-dt / SMOOTH_TAU);
+    let settled = true;
+
+    for (let i = 0; i < s.length; i++) {
+      const next = s[i] + (target[i] - s[i]) * alpha;
+      const done = Math.abs(target[i] - next) < 0.0015;
+      s[i] = done ? target[i] : next;
+      if (!done) settled = false;
+
+      const box = boxRefs.current[i];
+      if (box) {
+        box.style.width = `${W_BASE * s[i]}px`;
+        box.style.paddingTop = `${(s[i] - 1) * W_BASE}px`;
+      }
+      const tile = tileRefs.current[i];
+      if (tile) tile.style.transform = `scale(${s[i]})`;
+    }
+
+    if (settled) {
+      rafRef.current = 0;
+      lastTsRef.current = 0;
+      return;
+    }
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  const kick = () => {
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(tick);
+  };
+
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const railLeft = rail.getBoundingClientRect().left;
+    baseLeftsRef.current = DOCK_ITEMS.map((_, i) => {
+      const el = boxRefs.current[i];
+      return el ? el.getBoundingClientRect().left - railLeft : 0;
+    });
+    gapsRef.current = DOCK_ITEMS.map((_, i) =>
+      i < DOCK_ITEMS.length - 1 ? baseLeftsRef.current[i + 1] - baseLeftsRef.current[i] - W_BASE : 0
+    );
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    };
+  }, []);
+
+  // Turning the field off (or on) has to animate the rail back to its resting width.
+  useEffect(() => {
+    kick();
+  }, [fieldOff]);
 
   const handleAppClick = (item: DockItemConfig) => {
     sound.tap();
-    
+
     if (item.isExternal && item.externalUrl) {
       window.open(item.externalUrl, '_blank', 'noopener,noreferrer');
       return;
@@ -475,25 +598,25 @@ export const DesktopDock: React.FC = () => {
     }
   };
 
+  const handlePointerMove = (e: React.PointerEvent) => {
+    pointerClientRef.current = e.clientX;
+    kick();
+  };
+
   return (
     <div className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 select-none">
-      <div 
-        onMouseLeave={() => setHoveredIdx(null)}
-        className="relative px-4 py-2.5 rounded-[24px] bg-white/15 dark:bg-black/25 backdrop-blur-[28px] saturate-150 border border-white/30 dark:border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.25)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-end gap-3 transition-all"
+      <div
+        ref={railRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => { pointerClientRef.current = null; kick(); }}
+        className="relative px-4 py-2.5 rounded-[24px] bg-white/15 dark:bg-black/25 mac-glass border border-white/30 dark:border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.25)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-end gap-3"
       >
         {/* Soft reflection line on Dock surface */}
         <div className="absolute inset-x-4 top-[1px] h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none" />
 
         {DOCK_ITEMS.map((app, idx) => {
           const win = windows[app.id];
-          const isOpen = win && win.isOpen;
-          const isHovered = hoveredIdx === idx;
-          const isNeighbor = hoveredIdx !== null && Math.abs(hoveredIdx - idx) === 1;
-
-          let scaleClass = 'scale-100';
-          if (isHovered) scaleClass = 'scale-125 -translate-y-2';
-          else if (isNeighbor) scaleClass = 'scale-110 -translate-y-1';
-
+          const isActive = Boolean(win && win.isOpen);
           const IconComponent = app.renderIcon;
 
           return (
@@ -504,22 +627,41 @@ export const DesktopDock: React.FC = () => {
               )}
 
               <div
-                className="relative flex flex-col items-center group"
-                onMouseEnter={() => setHoveredIdx(idx)}
+                ref={el => { boxRefs.current[idx] = el; }}
+                className="relative shrink-0 flex flex-col items-center group"
+                style={{ width: W_BASE }}
               >
                 {/* Tooltip Label */}
                 <div className="absolute -top-9 px-2.5 py-1 rounded-lg bg-neutral-900/95 text-white text-[11px] font-semibold border border-neutral-700/80 shadow-2xl opacity-0 group-hover:opacity-100 transition-all pointer-events-none whitespace-nowrap z-50">
                   {app.name} {app.isTrash && trashItems.length > 0 ? `(${trashItems.length})` : ''}
                 </div>
 
-                {/* App Icon Button */}
+                {/* App Icon Button: layout stays at 44px, magnification is transform-only */}
                 <button
+                  ref={el => { tileRefs.current[idx] = el; }}
+                  data-dock-app-id={app.id}
                   onClick={() => handleAppClick(app)}
-                  className={`w-11 h-11 p-0.5 flex items-center justify-center transition-all duration-150 cursor-pointer ${scaleClass}`}
+                  className="w-11 h-11 p-0 shrink-0 flex items-center justify-center cursor-pointer will-change-transform"
+                  style={{ transformOrigin: 'bottom center', transform: 'translateZ(0)' }}
                   title={app.name}
                 >
-                  <div className="w-full h-full relative drop-shadow-[0_6px_12px_rgba(0,0,0,0.25)] flex items-center justify-center">
-                    <IconComponent className="w-full h-full" />
+                  <div
+                    data-dock-icon={app.id}
+                    className={`w-full h-full relative drop-shadow-[0_6px_12px_rgba(0,0,0,0.25)] flex items-center justify-center ${
+                      bouncing[app.id] ? 'dock-bounce' : ''
+                    }`}
+                    onAnimationEnd={() =>
+                      setBouncing(prev => {
+                        if (!(app.id in prev)) return prev;
+                        const next = { ...prev };
+                        delete next[app.id];
+                        return next;
+                      })
+                    }
+                  >
+                    <div className="w-full h-full" style={{ clipPath: 'url(#mac-squircle-clip)' }}>
+                      <IconComponent className="w-full h-full" />
+                    </div>
                     {app.isTrash && trashItems.length > 0 && (
                       <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-[9px] font-bold flex items-center justify-center text-white border border-black/40 shadow-sm">
                         {trashItems.length}
@@ -528,10 +670,10 @@ export const DesktopDock: React.FC = () => {
                   </div>
                 </button>
 
-                {/* Active Dot Indicator */}
+                {/* Active Dot Indicator: stays lit while the window is minimised */}
                 <div
                   className={`w-1.5 h-1.5 rounded-full mt-1 transition-all ${
-                    isOpen ? 'bg-neutral-900 dark:bg-white shadow-xs' : 'bg-transparent'
+                    isActive ? 'bg-neutral-900 dark:bg-white shadow-xs' : 'bg-transparent'
                   }`}
                 />
               </div>

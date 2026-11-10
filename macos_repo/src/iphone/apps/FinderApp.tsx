@@ -18,10 +18,10 @@ const FILES: Record<string, FileItem[]> = {
     {
       id: 'f1',
       name: PORTFOLIO_DATA.personal.resumeFileName,
-      size: '142 KB',
-      date: 'Sep 12, 2026',
+      size: '25 KB',
+      date: 'Nov 08, 2026',
       category: 'PDF Document',
-      content: `Official Candidate Resume for Abinash Swain.\nTarget: LLM Engineer – RAG, AI Assistants & Knowledge Systems.\nCGPA: 8.32 / 10.0 (Centurion University).`
+      content: `Official Candidate Resume for Abinash Swain.\nTarget: AI/ML Developer — RAG, Document AI & Predictive Systems.\nCGPA: ${PORTFOLIO_DATA.personal.cgpa} (Centurion University).`
     },
     {
       id: 'f2',
@@ -35,11 +35,11 @@ const FILES: Record<string, FileItem[]> = {
   Projects: [
     {
       id: 'f3',
-      name: 'docurag_pipeline.py',
+      name: 'doculens_rag_pipeline.py',
       size: '34 KB',
       date: 'Aug 28, 2026',
       category: 'Python Source',
-      content: `Hybrid retrieval: Reciprocal Rank Fusion (BM25 + BAAI/bge-large-en-v1.5) + FlashRank Cross-Encoder re-ranking.`
+      content: `Local RAG pipeline: PyMuPDF text + Tesseract OCR extraction, nomic-embed-text embeddings into a FAISS index, qwen2.5:3b via Ollama answering only from retrieved chunks with page citations.`
     },
     {
       id: 'f4',
@@ -53,11 +53,11 @@ const FILES: Record<string, FileItem[]> = {
   Certificates: [
     {
       id: 'f5',
-      name: 'Oracle_Agentic_AI_1Z0-1135-25.pdf',
+      name: 'Oracle_Agentic_AI_Foundations_Associate.pdf',
       size: '1.2 MB',
       date: 'Aug 17, 2026',
       category: 'Credential File',
-      content: `Oracle Certified Associate — Agentic AI credential issued to Abinash Swain.`
+      content: `Oracle Agentic AI Certified Foundations Associate — Certificate of Recognition issued to Abinash Swain, credential 103519150AAI26OFA.`
     },
     {
       id: 'f6',
@@ -77,11 +77,27 @@ const FILES: Record<string, FileItem[]> = {
     },
     {
       id: 'f8',
-      name: 'TutorialsPoint_Smart_Inventory_ML.pdf',
+      name: 'TutorialsPoint_Smart_Inventory_Python.pdf',
       size: '1.1 MB',
       date: 'Jul 29, 2026',
       category: 'Credential File',
-      content: `AI-Powered Smart Inventory Management System using Python certified by TutorialsPoint Academy & Skill India / NSDC.`
+      content: `Certificate of Completion — AI-Powered Smart Inventory Management System using Python, TutorialsPoint Academy. Verify at verify.tutorialspoint.com with number TP-1OTGS7EX.`
+    },
+    {
+      id: 'f9',
+      name: 'Adobe_AI_Essentials_For_Marketers.pdf',
+      size: '610 KB',
+      date: 'Sep 01, 2026',
+      category: 'Credential File',
+      content: `Adobe Certificate of Completion — "AI essentials for marketers: mindset, use cases and workflows", issued 1 September 2026.`
+    },
+    {
+      id: 'f10',
+      name: 'InternPe_Internship_Completion.pdf',
+      size: '392 KB',
+      date: 'Sep 06, 2026',
+      category: 'Credential File',
+      content: `InternPe Internship Completion Certificate, CID IPI#87258 — 10 August to 06 September 2026, domain AI & Machine Learning + Data Science & Analytics.`
     }
   ]
 };

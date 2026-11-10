@@ -2,6 +2,7 @@ import React from 'react';
 import { AppDefinition } from '../../types';
 import { HomeIconAppearance } from '../../store/useOSStore';
 import { AppIconGlyph } from '../ui/AppIconGlyph';
+import { APP_ICON_ART } from './AppIconArt';
 
 /** Mix a hex colour toward black so tinted icons keep the iOS two-tone squircle. */
 const shade = (hex: string, amount: number) => {
@@ -70,6 +71,10 @@ export const IconSurface: React.FC<IconSurfaceProps> = ({
 }) => {
   const { mode, tint } = appearance;
   const tinted = mode === 'tinted';
+  // Flat vector artwork (original per-app drawings) replaces the generic
+  // gradient + glyph pair unless the user picked Tinted mode.
+  const art = tinted ? undefined : APP_ICON_ART[app.id];
+  const ArtSvg = art?.Svg;
 
   return (
     <div
@@ -85,7 +90,7 @@ export const IconSurface: React.FC<IconSurfaceProps> = ({
     >
       <div
         className={`ios-app-tile absolute inset-0 overflow-hidden flex items-center justify-center text-white ${
-          tinted ? '' : `bg-gradient-to-b ${app.gradient}`
+          tinted || art ? '' : `bg-gradient-to-b ${app.gradient}`
         }`}
         style={{
           // The home-screen CSS gives every .ios-app-tile the icon size, which
@@ -99,11 +104,13 @@ export const IconSurface: React.FC<IconSurfaceProps> = ({
           ['--ios-icon-glyph' as string]: '52%',
           ...(tinted
             ? { backgroundImage: `linear-gradient(180deg, ${tint} 0%, ${shade(tint, 0.26)} 100%)` }
-            : {}),
+            : art
+              ? { background: art.bg }
+              : {}),
           ...SQUIRCLE_MASK_STYLE
         }}
       >
-        <AppIconGlyph name={app.iconName} className="text-white" />
+        {ArtSvg ? <ArtSvg /> : <AppIconGlyph name={app.iconName} className="text-white" />}
         {mode === 'dark' && (
           <span
             aria-hidden

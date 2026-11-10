@@ -111,15 +111,6 @@ export const APPS_REGISTRY: AppDefinition[] = [
     badge: 1
   },
   {
-    id: 'messages',
-    name: 'Messages',
-    subtitle: 'Recruiter Chats',
-    iconName: 'MessageSquareText',
-    gradient: 'from-green-400 to-green-600',
-    category: 'system',
-    badge: 3
-  },
-  {
     id: 'notes',
     name: 'Notes',
     subtitle: 'AI Research Log',
@@ -134,14 +125,6 @@ export const APPS_REGISTRY: AppDefinition[] = [
     iconName: 'Calendar',
     gradient: 'from-rose-400 to-red-600',
     category: 'system'
-  },
-  {
-    id: 'analytics',
-    name: 'Analytics',
-    subtitle: 'Profile Stats',
-    iconName: 'BarChart3',
-    gradient: 'from-indigo-400 to-violet-600',
-    category: 'utility'
   },
   {
     id: 'finder',
@@ -208,14 +191,6 @@ export const APPS_REGISTRY: AppDefinition[] = [
     category: 'media'
   },
   {
-    id: 'utility',
-    name: 'Utility',
-    subtitle: 'QR & Token Calc',
-    iconName: 'Wrench',
-    gradient: 'from-slate-500 to-zinc-700',
-    category: 'utility'
-  },
-  {
     id: 'systeminfo',
     name: 'System',
     subtitle: 'About iPhone 15',
@@ -238,53 +213,5 @@ export const APPS_REGISTRY: AppDefinition[] = [
     iconName: 'Trash2',
     gradient: 'from-zinc-500 to-zinc-700',
     category: 'system'
-  },
-  {
-    id: 'phone',
-    name: 'Phone',
-    subtitle: 'Calls & Keypad',
-    iconName: 'Phone',
-    gradient: 'from-green-400 to-emerald-600',
-    category: 'system'
-  },
-  {
-    id: 'clock',
-    name: 'Clock',
-    subtitle: 'World, Alarms, Timers',
-    iconName: 'Clock',
-    gradient: 'from-zinc-600 to-black',
-    category: 'utility'
-  },
-  {
-    id: 'calculator',
-    name: 'Calculator',
-    subtitle: 'Quick Math',
-    iconName: 'Calculator',
-    gradient: 'from-zinc-500 to-zinc-800',
-    category: 'utility'
-  },
-  {
-    id: 'weather',
-    name: 'Weather',
-    subtitle: 'Bengaluru Forecast',
-    iconName: 'CloudSun',
-    gradient: 'from-sky-400 to-blue-700',
-    category: 'utility'
-  },
-  {
-    id: 'maps',
-    name: 'Maps',
-    subtitle: 'Places & Routes',
-    iconName: 'Map',
-    gradient: 'from-teal-400 to-emerald-700',
-    category: 'utility'
-  },
-  {
-    id: 'wallet',
-    name: 'Wallet',
-    subtitle: 'Cards & Passes',
-    iconName: 'Wallet',
-    gradient: 'from-zinc-800 to-black',
-    category: 'utility'
   }
 ];

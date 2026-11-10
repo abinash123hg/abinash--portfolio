@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { portfolioData } from '../../data/portfolioData';
+import { Swash } from '../ui/Swash';
 import { sound } from '../../utils/audioHaptics';
 import { useDevice } from '../../context/DeviceContext';
 import { setOSState } from '../../iphone/store/useOSStore';
@@ -144,7 +145,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSys
 
       <header className="portfolio-header">
         <nav className="portfolio-nav" aria-label="Main">
-          <a className="portfolio-brand" href="#home" onClick={(e) => { e.preventDefault(); navigateTo('home'); }}>Abinash Swain</a>
+          <a className="portfolio-brand" href="#home" onClick={(e) => { e.preventDefault(); navigateTo('home'); }}><Swash>Abinash Swain</Swash></a>
 
           <div className="portfolio-desktop-links">
             {navItems.map((item) => (
@@ -242,7 +243,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSys
             )}
 
             <p className="portfolio-eyebrow">AI/ML developer · RAG, LLMs, MCP &amp; data analytics</p>
-            <h1>Abinash Swain</h1>
+            <h1><Swash scale="display" initial>Abinash Swain</Swash></h1>
             <p className="portfolio-hero-lead">Building practical AI systems from data to intelligent decisions.</p>
             <p className="portfolio-hero-description">
               I build AI and data-driven applications with machine learning, LLMs, RAG, MCP, AI agents, and data
@@ -292,8 +293,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSys
                   <dd>B.Tech CSE — AI &amp; ML<span>{portfolioData.college}</span></dd>
                 </div>
                 <div>
-                  <dt>Now</dt>
-                  <dd>Data Analyst Intern<span>InternPe · Aug 2026 — present</span></dd>
+                  <dt>Experience</dt>
+                  <dd>{portfolioData.experience[0]?.role}<span>{portfolioData.experience[0]?.company} · {portfolioData.experience[0]?.period}</span></dd>
                 </div>
                 <div>
                   <dt>Focus</dt>
@@ -312,7 +313,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSys
       <footer className="portfolio-footer">
         <div className="portfolio-footer-inner">
           <div>
-            <span className="portfolio-footer-name">Abinash Swain</span>
+            <span className="portfolio-footer-name"><Swash>Abinash Swain</Swash></span>
             <span className="portfolio-footer-role">AI/ML Developer · RAG · LLMs · MCP · Data Analytics</span>
           </div>
           <div className="portfolio-footer-links">

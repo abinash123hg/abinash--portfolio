@@ -72,7 +72,7 @@ export const WIDGETS_REGISTRY: WidgetDefinition[] = [
     title: 'Now Building',
     homeLabel: 'Building',
     category: 'Portfolio',
-    description: 'Active technical sprint: DocuRAG hybrid search & FastMCP agent tool server.',
+    description: 'Active technical sprint: local RAG document Q&A & FastMCP agent tool server.',
     supportedSizes: ['medium', 'large'],
     defaultSize: 'medium',
     appId: 'projects'
@@ -83,7 +83,7 @@ export const WIDGETS_REGISTRY: WidgetDefinition[] = [
     title: 'Recent Projects',
     homeLabel: 'Projects',
     category: 'Portfolio',
-    description: 'Interactive launcher for DocuRAG, FastMCP Server, and NeuralRank.',
+    description: 'Interactive launcher for DocuLens, the handwriting agent, and the FastMCP server.',
     supportedSizes: ['medium', 'large'],
     defaultSize: 'medium',
     appId: 'projects'
@@ -94,7 +94,7 @@ export const WIDGETS_REGISTRY: WidgetDefinition[] = [
     title: 'Recruiter Brief',
     homeLabel: 'Recruiter',
     category: 'Portfolio',
-    description: 'Executive snapshot of candidate credentials, CGPA 8.32, and 2027 availability.',
+    description: 'Executive snapshot of candidate credentials, CGPA 9.01, and 2027 availability.',
     supportedSizes: ['medium', 'large'],
     defaultSize: 'medium',
     appId: 'recruiter'
@@ -122,20 +122,6 @@ export const DEFAULT_PLACED_WIDGETS: PlacedWidget[] = [
     instanceId: 'widget-recruiter-1',
     widgetId: 'widget-recruiter-glance',
     type: 'recruiter_glance',
-    size: 'medium',
-    page: 1
-  },
-  {
-    instanceId: 'widget-battery-1',
-    widgetId: 'widget-battery',
-    type: 'battery',
-    size: 'small',
-    page: 1
-  },
-  {
-    instanceId: 'widget-now-building-1',
-    widgetId: 'widget-now-building',
-    type: 'now_building',
     size: 'medium',
     page: 1
   },

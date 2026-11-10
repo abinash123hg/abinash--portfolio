@@ -74,11 +74,32 @@ export const DesktopMenuBar: React.FC<{
       if (menuBarRef.current && !menuBarRef.current.contains(e.target as Node)) {
         setAppleMenuOpen(false);
         setActiveMenu(null);
+        const panel = document.querySelector('[data-control-center]');
+        if (!panel?.contains(e.target as Node)) setControlCenterOpen(false);
       }
     };
     window.addEventListener('mousedown', handleClickOutside);
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Escape belongs to the menu bar while one of its overlays is open. Capture phase, because the
+  // shell's own window listener reads "nothing open" and treats it as a request to leave the desktop.
+  useEffect(() => {
+    if (!controlCenterOpen && !appleMenuOpen && !activeMenu) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const target = e.target as Element | null;
+      const inChrome = menuBarRef.current?.contains(target) || !!target?.closest('[data-control-center]');
+      if (!inChrome) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setControlCenterOpen(false);
+      setAppleMenuOpen(false);
+      setActiveMenu(null);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [controlCenterOpen, appleMenuOpen, activeMenu]);
 
   const currentWindow = activeDesktopWindowId ? windows[activeDesktopWindowId] : null;
   const appTitle = currentWindow ? currentWindow.title.split('\u2014')[0].trim() : 'Finder';
@@ -121,7 +142,7 @@ export const DesktopMenuBar: React.FC<{
     <>
       <header 
         ref={menuBarRef}
-        className="h-7 w-full bg-white/40 dark:bg-black/40 backdrop-blur-2xl border-b border-black/10 dark:border-white/10 px-4 flex items-center justify-between text-[13px] text-neutral-800 dark:text-neutral-200 select-none z-40 relative shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors"
+        className="h-7 w-full bg-white/40 dark:bg-black/40 mac-glass border-b border-black/10 dark:border-white/10 px-4 flex items-center justify-between text-[13px] text-neutral-800 dark:text-neutral-200 select-none z-40 relative shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors"
       >
         <div className="flex min-w-0 items-center gap-2">
           <div className="relative">
@@ -145,7 +166,7 @@ export const DesktopMenuBar: React.FC<{
 
             {appleMenuOpen && (
               <div 
-                className="absolute top-6 left-0 w-60 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-3xl border border-white/80 dark:border-neutral-700/80 rounded-[10px] shadow-[0_16px_36px_rgba(0,0,0,0.35)] p-1.5 z-50 text-[12px] text-neutral-800 dark:text-neutral-200 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
+                className="absolute top-6 left-0 w-60 bg-white/95 dark:bg-neutral-900/95 mac-glass border border-white/80 dark:border-neutral-700/80 rounded-[10px] shadow-[0_16px_36px_rgba(0,0,0,0.35)] p-1.5 z-50 text-[12px] text-neutral-800 dark:text-neutral-200 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
                 onClick={(e) => e.stopPropagation()}
               >
                 <button onClick={() => { sound.tap(); openDesktopWindow('about'); setAppleMenuOpen(false); }} className="w-full text-left px-2.5 py-1 rounded-md hover:bg-[#007aff] hover:text-white transition-colors cursor-pointer font-medium">About This Portfolio (Abinash)</button>
@@ -190,7 +211,7 @@ export const DesktopMenuBar: React.FC<{
 
                 {activeMenu === item && (
                   <div 
-                    className="absolute top-6 left-0 w-64 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-3xl border border-white/80 dark:border-neutral-700/80 rounded-[10px] shadow-[0_16px_36px_rgba(0,0,0,0.35)] p-1.5 z-50 text-[12px] text-neutral-800 dark:text-neutral-200 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute top-6 left-0 w-64 bg-white/95 dark:bg-neutral-900/95 mac-glass border border-white/80 dark:border-neutral-700/80 rounded-[10px] shadow-[0_16px_36px_rgba(0,0,0,0.35)] p-1.5 z-50 text-[12px] text-neutral-800 dark:text-neutral-200 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {item === 'File' && (

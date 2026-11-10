@@ -12,6 +12,17 @@ export interface Wallpaper {
 export const WALLPAPERS: Wallpaper[] = [
   // iPhone-inspired layered wallpapers: lightweight CSS gradients keep the preview fast and offline.
   {
+    id: 'ios-blue-satin',
+    name: 'Blue Satin',
+    category: 'dynamic',
+    className: '',
+    dominantColor: '#1e3a8a',
+    textColor: 'light',
+    thumbnailStyle:
+      "url('/assets/wallpapers/ios-blue-satin.jpg') center / cover no-repeat, linear-gradient(160deg, #1e3a8a 0%, #3b4fd8 45%, #7d9bff 100%)",
+    description: 'Folded blue satin lightfield, an original artwork in the iPhone wallpaper style'
+  },
+  {
     id: 'ios-blue-ripple',
     name: 'Blue Ripple',
     category: 'dynamic',

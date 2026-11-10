@@ -2,30 +2,30 @@ import { PortfolioData } from '../types';
 
 export const portfolioData: PortfolioData = {
   name: 'Abinash Swain',
-  title: 'AI/ML Developer (RAG & Neural Networks)',
-  headline: 'AI/ML Developer building RAG systems, neural-network models, and practical predictive pipelines',
-  targetRole: 'AI/ML Developer (RAG & Neural Networks)',
-  availabilityStatus: 'Open to AI/ML internships, technical collaborations, and data science opportunities',
+  title: 'AI/ML Developer (RAG, OCR & Machine Learning)',
+  headline: 'AI/ML Developer building local RAG systems, OCR and document-AI pipelines, and practical predictive models',
+  targetRole: 'AI/ML Developer — RAG, Document AI & Predictive Systems',
+  availabilityStatus: 'Open to AI/ML engineering roles, technical collaborations, and data science opportunities',
   aiDisclosure: 'I use AI tools to assist with ideation, drafting, and code scaffolding. All architectural decisions, end-to-end implementations, and evaluation benchmarks are 100% my own.',
-  bio: 'B.Tech Computer Science and Engineering student specializing in Artificial Intelligence and Machine Learning at Centurion University of Technology and Management. I build end-to-end machine learning pipelines, neural-network classifiers, RAG systems, and actionable data products.',
-  aboutEditorial: `I am an AI/ML Developer focused on turning complex data into predictive systems and practical insights. My work spans Retrieval-Augmented Generation (RAG), neural networks, supervised learning, exploratory data analysis, and production-minded model workflows.
+  bio: 'B.Tech Computer Science and Engineering student specializing in Artificial Intelligence and Machine Learning at Centurion University of Technology and Management. I build end-to-end machine learning pipelines, local RAG and OCR document-AI systems, and actionable data products.',
+  aboutEditorial: `I am an AI/ML Developer focused on turning complex documents and data into predictive systems and practical insights. My work spans Retrieval-Augmented Generation (RAG), OCR and handwriting recognition, supervised learning, exploratory data analysis, and production-minded model workflows.
 
-I am currently expanding my real-world experience through roles at InternPe and TutorialsPoint Academy, while pursuing industry certifications in Agentic AI, Claude platforms, communication, and modern cloud AI tooling.
+I am currently expanding my real-world experience through a 6-week training program at TutorialsPoint Academy and an AI/ML internship at InternPe, alongside certifications in agentic AI foundations and applied generative-AI workflows.
 
-Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering internships, technical collaborations, and data science opportunities.`,
+Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering roles, technical collaborations, and data science opportunities.`,
   location: 'Bhubaneswar, Odisha, India',
   email: 'swainabinash839@gmail.com',
   phone: '+91-7077475818',
   github: 'https://github.com/abinash123hg',
   linkedin: 'https://www.linkedin.com/in/abinash-swain-a941a3330',
-  cgpa: '8.32 / 10.0',
+  cgpa: '9.01 / 10.0',
   college: 'Centurion University of Technology and Management (CUTM)',
   
   quickStats: [
-    { label: 'Current Role', value: 'AI/ML Developer', subtext: 'RAG & Neural Networks' },
-    { label: 'Primary Focus', value: 'Predictive ML', subtext: 'Classification & Regression' },
-    { label: 'RAG Systems', value: 'Active', subtext: 'Vector Search & Grounding' },
-    { label: 'Certifications', value: '8+', subtext: 'Oracle, Anthropic, TCS iON, TutorialsPoint, InternPe' }
+    { label: 'Current Role', value: 'AI/ML Developer', subtext: 'RAG, OCR & Machine Learning' },
+    { label: 'Primary Focus', value: 'Document AI', subtext: 'Local RAG & Handwriting OCR' },
+    { label: 'Predictive ML', value: 'Active', subtext: 'Classification & Regression' },
+    { label: 'Certifications', value: '6', subtext: 'Oracle, Adobe, Tata, Deloitte, TutorialsPoint, InternPe' }
   ],
 
   projects: [
@@ -47,15 +47,14 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
         'Streamlit dashboard generation'
       ],
       metrics: [
-        { label: 'Workflow Style', value: 'MLOps' },
-        { label: 'Vector Search', value: 'ChromaDB' },
-        { label: 'LLM Runtime', value: 'Ollama' },
-        { label: 'Interface', value: 'MCP' }
+        { label: 'MCP Tools', value: '9 registered' },
+        { label: 'Transport', value: 'stdio / JSON-RPC' },
+        { label: 'Clients', value: 'VS Code / Cursor / Claude' },
+        { label: 'Vector Store', value: 'ChromaDB' }
       ],
-      technologies: ['Python', 'Pandas', 'NumPy', 'Scikit-learn', 'ChromaDB', 'RAG', 'Ollama', 'FastMCP', 'Streamlit', 'Matplotlib', 'Jinja2'],
+      technologies: ['Python', 'Pandas', 'NumPy', 'Scikit-learn', 'ChromaDB', 'RAG', 'Ollama', 'FastMCP', 'Streamlit', 'Matplotlib', 'Seaborn'],
       githubUrl: 'https://github.com/abinash123hg/agentic-mlops-mcp-engine.git',
       image: '/assets/projects/mlops.avif',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true,
       color: '#007aff',
       iconName: 'Sparkles',
@@ -91,218 +90,134 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
       }
     },
     {
-      id: 'docurag-engine',
-      title: 'DocuRAG — Multimodal Document RAG & Knowledge Engine',
+      id: 'doculens-vision-rag',
+      title: 'Retrieval-Augmented Vision AI Assistant (DocuLens)',
       category: 'LLM & RAG Systems',
-      subtitle: 'Enterprise Knowledge Retrieval Engine with Hybrid Search & Cross-Encoder Re-Ranking',
-      description: 'High-precision RAG pipeline over complex technical PDFs, financial reports, and system RFCs utilizing parent-child chunking, BM25 + dense embedding hybrid search, and cross-encoder re-ranking.',
-      longDescription: 'Engineered an enterprise-grade document intelligence platform designed to eliminate hallucinations when querying multi-column PDFs, tables, and nested technical diagrams. Implemented a two-stage retrieval pipeline combining sparse lexical search (BM25) with dense semantic embeddings (text-embedding-3-large), fused through Reciprocal Rank Fusion (RRF) and scored via a FlashRank cross-encoder before context injection.',
+      subtitle: 'Fully local RAG question-answering over PDFs and scanned images, with page-level citations and a strict refusal path.',
+      description: 'A document Q&A system that runs entirely offline. PyMuPDF reads native PDF text, Tesseract OCR transcribes scans and images and pdfplumber picks up tables; chunks are embedded with nomic-embed-text into a FAISS index, and qwen2.5:3b through Ollama answers only from the retrieved evidence — or refuses when the evidence is not there.',
+      longDescription: 'Built a retrieval-augmented vision assistant that answers questions over mixed document sets (born-digital PDFs, scanned pages, images and tables) with no cloud API and no API key. Extraction is routed per page type, chunks keep their page number through indexing, retrieval runs dense FAISS similarity search with a reranking stage, and generation is gated: if no chunk clears the similarity threshold the model is never called and the system returns a fixed refusal. Every multi-digit figure in a draft answer must appear in the retrieved evidence or the draft is rejected.',
       highlights: [
-        'Parent-child document hierarchy preserving table structure and section headers',
-        'Hybrid retrieval (BM25 sparse + dense embeddings) with Reciprocal Rank Fusion (RRF)',
-        'Cross-encoder re-ranking step reducing hallucination rate by 42%',
-        'Direct bounding-box page citations and chunk provenance inspection'
+        'Native PDF pages come from the text layer and never pass through OCR',
+        'Scanned pages and images are transcribed with Tesseract, tables with pdfplumber',
+        'Dense embedding retrieval with a lightweight reranking step before the prompt is built',
+        'Page-level citations are assembled server-side from the retrieved sections, so page numbers cannot be invented',
+        'Every multi-digit figure in a draft answer must appear in the evidence or the draft is rejected',
+        'When no chunk clears the similarity threshold the model is never called and the system refuses'
       ],
       metrics: [
-        { label: 'Context Precision', value: '94.2%' },
-        { label: 'Retrieval NDCG@5', value: '0.912' },
-        { label: 'Hallucination Reduction', value: '42%' },
-        { label: 'End-to-End Latency', value: '< 580ms' }
+        { label: 'Runtime', value: '100% local' },
+        { label: 'Answer model', value: 'qwen2.5:3b' },
+        { label: 'Embedding model', value: 'nomic-embed-text' },
+        { label: 'Vector index', value: 'FAISS' }
       ],
-      technologies: ['Python', 'FastAPI', 'LlamaIndex', 'Qdrant / ChromaDB', 'Sentence Transformers', 'BM25', 'FlashRank', 'React'],
-      githubUrl: 'https://github.com/abinash123hg/Document-RAG-Agent',
-      image: '/assets/projects/documentrag.avif',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
+      technologies: ['Python', 'FastAPI', 'RAG', 'FAISS', 'Ollama', 'nomic-embed-text', 'qwen2.5:3b', 'PyMuPDF', 'Tesseract OCR', 'pdfplumber', 'HTML/CSS/JavaScript'],
+      githubUrl: 'https://github.com/abinash123hg/retrieval-augmented-vision-ai-assistant',
       featured: true,
       color: '#10b981',
-      iconName: 'FileSpreadsheet',
+      iconName: 'ScanText',
       caseStudy: {
-        summary: 'A production-grade document intelligence engine utilizing hybrid retrieval and cross-encoder re-ranking to deliver grounded answers over complex multi-page enterprise PDFs with page citations.',
-        contextProblem: 'Standard naive vector search fails on technical documents containing tables, acronyms, and split paragraphs. Dense embeddings alone miss exact part numbers and financial balances, leading to hallucinated synthesis in 30%+ of complex queries.',
-        role: 'Lead AI Engineer: Designed document ingestion pipelines, implemented hybrid retrieval fusion algorithms, tuned cross-encoder re-ranking models, and built the citation verification UI.',
+        summary: 'An offline document Q&A system that answers only from retrieved evidence, cites real page numbers, verifies every number against the source, and refuses when the evidence is not there.',
+        contextProblem: 'A small local language model answering over mixed PDFs and scans will happily produce fluent, wrong answers: OCR scrambles born-digital text, citations can be invented, and numbers can be hallucinated. The challenge was to keep a 3-billion-parameter local model from inventing facts without a cloud API and without fine-tuning, while still giving a reviewer an answer traceable to a specific page.',
+        role: 'Solo AI/ML Engineer: built the document extraction and routing layer, the chunking and FAISS indexing pipeline, the retrieval and reranking stages, the grounding prompt and verification gates, and the FastAPI backend behind the browser frontend.',
         architecturePoints: [
-          { label: 'Document Parser & Ingestion', detail: 'Layout-aware PDF parsing extracting text, markdown tables, and headers into parent document blocks with child 128-token semantic chunks.' },
-          { label: 'Hybrid Retrieval Engine', detail: 'Parallel execution of BM25 sparse keyword search and Qdrant dense vector search, merged via Reciprocal Rank Fusion (RRF with k=60).' },
-          { label: 'Cross-Encoder Re-ranking', detail: 'Top-25 retrieved candidate chunks scored by a cross-encoder model (ms-marco-MiniLM-L-6-v2) to select the optimal top-4 high-relevance context windows.' },
-          { label: 'Grounded Answer Generation', detail: 'Strict structured generation prompt with page citation markers ([Doc 1, Page 4]) and source confidence thresholds.' }
+          { label: 'Extraction & Routing', detail: 'PDF or image upload kept isolated per document. Native text layers read with PyMuPDF, tables with pdfplumber, scans and images transcribed with Tesseract OCR.' },
+          { label: 'Chunking & Indexing', detail: 'Text chunked with page numbers carried through so every chunk keeps its source, embedded with nomic-embed-text and stored in a FAISS vector index.' },
+          { label: 'Retrieval & Reranking', detail: 'FAISS similarity search followed by a reranking stage; if no chunk clears the similarity threshold the pipeline stops and refuses instead of prompting the model.' },
+          { label: 'Grounded Generation & Verification', detail: 'qwen2.5:3b on Ollama answers from the retrieved evidence under a 16-rule grounding prompt, then numeric verification and server-side page citations before the answer is returned.' }
         ],
         ragDecisions: {
-          ingestionChunking: 'Parent-child chunking strategy: 1024-token parent context windows indexed with 128-token child search chunks to maintain broad context while enabling fine-grained search matching.',
-          embeddingVectorDb: 'Qdrant vector database paired with BGE-large-en-v1.5 1024-dim embeddings and HNSW graph indexing.',
-          retrievalStrategy: 'Hybrid Search (0.5 BM25 + 0.5 Dense Vector) combined with Reciprocal Rank Fusion (RRF) and Cross-Encoder re-ranking down to Top-4 passages.',
-          promptStreamingStrategy: 'System prompt enforcing chain-of-thought citation verification, outputting inline references and confidence scores.'
+          ingestionChunking: 'Page-aware chunking: extraction is routed by page type (text layer, scan, table) and each chunk keeps the page number it came from so citations stay traceable.',
+          embeddingVectorDb: 'nomic-embed-text embeddings run locally through Ollama and stored in a FAISS dense index — no hosted embedding API and no keys.',
+          retrievalStrategy: 'Dense FAISS similarity search with a reranking step before prompt assembly, plus a similarity threshold that triggers refusal instead of a weak answer.',
+          promptStreamingStrategy: 'A 16-rule grounding prompt restricts the model to retrieved evidence; draft answers then pass numeric verification, and citations are attached server-side rather than generated by the model.'
         },
         challengesTradeoffs: [
-          { challenge: 'Cross-encoders introduce ~180ms latency overhead during query-time re-ranking', solution: 'Employed FlashRank (ONNX quantized cross-encoder) reducing re-ranking latency from 180ms to 32ms with negligible loss in ranking fidelity.', tradeoff: 'Slightly higher server RAM footprint for holding the ONNX runtime model in memory.' },
-          { challenge: 'Tables formatted in PDF multi-columns become scrambled in standard naive text extractors', solution: 'Utilized PyMuPDF markdown table extraction and metadata tagging for table rows before chunking.', tradeoff: 'Increased document ingestion time by ~1.2s per 50-page document.' }
+          { challenge: 'OCR degrades accuracy on PDFs that already carry a clean text layer', solution: 'Route each page by type: PyMuPDF for native text, Tesseract only for scans and images, pdfplumber for tables.', tradeoff: 'Routing adds per-page inspection logic, but born-digital documents keep exact text and scans still get handled.' },
+          { challenge: 'A local 3B model invents numbers and page references when evidence is thin', solution: 'Layered controls — evidence gating, a 16-rule grounding prompt, numeric verification against the evidence, server-side citations and a fixed refusal sentence.', tradeoff: 'The system declines some answerable questions when retrieval is weak. Refusing was chosen over guessing, and the repository documents hallucination as reduced, not eliminated.' }
         ],
         resultsImpact: [
-          { metric: '94.2%', label: 'Context Precision', businessOutcome: 'Top 4 chunks contained relevant answers in 94.2% of complex technical queries.' },
-          { metric: '-42%', label: 'Hallucination Rate', businessOutcome: 'Verified against synthetic ground-truth question-answer benchmarks on 500 pages of technical documentation.' },
-          { metric: '<580ms', label: 'E2E Response Time', businessOutcome: 'Sub-second response time enabling interactive exploratory knowledge search.' }
+          { metric: '0', label: 'External API Calls', businessOutcome: 'Extraction, embedding, retrieval and generation all run on the local machine, so documents never leave it.' },
+          { metric: '5', label: 'Layered Hallucination Controls', businessOutcome: 'Evidence gating, grounding prompt, numeric verification, server-side citations and refusal.' },
+          { metric: 'Page-level', label: 'Traceable Citations', businessOutcome: 'Answers arrive with source pages assembled server-side, so a reviewer can check each claim.' }
         ],
         evalFramework: [
-          { name: 'Context Recall & Precision', score: '0.942', methodology: 'Ragas evaluation dataset covering 200 question-answer ground truth pairs.' },
-          { name: 'Faithfulness', score: '0.971', methodology: 'Automated LLM-as-a-judge prompt consistency checks.' },
-          { name: 'NDCG@5 Ranking', score: '0.912', methodology: 'Normalized Discounted Cumulative Gain against manual expert ranking.' }
+          { name: 'Offline Answer Harness', score: 'evaluation/evaluate.py', methodology: 'Scores answers against fixed question sets over generated reports, invoices, catalogues and a maintenance manual.' },
+          { name: 'API Tests', score: 'pytest', methodology: 'pytest suite covering the FastAPI routes.' },
+          { name: 'Grounding Behaviour', score: 'Refusal path', methodology: 'Checked that low-similarity queries return the refusal sentence without calling the model, and that numbers absent from evidence are rejected.' }
         ]
       }
     },
     {
-      id: 'team-copilot-agent',
-      title: 'TeamCopilot — Autonomous Engineering & Support Copilot',
-      category: 'AI Assistants & Agents',
-      subtitle: 'Multi-Tool Agentic RAG Copilot for Automated Incident Triage & Runbook Resolution',
-      description: 'Autonomous engineering assistant connecting vector search over internal runbooks with live API tool calling (GitHub PRs, Jira tickets, Slack threads) to accelerate incident triage.',
-      longDescription: 'Designed and deployed an agentic workflow automating incident response for engineering and support teams. The copilot dynamically decomposes user queries into multi-step execution plans, performs tool-augmented retrieval across GitHub PRs, Jira tickets, and Confluence runbooks, and drafts verified root-cause hypotheses with human-in-the-loop escalation.',
+      id: 'handwriting-document-agent',
+      title: 'Document Understanding Agent for Handwritten Text',
+      category: 'AI / Machine Learning',
+      subtitle: 'Private, offline document Q&A that reads handwritten pages with TrOCR, gated by OCR confidence and claim-by-claim verification.',
+      description: 'A local document Q&A agent built around handwriting recognition. Pages are preprocessed (binarize, deskew, line segmentation), read by TrOCR for handwriting and Tesseract for printed scans, indexed in ChromaDB, retrieved through dense + BM25 + cross-encoder reranking, and answered claim by claim with cited excerpts. No API key appears anywhere in the repository.',
+      longDescription: 'Engineered a private document-understanding pipeline for handwritten and printed pages. Each page is routed to the cheapest reliable reader first — an existing text layer to PyMuPDF, a printed scan to Tesseract, and only a failed Tesseract attempt to TrOCR. Recognized text is normalized, chunked and indexed in ChromaDB; retrieval fuses dense and BM25 candidates with Reciprocal Rank Fusion and reranks them with an ms-marco cross-encoder. Answers are generated claim by claim against the retrieved excerpts, with OCR confidence gating and per-claim verification deciding whether the system answers or refuses.',
       highlights: [
-        'LangGraph stateful agent loop with multi-step reasoning and dynamic tool selection',
-        'Tool integrations: Jira ticket search, GitHub PR commits, Runbook vector lookup',
-        'Confidence score gating: queries with <80% certainty route to human escalation',
-        '68% reduction in mean time to acknowledge (MTTA) for recurring incident tickets'
+        'Routing is decided per page: a real text layer goes to PyMuPDF, a printed scan to Tesseract, and only a failed Tesseract attempt reaches TrOCR',
+        'A standalone image is read by both engines and stored as two page records, so the printed and handwritten halves are both kept',
+        'Reciprocal Rank Fusion merges dense ChromaDB and BM25 candidates before an ms-marco cross-encoder reranks them relative to the best score',
+        'Repeated header, footer and URL-only lines are dropped before indexing so boilerplate cannot be retrieved and cited',
+        'Whole-document requests skip ranking and take one chunk from each equal slice of the document in reading order',
+        'Eight independent hallucination blocks, each covered by a test, including stale-vector purge and OCR confidence gating'
       ],
       metrics: [
-        { label: 'MTTA Time Reduction', value: '68%' },
-        { label: 'Tool Calling Accuracy', value: '96.8%' },
-        { label: 'Autonomous Resolution Rate', value: '74.5%' },
-        { label: 'Human-in-the-Loop Gating', value: '< 80% Conf' }
+        { label: 'Handwriting model', value: 'TrOCR base' },
+        { label: 'Synthetic page CER', value: '0.017' },
+        { label: 'Retrieval', value: 'Dense + BM25 + RRF' },
+        { label: 'API keys', value: 'None — offline' }
       ],
-      technologies: ['Python', 'LangGraph', 'FastAPI', 'PostgreSQL / pgvector', 'Redis', 'Tool Calling', 'Next.js', 'Docker'],
-      githubUrl: 'https://github.com/abinash123hg/team-copilot-agent',
-      image: '/assets/projects/teamcopilot.avif',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
+      technologies: ['Python', 'FastAPI', 'PyTorch', 'TrOCR', 'Tesseract OCR', 'PyMuPDF', 'OpenCV', 'ChromaDB', 'BM25', 'Cross-Encoder Reranking', 'Sentence-Transformers', 'RAG'],
+      githubUrl: 'https://github.com/abinash123hg/document-understanding-agent',
       featured: true,
       color: '#8b5cf6',
-      iconName: 'Radio',
+      iconName: 'PenTool',
       caseStudy: {
-        summary: 'An agentic RAG copilot that orchestrates dynamic tool calling across GitHub, Jira, and internal runbooks to automate 74% of engineering incident triage workflows.',
-        contextProblem: 'Support and on-call engineers waste 35% of their shifts searching across siloed tools (Jira, GitHub, Slack, Confluence) to diagnose known bugs and locate corresponding deployment PRs or runbook fixes.',
-        role: 'End-to-End System Architect & AI Engineer: Implemented LangGraph state machine, designed tool schemas and validation hooks, established confidence scoring gates, and engineered the incident triage dashboard.',
+        summary: 'An offline document agent that reads handwritten pages with TrOCR, retrieves through hybrid dense + BM25 search with cross-encoder reranking, and verifies answers claim by claim before citing them.',
+        contextProblem: 'Handwriting breaks naive OCR pipelines, and TrOCR is slow enough that running it on every page of a scan is impractical. The harder problem was trust: a recognition error becomes a confident wrong answer unless the pipeline gates on OCR confidence and checks each claim against the source.',
+        role: 'Solo AI/ML Engineer: implemented the page routing and preprocessing pipeline, the TrOCR and Tesseract recognition stages, ChromaDB indexing, hybrid retrieval with RRF fusion and cross-encoder reranking, and the per-claim verification layer with its test suite.',
         architecturePoints: [
-          { label: 'Agent State Machine', detail: 'LangGraph-powered directed acyclic graph (DAG) maintaining conversational memory, tool execution state, and dynamic retry loops.' },
-          { label: 'Dynamic Tool Suite', detail: 'Structured tool registry with JSON Schema definitions for GitHub PR search, Jira issue lookup, and pgvector runbook semantic search.' },
-          { label: 'Verification & Confidence Gate', detail: 'Self-reflection node that evaluates retrieved context sufficiency and generates a confidence score before drafting final response.' },
-          { label: 'Human-in-the-Loop Handoff', detail: 'Automatic Slack/Jira escalation trigger when confidence drops below 0.80 or high-severity production flags are detected.' }
+          { label: 'Page Routing & Preprocessing', detail: 'Image loading and per-page routing, then binarization, deskewing and line segmentation before recognition.' },
+          { label: 'Recognition', detail: 'TrOCR-base reads handwritten lines; Tesseract handles printed scans; PyMuPDF covers pages that already carry a text layer.' },
+          { label: 'Indexing & Hybrid Retrieval', detail: 'Normalized text chunked and embedded into ChromaDB; dense and BM25 candidates merged by Reciprocal Rank Fusion, then reranked by an ms-marco cross-encoder.' },
+          { label: 'Verification & Answers', detail: 'OCR confidence gating plus claim-by-claim verification against retrieved excerpts; each accepted claim is returned with a citation, otherwise the system refuses.' }
         ],
         ragDecisions: {
-          ingestionChunking: 'Automated CI/CD webhook pipeline parsing Markdown runbooks and Jira post-mortems into semantic task-oriented chunks with metadata tagging (service name, error code, on-call team).',
-          embeddingVectorDb: 'PostgreSQL with pgvector extension using HNSW indexing for unified transactional data and vector search.',
-          retrievalStrategy: 'Metadata-filtered vector search combined with dynamic tool execution arguments generated by LLM function calling.',
-          promptStreamingStrategy: 'ReAct (Reason + Act) prompting with structured JSON output formatting and real-time execution step streaming.'
+          ingestionChunking: 'Recognized text is normalized, boilerplate (repeated headers, footers, URL-only lines) is stripped, and remaining content is chunked per page record so printed and handwritten readings stay separate.',
+          embeddingVectorDb: 'Sentence-Transformers embeddings stored in ChromaDB, with a stale-vector purge covered by its own test so removed content cannot still be retrieved.',
+          retrievalStrategy: 'Dense ChromaDB candidates and BM25 lexical candidates fused with Reciprocal Rank Fusion, then an ms-marco cross-encoder reranks the merged list relative to the best score. Whole-document queries bypass ranking and sample one chunk per equal slice in reading order.',
+          promptStreamingStrategy: 'Generation is per claim rather than per draft: each claim is verified against retrieved evidence before it is accepted, with citations attached to the claims that pass.'
         },
         challengesTradeoffs: [
-          { challenge: 'Agent loops getting stuck in infinite tool retries when APIs return empty results', solution: 'Enforced maximum recursion depth of 3 tool iterations with exponential backoff and automatic human fallback.', tradeoff: 'Early exit prevents exhaustive searching in ambiguous edge-cases, but ensures zero runaway API token costs.' },
-          { challenge: 'Tool parameter hallucination (e.g. passing invalid repo names or date ranges)', solution: 'Implemented Pydantic schema validation layers before tool dispatch with automated error reflection feedback into the prompt.', tradeoff: 'Adds ~15ms schema validation step prior to external API invocation.' }
+          { challenge: 'TrOCR costs roughly 11 seconds for a five-line handwritten page and about three minutes for a printed one, so a 40-page scan left on the handwriting path would run for hours', solution: 'Try Tesseract first and reach TrOCR only when it fails, with an OCR page cap on the handwriting path.', tradeoff: 'Printed content loses the chance at TrOCR-level accuracy in exchange for tractable runtime.' },
+          { challenge: 'Whole-draft verification discarded an answer as soon as one part of it was wrong', solution: 'Split verification to run claim by claim so a partially correct answer keeps its supported claims.', tradeoff: 'More verification calls per answer, and the system still refuses entirely when no claim is supported.' }
         ],
         resultsImpact: [
-          { metric: '68%', label: 'MTTA Reduction', businessOutcome: 'Reduced median incident triage time from 22 minutes to 7 minutes.' },
-          { metric: '74.5%', label: 'Auto Resolution', businessOutcome: '74.5% of recurring tickets resolved without requiring senior engineer intervention.' },
-          { metric: '96.8%', label: 'Tool Call Accuracy', businessOutcome: 'High tool precision across 300 test cases with zero catastrophic API mutations.' }
+          { metric: '0.017', label: 'Synthetic Page CER', businessOutcome: 'On the shipped synthetic handwriting page: 5 of 5 lines segmented, 0.017 character error rate, 0.204 word error rate, 0.993 mean token confidence.' },
+          { metric: '6 → 11-12 / 19', label: 'Answered Questions', businessOutcome: 'Per-claim verification replaced whole-draft verification and lifted answered questions on a 13-page scanned deck, with 0 answers carrying page-layout junk (previously 3 of 13).' },
+          { metric: 'None', label: 'API Keys Required', businessOutcome: 'Recognition, embedding, retrieval and generation all run offline, so private documents stay on the machine.' }
         ],
         evalFramework: [
-          { name: 'Tool Selection Precision', score: '0.968', methodology: 'Evaluated across 300 multi-intent test scenarios.' },
-          { name: 'Task Completion Rate', score: '0.914', methodology: 'Percentage of incident simulations successfully diagnosed end-to-end.' },
-          { name: 'Hallucination Mitigation', score: '0.991', methodology: 'Verification node checks that all cited commit hashes and ticket IDs exist in live databases.' }
+          { name: 'Handwriting Accuracy', score: 'CER / WER', methodology: 'tools/evaluate_handwriting.py measures character and word error rate on synthetic handwriting pages. No accuracy number is claimed for real human handwriting because none has been measured against a transcript.' },
+          { name: 'Pipeline & API Tests', score: 'pytest', methodology: 'Separate pytest suites for the FastAPI surface and the document pipeline, including the eight hallucination blocks.' },
+          { name: 'Answer Coverage', score: '19-question set', methodology: 'Answered-question count tracked on a 13-page scanned deck before and after the per-claim verification change.' }
         ]
       }
-    },
-    {
-      id: 'neuralrank-explain',
-      title: 'NeuralRank & Explain — Two-Stage Search Ranking with LLM Attribution',
-      category: 'ML Ranking & Search',
-      subtitle: 'High-Throughput Neural Candidate Retrieval & Gradient Boosted Re-Ranking with LLM Explanations',
-      description: 'Two-stage search and recommendation engine combining fast bi-encoder candidate retrieval with an XGBoost/LambdaMART ranking model and an LLM natural-language explanation layer.',
-      longDescription: 'Built an end-to-end search ranking pipeline that balances millisecond-level retrieval latency with human-interpretable reasoning. The first stage uses dense vector search over a 100k item catalog, followed by a LambdaMART gradient-boosted decision tree for precision re-ranking. A lightweight LLM then streams real-time "Why this matches your query" explanations for top items.',
-      highlights: [
-        'Two-stage architecture: Bi-encoder vector retrieval (top-100) + LambdaMART re-ranking (top-10)',
-        'Achieved NDCG@10 of 0.892 on search relevance evaluation benchmarks',
-        'Streaming LLM explanation generator producing concise justifications within 120ms token budget',
-        'Measured +19.4% click-through rate (CTR) uplift in simulated user preference testing'
-      ],
-      metrics: [
-        { label: 'NDCG@10 Score', value: '0.892' },
-        { label: 'CTR Improvement', value: '+19.4%' },
-        { label: 'P95 Latency', value: '< 65ms' },
-        { label: 'Catalog Scale', value: '100,000+ Items' }
-      ],
-      technologies: ['Python', 'PyTorch', 'Scikit-learn', 'XGBoost / LightGBM', 'Faiss', 'Hugging Face Transformers', 'FastAPI', 'Streamlit'],
-      githubUrl: 'https://github.com/abinash123hg/neuralrank-explain',
-      image: '/assets/projects/neuralrank.avif',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
-      featured: true,
-      color: '#f59e0b',
-      iconName: 'TrendingUp',
-      caseStudy: {
-        summary: 'A two-stage search ranking system combining dense vector candidate generation and LambdaMART re-ranking with streaming LLM natural language explanations, achieving 0.892 NDCG@10.',
-        contextProblem: 'Standard semantic search systems either suffer from high latency (heavy cross-encoders) or poor transparency (black-box similarity numbers). Users struggle to understand why specific items were ranked, resulting in lower conversion and engagement.',
-        role: 'ML & Search Engineer: Built the two-stage retrieval pipeline, engineered ranking features, trained LambdaMART models on click-log data, and integrated the streaming LLM explanation layer.',
-        architecturePoints: [
-          { label: 'Stage 1: Candidate Generation', detail: 'Faiss HNSW dense vector indexing retrieving top-100 candidates from 100k items in under 8ms using bi-encoder embeddings.' },
-          { label: 'Stage 2: Precision Re-ranking', detail: 'LambdaMART model evaluating 28 hand-crafted features (BM25 score, semantic cosine similarity, category match, popularity, recency) to re-order top-10.' },
-          { label: 'Stage 3: LLM Explanation Layer', detail: 'Distilled LLM conditioned on top feature attributions to stream 1-sentence explanations (e.g. "Matches your query for low-latency RAG with native Python support").' }
-        ],
-        ragDecisions: {
-          ingestionChunking: 'Item catalog structured into dense metadata attributes (title, specifications, taxonomy, user reviews) and converted into vector embeddings with Faiss indexing.',
-          embeddingVectorDb: 'Faiss IVFFlat index with 1024 clusters for sub-10ms candidate retrieval across 100k items.',
-          retrievalStrategy: 'Two-stage retrieval: Dense bi-encoder retrieval (k=100) -> LambdaMART feature-based re-ranking (k=10).',
-          promptStreamingStrategy: 'Fast structured prompt with low temperature (0.2) streaming 15-20 token explanation snippets within 120ms.'
-        },
-        challengesTradeoffs: [
-          { challenge: 'Generating LLM explanations for all top-10 items without introducing query delay', solution: 'Asynchronously generated explanations only for the viewport top-3 visible items while caching common query-item explanation pairs in Redis.', tradeoff: 'Items 4-10 load explanation chips lazily upon user hover or scroll.' },
-          { challenge: 'Balancing relevance vs novelty in ranking recommendations', solution: 'Added an exploration penalty feature in LambdaMART loss function to diversify top results across distinct product categories.', tradeoff: 'Slight 0.01 dip in raw offline relevance score in exchange for +19.4% higher user interaction diversity.' }
-        ],
-        resultsImpact: [
-          { metric: '0.892', label: 'NDCG@10 Benchmark', businessOutcome: 'Top 10 search results significantly outperformed baseline BM25 (0.714) and pure vector search (0.802).' },
-          { metric: '+19.4%', label: 'CTR Uplift', businessOutcome: 'User engagement increased significantly when items featured clear natural-language explanation badges.' },
-          { metric: '<65ms', label: 'P95 Search Latency', businessOutcome: 'Production-ready throughput capable of handling 500+ requests per second.' }
-        ],
-        evalFramework: [
-          { name: 'NDCG@10 Ranking Metric', score: '0.892', methodology: 'Evaluated against 1,000 human-annotated search query benchmarks.' },
-          { name: 'MRR (Mean Reciprocal Rank)', score: '0.835', methodology: 'First relevant item positioned within top 1.2 results on average.' },
-          { name: 'Explanation Faithfulness', score: '0.985', methodology: 'LLM explanation verified against actual product attribute truth tables.' }
-        ]
-      }
-    },
-    {
-      id: '5g-kpi-management',
-      title: '5G Small-Cell Network KPI Anomaly Predictor',
-      category: 'AI / Machine Learning',
-      subtitle: 'NOC Dashboard for 5G SLA Compliance & Network Slice Forecasting',
-      description: 'Streamlit Network Operations Center (NOC) dashboard predicting 5G Service Level Agreement (SLA) compliance across network slices (eMBB, URLLC, mMTC, HC) using a Random Forest classifier with 96.2% accuracy.',
-      longDescription: 'Engineered an end-to-end telemetry preprocessing and predictive intelligence pipeline for modern 5G cellular topologies. The model analyzes macro, micro, and pico cell radio telemetry across 10 vital KPIs including downlink/uplink throughput, jitter, latency, packet loss, handovers, RSRP/RSRQ, and PRB utilization to proactively flag SLA degradation before subscriber impact.',
-      highlights: [
-        'Trained 100-estimator Random Forest on 5,000 small-cell telemetry records',
-        'Achieved 96.2% accuracy and 96.5% F1-score with 80/20 stratified validation',
-        'StandardScaler + OneHotEncoder pipeline across 10 network performance KPIs',
-        'Interactive 3D small-cell topology visualization with fully local inference'
-      ],
-      metrics: [
-        { label: 'Classification Accuracy', value: '96.2%' },
-        { label: 'Macro/Micro/Pico Cells', value: '5,000 Records' },
-        { label: 'F1 Score', value: '96.5%' },
-        { label: 'Network Slices', value: '4 (eMBB, URLLC, mMTC, HC)' }
-      ],
-      technologies: ['Python', 'Random Forest', 'Scikit-learn', 'Streamlit', 'NumPy', 'Matplotlib', '3D Visuals'],
-      githubUrl: 'https://github.com/abinash123hg/5g-network-kpi-ai',
-      image: '/assets/projects/5g-kpi.avif',
-      liveDemoUrl: 'https://5gkpi.netlify.app',
-      featured: false,
-      color: '#3b82f6',
-      iconName: 'Radio'
     }
   ],
 
   certificates: [
     {
       id: 'cert-oracle-agentic',
-      title: 'Oracle Certified Associate — Agentic AI',
-      issuer: 'Oracle / Oracle University',
+      title: 'Oracle Agentic AI Certified Foundations Associate',
+      issuer: 'Oracle University',
       date: 'August 17, 2026',
       credentialId: '103519150AAI26OFA',
       verificationUrl: 'https://catalog-education.oracle.com',
       badge: 'Oracle Certified',
       category: 'Cloud & AI',
-      description: 'Official credential validating enterprise Agentic AI workflows, autonomous agent orchestration, vector embeddings, retrieval pipelines, and Oracle Cloud Infrastructure (OCI) generative AI services.',
+      description: 'Oracle Certified Foundations Associate — Certificate of Recognition for the Agentic AI program, covering autonomous agent design, OCI generative AI services, structured tool calling, and agentic planning.',
       skills: ['Agentic AI Workflows', 'Oracle Cloud (OCI)', 'Autonomous AI Agents', 'LLM Orchestration', 'Enterprise AI Ops'],
       imageSrc: 'assets/certifications/oracle_page-0001.jpg'
     },
@@ -311,11 +226,10 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
       title: 'AI Essentials for Marketers: Mindset, Use Cases and Workflows',
       issuer: 'Adobe',
       date: 'September 1, 2026',
-      credentialId: 'ADOBE-AI-2026-09-01',
       verificationUrl: 'https://learning.adobe.com',
       badge: 'Adobe Certified',
       category: 'Cloud & AI',
-      description: 'Credential from Adobe validating foundational mindset, enterprise use cases, prompt engineering strategies, and generative workflows for modern marketing and AI workflows.',
+      description: 'Adobe Certificate of Completion for "AI essentials for marketers: mindset, use cases and workflows", issued 1 September 2026, covering foundational AI mindset, enterprise use cases, prompt strategies, and generative workflows.',
       skills: ['Generative AI Workflows', 'Prompt Design', 'Adobe AI Ecosystem', 'Marketing Automation'],
       imageSrc: 'assets/certifications/Adobe.jpg'
     },
@@ -348,46 +262,28 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
     {
       id: 'cert-skill-india-inventory',
       title: 'AI-Powered Smart Inventory Management System using Python',
-      issuer: 'TutorialsPoint Academy • Skill India / NSDC',
+      issuer: 'TutorialsPoint Academy',
       date: 'July 29, 2026',
       credentialId: 'TP-1OTGS7EX',
       verificationUrl: 'https://verify.tutorialspoint.com',
-      badge: 'Skill India / NSDC Certified',
+      badge: 'TutorialsPoint Verified',
       category: 'Industry Training',
-      description: 'Completed intensive 6-week online training on TutorialsPoint Academy covering AI-driven inventory demand forecasting, pattern detection algorithms, automated replenishment pipelines, and ISO 9001/27001 compliant workflows.',
-      skills: ['Python Inventory AI', 'Demand Forecasting', 'Pattern Detection', 'Workflow Automation'],
+      description: 'Certificate of Completion dated 29 July 2026 for the AI-powered smart inventory management system course in Python, covering inventory data analysis, pattern detection and workflow automation. Verifiable at verify.tutorialspoint.com with number TP-1OTGS7EX.',
+      skills: ['Python', 'Inventory Data Analysis', 'Pattern Detection', 'Workflow Automation'],
       imageSrc: 'assets/certifications/internship_tutorialspoint_page-0001.jpg'
     },
     {
       id: 'cert-internpe-data-analyst',
-      title: 'Data Analyst Internship Certificate',
+      title: 'Internship Completion Certificate — AI/ML Intern',
       issuer: 'InternPe',
-      date: 'July 15, 2026',
+      date: 'September 6, 2026',
+      credentialId: 'IPI#87258',
+      verificationUrl: 'https://internpe.in/verify.html',
       badge: 'InternPe Internship',
       category: 'Industry Training',
-      description: 'Completed a practical data analytics and predictive modeling internship with InternPe, focused on exploratory analysis and machine learning workflows.',
-      skills: ['Data Analytics', 'Exploratory Data Analysis', 'Predictive Modeling', 'Machine Learning'],
+      description: 'InternPe internship completion certificate (CID IPI#87258) for 10 August – 06 September 2026. Domain: AI & Machine Learning + Data Science & Analytics, covering exploratory analysis and machine learning workflows.',
+      skills: ['AI & Machine Learning', 'Data Science & Analytics', 'Exploratory Data Analysis', 'Predictive Modeling'],
       imageSrc: 'assets/certifications/internpay.png'
-    },
-    {
-      id: 'cert-anthropic-claude-platforms',
-      title: 'Core Claude Platforms, APIs, and AI Agent Automation',
-      issuer: 'Anthropic',
-      date: '2026',
-      badge: 'Anthropic Certified',
-      category: 'Cloud & AI',
-      description: 'Professional certification covering Claude platforms, APIs, and AI agent automation workflows.',
-      skills: ['Claude Platforms', 'Anthropic APIs', 'AI Agent Automation', 'Prompt Engineering']
-    },
-    {
-      id: 'cert-tcs-ion-communication',
-      title: 'Communication and Interview Skills',
-      issuer: 'TCS iON',
-      date: '2026',
-      badge: 'Professional Development',
-      category: 'Industry Training',
-      description: 'Professional development certification focused on communication and interview readiness.',
-      skills: ['Communication', 'Interview Skills', 'Professional Development']
     }
   ],
 
@@ -397,12 +293,12 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
       degree: 'B.Tech in Computer Science & Engineering (AI & ML Specialization)',
       institution: 'Centurion University of Technology and Management (CUTM)',
       location: 'Bhubaneswar, Odisha, India',
-      score: 'Currently pursuing',
-      scoreLabel: 'Computer Science & Engineering',
+      score: '9.01 / 10.0',
+      scoreLabel: 'CGPA',
       period: 'August 2024 - Present',
       highlights: [
         'Specialization in Artificial Intelligence and Machine Learning',
-        'Coursework spanning neural networks, predictive modeling, data analysis, and software development'
+        'Focus areas: RAG architectures, deep learning, natural language processing, OCR & document AI, data structures'
       ]
     },
     {
@@ -410,8 +306,8 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
       degree: 'Higher Secondary School Certificate (+2 Science)',
       institution: 'Royal Higher Secondary Education, Bhubaneswar',
       location: 'Bhubaneswar, Odisha',
-      score: 'Mathematics and Computer Science',
-      scoreLabel: 'Higher Secondary Education',
+      score: '78%',
+      scoreLabel: 'Percentage',
       period: 'August 2022 - February 2024',
       highlights: [
         'Mathematics and Computer Science foundation'
@@ -423,7 +319,7 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
       institution: 'Maa Pandarshila High School, Narendrapur',
       location: 'Kendrapara, Odisha',
       score: 'Completed',
-      scoreLabel: 'Secondary Education',
+      scoreLabel: 'Result',
       period: 'September 2021 - February 2022',
       highlights: [
         'Built an early foundation in logical data analysis and technical problem-solving'
@@ -434,15 +330,15 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
   experience: [
     {
       id: 'exp-internpe',
-      role: 'Data Analyst Intern',
+      role: 'AI/ML Intern',
       company: 'InternPe',
       location: 'Bhubaneswar',
-      period: 'August 2026 - Present',
+      period: 'August - September 2026 (4-Week Program)',
       type: 'Internship',
-      offerId: 'INPE0645607',
+      offerId: 'IPI#87258',
       responsibilities: [
+        '4-week AI/ML internship running 10 August – 06 September 2026 (Offer ID: IPI#87258)',
         'Build end-to-end data preprocessing and exploratory data analysis workflows',
-        'Develop a breast cancer classification system using Python and neural networks',
         'Build an IPL match predictor using preprocessing, feature engineering, and one-hot encoding',
         'Develop used-car price regression and diabetes risk prediction models',
         'Use Python, Pandas, NumPy, Scikit-learn, Matplotlib, Seaborn, and Google Colab'
@@ -451,76 +347,114 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
     },
     {
       id: 'exp-tutorialspoint',
-      role: 'AI/ML Developer (RAG, Fine-Tuning & Deep Learning)',
+      role: 'AI-Powered Smart Inventory Management System — 6-Week Training',
       company: 'TutorialsPoint Academy',
       location: 'Remote',
-      period: 'June 2026 - Present',
-      type: 'Developer',
+      period: 'May - July 2026',
+      type: 'Training Program',
       responsibilities: [
-        'Develop an AI-powered Smart Inventory Management System using deep learning and semantic intelligence',
-        'Execute supervised fine-tuning on open-source LLMs for warehouse terminology and operations tracking',
-        'Design a RAG framework with vector search over corporate inventory logs',
-        'Engineer neural networks for product demand forecasting and safety-stock workflows',
-        'Tune token embeddings and similarity thresholds to improve retrieval precision and reduce hallucinations',
-        'Build data orchestration pipelines for model evaluation and production deployment'
+        'Completed a 6-week intensive training program building an AI-powered inventory management system in Python',
+        'Covered inventory data analysis, pattern detection and workflow automation',
+        'Certificate of Completion dated 29 July 2026, verifiable at verify.tutorialspoint.com (Certificate No. TP-1OTGS7EX)'
       ],
-      skills: ['Python', 'RAG', 'Fine-Tuning', 'Deep Learning', 'Vector Databases', 'Embeddings', 'Demand Forecasting']
+      skills: ['Python', 'Data Analysis', 'Pattern Detection', 'Workflow Automation']
     }
   ],
 
   skills: [
     {
-      name: 'LLM & RAG Systems',
+      name: 'Programming & Foundations',
       color: '#007AFF',
-      icon: 'Sparkles',
-      skills: [
-        { name: 'RAG Architecture', level: 95, tag: 'Core' },
-        { name: 'RAG & Vector Search', level: 92, tag: 'Core' },
-        { name: 'LlamaIndex & LangChain', level: 92, tag: 'Framework' },
-        { name: 'Vector DBs (Qdrant/Chroma/Faiss)', level: 90, tag: 'Database' },
-        { name: 'Hybrid Search (Dense + BM25)', level: 92, tag: 'Retrieval' },
-        { name: 'Cross-Encoder Re-Ranking', level: 88, tag: 'Ranking' },
-        { name: 'Ragas Evaluation Suite', level: 90, tag: 'Evals' }
-      ]
-    },
-    {
-      name: 'AI Agents & Tool Calling',
-      color: '#AF52DE',
-      icon: 'Layers',
-      skills: [
-        { name: 'LangGraph State Machines', level: 90, tag: 'Agents' },
-        { name: 'Function Calling & Tool Schemas', level: 94, tag: 'APIs' },
-        { name: 'Gemini 2.5 Flash SDK', level: 96, tag: 'LLM' },
-        { name: 'Prompt Engineering & Grounding', level: 95, tag: 'Tuning' },
-        { name: 'Human-in-the-Loop Safeguards', level: 88, tag: 'Safety' },
-        { name: 'Anthropic APIs & MCP', level: 84, tag: 'Advanced AI' },
-        { name: 'Amazon Bedrock & Vertex AI', level: 80, tag: 'Cloud AI' }
-      ]
-    },
-    {
-      name: 'Machine Learning & Ranking',
-      color: '#34C759',
-      icon: 'Brain',
-      skills: [
-        { name: 'Python, Java & SQL', level: 96, tag: 'Languages' },
-        { name: 'Scikit-Learn & PyTorch', level: 92, tag: 'ML' },
-        { name: 'Neural Networks & Deep Learning', level: 88, tag: 'Deep Learning' },
-        { name: 'XGBoost & LambdaMART', level: 88, tag: 'Ranking' },
-        { name: 'Pandas & Data Cleansing', level: 95, tag: 'Data' },
-        { name: 'Stratified Validation & ROC-AUC', level: 92, tag: 'Metrics' }
-      ]
-    },
-    {
-      name: 'Full-Stack & Native UI',
-      color: '#FF9500',
       icon: 'Code2',
       skills: [
-        { name: 'React 18 & TypeScript', level: 92, tag: 'Frontend' },
-        { name: 'Apple HIG Design Systems', level: 94, tag: 'macOS/iOS' },
-        { name: 'Tailwind CSS & Motion', level: 95, tag: 'Styling' },
-        { name: 'Express.js & SSE Streaming', level: 90, tag: 'Backend' },
-        { name: 'FastAPI & REST APIs', level: 92, tag: 'Backend' },
-        { name: 'VS Code & Google Colab', level: 94, tag: 'Tooling' }
+        { name: 'Python', level: 95, tag: 'Core' },
+        { name: 'SQL', level: 80 },
+        { name: 'Java', level: 65 },
+        { name: 'C/C++', level: 65 },
+        { name: 'Git & GitHub', level: 80 },
+        { name: 'REST APIs', level: 80 }
+      ]
+    },
+    {
+      name: 'Data Analysis & Visualization',
+      color: '#34C759',
+      icon: 'BarChart3',
+      skills: [
+        { name: 'Pandas & NumPy', level: 95, tag: 'Core' },
+        { name: 'Exploratory Data Analysis', level: 95, tag: 'Core' },
+        { name: 'Data Cleaning', level: 80 },
+        { name: 'Statistical Analysis', level: 80 },
+        { name: 'Matplotlib', level: 80 },
+        { name: 'Seaborn', level: 80 },
+        { name: 'Streamlit', level: 80 }
+      ]
+    },
+    {
+      name: 'Machine Learning',
+      color: '#AF52DE',
+      icon: 'Cpu',
+      skills: [
+        { name: 'Scikit-learn', level: 95, tag: 'Core' },
+        { name: 'Random Forest', level: 95, tag: 'Core' },
+        { name: 'Predictive Modeling', level: 80 },
+        { name: 'Feature Engineering', level: 80 },
+        { name: 'Model Evaluation', level: 80 },
+        { name: 'Neural Networks', level: 80 },
+        { name: 'PyTorch', level: 80 }
+      ]
+    },
+    {
+      name: 'LLM, RAG & OCR',
+      color: '#FF9500',
+      icon: 'Sparkles',
+      skills: [
+        { name: 'Retrieval-Augmented Generation (RAG)', level: 95, tag: 'Core' },
+        { name: 'FAISS', level: 95, tag: 'Core' },
+        { name: 'Ollama (Local LLMs)', level: 95, tag: 'Core' },
+        { name: 'Hallucination Prevention', level: 95, tag: 'Core' },
+        { name: 'TrOCR (Handwriting)', level: 80, tag: 'OCR' },
+        { name: 'ChromaDB', level: 80 },
+        { name: 'Embedding Models', level: 80 },
+        { name: 'BM25 Retrieval', level: 80 },
+        { name: 'Cross-Encoder Reranking', level: 80 },
+        { name: 'Tesseract OCR', level: 80 },
+        { name: 'PyMuPDF', level: 80 }
+      ]
+    },
+    {
+      name: 'Backend & AI Agents',
+      color: '#0A84FF',
+      icon: 'Layers',
+      skills: [
+        { name: 'FastAPI', level: 95, tag: 'Backend' },
+        { name: 'Model Context Protocol (FastMCP)', level: 80, tag: 'Agents' },
+        { name: 'AI Agents & Tool Calling', level: 80 },
+        { name: 'React', level: 65 }
+      ]
+    },
+    {
+      name: 'Databases & Tools',
+      color: '#5AC8FA',
+      icon: 'Database',
+      skills: [
+        { name: 'MySQL', level: 80 },
+        { name: 'SQLite', level: 80 },
+        { name: 'Jupyter Notebook', level: 80 },
+        { name: 'Google Colab', level: 80 },
+        { name: 'VS Code', level: 80 }
+      ]
+    },
+    {
+      name: 'Soft Skills',
+      color: '#FF2D55',
+      icon: 'Zap',
+      skills: [
+        { name: 'Problem Solving', level: 95, tag: 'Core' },
+        { name: 'Self-Learning & Curiosity', level: 95 },
+        { name: 'Communication & Presentation', level: 80 },
+        { name: 'Consistency & Discipline', level: 80 },
+        { name: 'Teamwork & Collaboration', level: 80 },
+        { name: 'Time Management', level: 80 }
       ]
     }
   ],
@@ -715,34 +649,34 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
     },
     {
       id: 'cert-skill-india',
-      title: 'Skill India / NSDC AI Inventory Management Certification',
+      title: 'TutorialsPoint AI Inventory Management Certificate',
       category: 'Certificates',
       type: 'image',
       thumbnail: 'assets/certifications/internship_tutorialspoint_page-0001.jpg',
       mediaUrl: 'assets/certifications/internship_tutorialspoint_page-0001.jpg',
-      description: 'Skill India and TutorialsPoint Academy certified training in AI-driven predictive replenishment.',
+      description: 'TutorialsPoint Academy Certificate of Completion (TP-1OTGS7EX) for the AI-powered smart inventory management course in Python.',
       favorite: true,
       year: '2026'
     },
     {
       id: 'cert-oracle-agentic',
-      title: 'Oracle Certified Associate — Agentic AI',
+      title: 'Oracle Agentic AI Certified Foundations Associate',
       category: 'Certificates',
       type: 'image',
       thumbnail: 'assets/certifications/oracle_page-0001.jpg',
       mediaUrl: 'assets/certifications/oracle_page-0001.jpg',
-      description: 'Official Oracle University credential validating Agentic AI workflows, OCI generative AI services, and autonomous agent orchestration.',
+      description: 'Oracle University Certificate of Recognition for the Agentic AI program, covering autonomous agent design and OCI generative AI services.',
       favorite: true,
       year: '2026'
     },
     {
       id: 'cert-internpe',
-      title: 'InternPe Data Analyst Internship Certification',
+      title: 'InternPe AI/ML Internship Completion Certificate',
       category: 'Certificates',
       type: 'image',
       thumbnail: 'assets/certifications/internpay.png',
       mediaUrl: 'assets/certifications/internpay.png',
-      description: 'Official internship credential from InternPe validating real-world exploratory data analysis, predictive modeling, and machine learning pipelines.',
+      description: 'InternPe certificate (CID IPI#87258) for the 10 August – 06 September 2026 internship in AI & Machine Learning plus Data Science & Analytics.',
       favorite: true,
       year: '2026'
     }
@@ -915,118 +849,161 @@ Based in Bhubaneswar, Odisha, India, I am actively seeking AI/ML engineering int
     {
       id: 'cal-1',
       category: 'Certification',
-      title: 'Oracle Certified Associate — Agentic AI',
+      title: 'Oracle Agentic AI Certified Foundations Associate',
       date: '17 August 2026',
       time: '10:00 AM',
-      description: 'Earned official Oracle University certification in Agentic AI and enterprise workflows.',
+      description: 'Oracle University Certificate of Recognition, credential 103519150AAI26OFA.',
       color: '#ff3b30'
     },
     {
       id: 'cal-2',
       category: 'Internship',
-      title: 'InternPe Data Analyst Internship',
-      date: '15 July 2026',
-      location: 'Remote',
-      description: 'Completed hands-on data analytics and predictive modeling internship.',
+      title: 'InternPe AI/ML Internship — Completion',
+      date: '6 September 2026',
+      location: 'Bhubaneswar',
+      description: '4-week AI/ML + Data Science internship (10 Aug – 06 Sep 2026), CID IPI#87258.',
       color: '#34c759'
     },
     {
       id: 'cal-3',
       category: 'Certification',
-      title: 'Deloitte Data Analytics Credential',
+      title: 'Deloitte Data Analytics Job Simulation',
       date: '14 August 2026',
-      description: 'Finished Deloitte Forage data simulation on forensic technology datasets.',
+      description: 'Completed the Deloitte Forage simulation on forensic technology datasets.',
       color: '#007aff'
+    },
+    {
+      id: 'cal-4',
+      category: 'Certification',
+      title: 'Tata GenAI Powered Data Analytics Job Simulation',
+      date: '12 August 2026',
+      description: 'Completed the Tata Forage simulation covering EDA, delinquency modeling and collections reporting.',
+      color: '#5856d6'
     },
     {
       id: 'cal-5',
       category: 'Certification',
-      title: 'Adobe AI Essentials for Marketers Certification',
+      title: 'Adobe AI Essentials for Marketers',
       date: '1 September 2026',
-      description: 'Earned Adobe credential validating generative AI workflows, prompt design strategies, and marketing automation.',
+      description: 'Certificate of Completion for "AI essentials for marketers: mindset, use cases and workflows".',
       color: '#ff2d55'
     },
+    {
+      id: 'cal-6',
+      category: 'Certification',
+      title: 'TutorialsPoint Smart Inventory Management (Python)',
+      date: '29 July 2026',
+      description: 'Certificate of Completion TP-1OTGS7EX closing the 6-week training program.',
+      color: '#ff9500'
+    },
+    {
+      id: 'cal-7',
+      category: 'Internship',
+      title: 'InternPe AI/ML Internship — Start',
+      date: '10 August 2026',
+      location: 'Bhubaneswar',
+      description: 'Began the 4-week AI/ML internship (Offer ID IPI#87258).',
+      color: '#34c759'
+    },
+    {
+      id: 'cal-8',
+      category: 'Education',
+      title: 'TutorialsPoint 6-Week Training — Start',
+      date: '1 May 2026',
+      location: 'Remote',
+      description: 'Started the AI-powered smart inventory management system training in Python.',
+      color: '#af52de'
+    },
+    {
+      id: 'cal-9',
+      category: 'Education',
+      title: 'B.Tech CSE (AI & ML) at CUTM',
+      date: '1 August 2024',
+      location: 'Bhubaneswar, Odisha',
+      description: 'Began the B.Tech program specializing in Artificial Intelligence and Machine Learning.',
+      color: '#007aff'
+    }
   ],
 
   recruiterSummary: {
-    targetRole: 'LLM Engineer – RAG, AI Assistants & Knowledge Systems',
+    targetRole: 'AI/ML Developer — RAG, Document AI & Predictive Systems',
     location: 'Bhubaneswar, India (Remote-Friendly)',
     status: 'Open to Full-Time Roles & High-Impact Opportunities',
-    valueProposition: 'Specializing in production-grade RAG architectures, hybrid retrieval (dense + BM25), cross-encoder re-ranking, and autonomous tool-calling copilots paired with native macOS & iOS user interfaces.',
+    valueProposition: 'Builds fully local RAG document Q&A systems over PDFs, images and handwritten pages — OCR extraction, FAISS and ChromaDB retrieval, Ollama inference and layered hallucination prevention — plus predictive ML pipelines that run without a cloud API.',
     impactMetrics: [
-      { label: 'RAG Faithfulness', value: '98.4%', detail: 'Ragas evaluation score with strict grounding constraints' },
-      { label: 'Streaming TTFT', value: '< 320ms', detail: 'Sub-second first-token latency via SSE proxy' },
-      { label: 'Hallucination Drop', value: '-42%', detail: 'Cross-encoder re-ranking vs naive vector search' },
-      { label: 'MTTA Reduction', value: '68%', detail: 'Automated engineering incident triage copilot' }
+      { label: 'Handwritten Page Cost', value: '~11 s / 5 lines', detail: 'Measured TrOCR base runtime on a five-line handwritten page; the same page through the printed OCR path takes about three minutes' },
+      { label: 'Synthetic Handwriting CER', value: '0.017', detail: 'Measured by tools/evaluate_handwriting.py on the shipped synthetic page (0.204 WER)' },
+      { label: 'Answered Questions', value: '6 → 11-12 / 19', detail: 'After replacing whole-draft verification with per-claim verification on a 13-page scanned deck' },
+      { label: 'MCP Tools', value: '9 registered', detail: 'FastMCP server exposing the tabular ML lifecycle over stdio' },
+      { label: 'External API Keys', value: 'None', detail: 'Extraction, embedding, retrieval and generation all run on the local machine' }
     ],
     domainFocus: [
       {
         id: 'rag',
-        title: 'Production RAG Systems',
+        title: 'Local RAG & Document AI',
         badge: 'Core Specialty',
         color: '#007AFF',
-        description: 'Parent-child chunking, dense vector + BM25 hybrid search, Reciprocal Rank Fusion (RRF), cross-encoder re-ranking (FlashRank), and citation-grounded generation.',
-        skills: ['RAG Pipelines', 'Hybrid Search', 'Cross-Encoders', 'Qdrant / pgvector', 'Ragas Evals']
+        description: 'PyMuPDF, Tesseract and pdfplumber extraction routed per page type, page-aware chunking, nomic-embed-text embeddings in FAISS, threshold-gated retrieval, evidence-only answers, server-side citations and a fixed refusal path.',
+        skills: ['RAG Pipelines', 'FAISS', 'Ollama', 'PyMuPDF', 'Tesseract OCR', 'Hallucination Prevention']
       },
       {
         id: 'agents',
-        title: 'AI Assistants & Copilots',
+        title: 'AI Agents & MCP Tooling',
         badge: 'Agentic Workflows',
         color: '#AF52DE',
-        description: 'LangGraph state machines, multi-step tool calling, confidence scoring gates, human-in-the-loop escalation, and streaming token delivery.',
-        skills: ['LangGraph', 'Function Calling', 'Gemini 2.5 Flash SDK', 'SSE Streaming', 'Safety Rails']
+        description: 'FastMCP server exposing nine MLOps tools over stdio for VS Code, Cursor and Claude Desktop: profiling, imputation, training, 3-fold hyperparameter search, evaluation, ChromaDB retrieval, Ollama inference and report or dashboard artifacts.',
+        skills: ['FastMCP', 'Tool Calling', 'ChromaDB', 'Ollama', 'Streamlit']
       },
       {
         id: 'ranking',
-        title: 'ML Ranking & Search',
-        badge: 'Search Intelligence',
+        title: 'OCR & Handwriting Recognition',
+        badge: 'Document Intelligence',
         color: '#FF9500',
-        description: 'Two-stage retrieval architectures, bi-encoder candidate generation (Faiss), LambdaMART/XGBoost re-ranking, and natural-language LLM explanations.',
-        skills: ['Faiss Indexing', 'LambdaMART', 'NDCG@10 Optimization', 'XGBoost', 'Feature Engineering']
+        description: 'Binarize, deskew and line segmentation feeding TrOCR-base for handwriting, Tesseract for printed scans and PyMuPDF for native text, with dense + BM25 retrieval fused by RRF, cross-encoder reranking and OCR confidence gating.',
+        skills: ['TrOCR', 'Tesseract OCR', 'OpenCV', 'BM25', 'Cross-Encoder Reranking', 'RRF Fusion']
       },
       {
         id: 'ui',
         title: 'Native-Grade Full-Stack UI',
         badge: 'macOS & iOS HIG',
         color: '#34C759',
-        description: 'Pixel-perfect Apple HIG interfaces across desktop windowing systems and mobile springboards with responsive micro-interactions and audio haptics.',
-        skills: ['React 18', 'TypeScript', 'Tailwind CSS', 'Apple HIG', 'Express.js']
+        description: 'Pixel-perfect Apple HIG interfaces across desktop windowing systems and mobile springboards, built with React, TypeScript, Tailwind and motion, plus FastAPI-backed demo frontends for the AI projects.',
+        skills: ['React', 'TypeScript', 'Tailwind CSS', 'Apple HIG', 'FastAPI']
       }
     ],
     whatIBring: [
-      'Architects production-grade RAG systems with rigorous evaluation (Ragas, Faithfulness, Context Precision)',
-      'Builds multi-tool agentic copilots with dynamic JSON schema validation and confidence gating',
-      'Designs high-throughput two-stage search ranking systems that balance millisecond speed with explainability',
-      'Pairs advanced AI infrastructure with native-feeling macOS and iOS frontend craftsmanship'
-    ],
+        'Builds offline RAG document Q&A systems where citations are assembled server-side and every number must appear in the retrieved evidence',
+        'Designs layered hallucination controls — retrieval thresholds, grounding prompts, numeric and per-claim verification, and refusal instead of guessing',
+        'Trains and evaluates tabular models with scikit-learn and PyTorch and reports measured accuracy, F1, CER and WER rather than estimates',
+        'Ships the work as a working interface: FastAPI backends, Streamlit dashboards, and macOS/iOS-style frontends'
+      ],
     ownership3060Days: [
-      'Audit and optimize existing RAG retrieval pipelines using hybrid dense + sparse search and re-ranking',
-      'Set up automated evaluation suites (Ragas, answer relevance, latency telemetry) in CI/CD pipelines',
-      'Build autonomous copilot integrations connecting internal knowledge bases to live engineering tools',
-      'Deliver clean, accessible user interfaces with streaming token outputs and zero exposed keys',
-      'Champion strict grounding guardrails to eliminate hallucinations in mission-critical workflows'
+      'Map the existing document or data pipeline and reproduce its current behaviour before changing anything',
+      'Add retrieval and answer evaluation harnesses so accuracy, latency and refusal rates are measurable per change',
+      'Introduce grounding guardrails — evidence gating, citation assembly and numeric verification — on top of what already ships',
+      'Wire model and retrieval outputs into a clean user interface with no exposed keys and no cloud dependency by default',
+      'Document every measured result, including the cases where the system refuses or a number is still unverified'
     ],
     targetOpportunities: [
-      'LLM Engineer – RAG & AI Assistants',
+      'AI/ML Developer — RAG & Document AI',
       'AI/ML Engineer (GenAI Systems)',
-      'Knowledge Systems & Search Engineer',
-      'Full-Stack AI Engineer (Python + TypeScript)',
-      'AI Solutions & Copilot Architect'
+      'Applied ML Engineer (Predictive Pipelines)',
+      'Full-Stack AI Engineer (Python + React)',
+      'MLOps & AI Tooling Engineer'
     ],
     pitchText: `Candidate: Abinash Swain
-Target Role: LLM Engineer – RAG, AI Assistants & Knowledge Systems
+Target Role: AI/ML Developer — RAG, Document AI & Predictive Systems
 Location: Bhubaneswar, India (Remote-Friendly)
-Status: Open to Full-Time Roles & High-Impact Opportunities
+Status: Open to Full-Time Roles & High-Impact Opportunities (2027 graduate)
 
-Positioning: Specializing in production RAG pipelines, autonomous tool-calling copilots, and AI/ML automation systems with a focus on MLOps and grounded analysis.
+Positioning: Builds fully local RAG document Q&A systems over PDFs, images and handwritten pages, plus predictive ML pipelines that run without a cloud API.
 Key Projects & Case Studies:
-1. MLOps & Autonomous Data Agent with MCP (MCP server automation for profiling, preprocessing, model training, evaluation, ChromaDB RAG, Ollama inference, and Streamlit reporting)
-2. DocuRAG — Multimodal Document RAG & Knowledge Engine (Hybrid search + FlashRank cross-encoder, -42% hallucinations)
-3. TeamCopilot — Autonomous Incident Triage Copilot (LangGraph agent with dynamic Jira/GitHub tool calling, 68% MTTA reduction)
-4. NeuralRank & Explain (Two-stage Faiss + LambdaMART ranking with streaming LLM attribution, 0.892 NDCG@10)
+1. Retrieval-Augmented Vision AI Assistant (DocuLens) — PyMuPDF + Tesseract + pdfplumber extraction, nomic-embed-text in FAISS, qwen2.5:3b via Ollama, page citations, numeric verification and strict refusal.
+2. Document Understanding Agent for Handwritten Text — TrOCR handwriting pipeline with dense + BM25 + cross-encoder retrieval and claim-by-claim verification; 0.017 CER on the shipped synthetic page, no real-handwriting accuracy claimed.
+3. MLOps & Autonomous Data Agent with MCP — FastMCP stdio server with nine tools for profiling, training, tuning, evaluation, ChromaDB RAG and Ollama inference.
 
-Education: B.Tech AI/ML @ Centurion University CUTM (8.32 CGPA)
-Certifications: Oracle Certified Foundations Associate (Agentic AI), Tata GenAI Job Simulation, Deloitte Data Analytics
+Education: B.Tech AI/ML @ Centurion University CUTM (9.01 CGPA)
+Certifications: Oracle Agentic AI Certified Foundations Associate, Adobe AI Essentials for Marketers, Tata and Deloitte Data Analytics Job Simulations, TutorialsPoint Smart Inventory (TP-1OTGS7EX), InternPe AI/ML Internship (IPI#87258)
 
 Contact: swainabinash839@gmail.com | Phone: +91-7077475818 | LinkedIn: https://www.linkedin.com/in/abinash-swain-a941a3330/`
   }

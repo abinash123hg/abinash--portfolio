@@ -54,22 +54,18 @@ export const DesktopSpotlight: React.FC<{ isOpen: boolean; onClose: () => void }
   if ('recruiter brief summary pitch'.includes(query.toLowerCase())) {
     results.push({ title: 'Recruiter Brief & 1-Page Summary', subtitle: 'Executive Hiring Dossier', appId: 'recruiter', icon: Sparkles, category: 'Recruiter Fast-Track' });
   }
-  if ('analytics 5g telemetry benchmarks'.includes(query.toLowerCase())) {
-    results.push({ title: 'Model Analytics & Telemetry Lab', subtitle: '5G Random Forest & Vision Benchmarks', appId: 'analytics', icon: Cpu, category: 'Analytics' });
-  }
   if ('notes scratchpad engineering'.includes(query.toLowerCase())) {
     results.push({ title: 'Engineering Notes', subtitle: 'Scratchpad & system design highlights', appId: 'notes', icon: Terminal, category: 'Notes' });
   }
   if ('calendar timeline events milestones'.includes(query.toLowerCase())) {
-    results.push({ title: 'Calendar & Timeline', subtitle: '12 Portfolio Milestones (2023 - 2027)', appId: 'calendar', icon: Award, category: 'Timeline' });
+    results.push({ title: 'Calendar & Timeline', subtitle: `${portfolioData.calendarTimeline.length} Portfolio Milestones (2024 - 2027)`, appId: 'calendar', icon: Award, category: 'Timeline' });
   }
 
   // Default suggestions if query is empty
   const displayResults = query.trim() ? results.slice(0, 8) : [
-    { title: 'SafeDrive AI', subtitle: 'Real-time accident hotspot model', appId: 'projects', icon: FolderGit2, category: 'Flagship Project' },
-    { title: '5G Small-Cell KPI Management', subtitle: 'Random Forest 96.2% Accuracy', appId: 'projects', icon: FolderGit2, category: 'Flagship Project' },
-    { title: 'Oracle Certified Associate — Agentic AI', subtitle: 'Official Oracle Credential #103519150AAI26OFA', appId: 'certificates', icon: Award, category: 'Certification' },
-    { title: 'Ask Abinash AI', subtitle: 'Gemini-powered neural assistant', appId: 'ai', icon: Sparkles, category: 'AI Assistant' },
+    ...portfolioData.projects.slice(0, 2).map((p) => ({ title: p.title, subtitle: p.subtitle, appId: 'projects', icon: FolderGit2, category: 'Project' })),
+    { title: portfolioData.certificates[0].title, subtitle: `Credential #${portfolioData.certificates[0].credentialId}`, appId: 'certificates', icon: Award, category: 'Certification' },
+    { title: 'Ask Abinash AI', subtitle: 'Grounded portfolio assistant (Gemini)', appId: 'ai', icon: Sparkles, category: 'AI Assistant' },
     { title: 'Terminal zsh', subtitle: 'Interactive command line', appId: 'terminal', icon: Terminal, category: 'Developer Utility' }
   ];
 
@@ -97,17 +93,20 @@ export const DesktopSpotlight: React.FC<{ isOpen: boolean; onClose: () => void }
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      // Without this the same keydown reaches the shell's global Escape handler, which
+      // treats "nothing open" as a request to leave the desktop and go back to the landing.
+      e.stopPropagation();
       onClose();
     }
   };
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-start justify-center pt-24 p-4"
+      className="fixed inset-0 z-50 bg-black/60 mac-glass flex items-start justify-center pt-24 p-4"
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-xl bg-neutral-900/95 border border-neutral-700/80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+        className="w-full max-w-xl bg-neutral-900/85 mac-glass border border-neutral-700/80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -116,7 +115,7 @@ export const DesktopSpotlight: React.FC<{ isOpen: boolean; onClose: () => void }
           <input
             ref={inputRef}
             type="text"
-            placeholder="Spotlight Search (e.g. 5G, SafeDrive, Oracle, Python)..."
+            placeholder="Spotlight Search (e.g. DocuLens, OCR, Oracle, Python)..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

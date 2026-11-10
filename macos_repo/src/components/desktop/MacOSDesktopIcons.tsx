@@ -401,54 +401,6 @@ export const ICloudDriveIcon: React.FC = () => (
   </div>
 );
 
-// 7. Analytics Lab: Premium macOS-style stock/graph icon with neon green fluctuating trend line over dark glass grid
-export const AnalyticsLabIcon: React.FC = () => (
-  <div className="w-10 h-10 rounded-[11px] relative flex items-center justify-center bg-gradient-to-b from-[#1E293B] via-[#0F172A] to-[#020617] shadow-[0_5px_12px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.2)] border border-white/20 overflow-hidden">
-    <svg viewBox="0 0 100 100" className="w-full h-full" fill="none">
-      <defs>
-        <linearGradient id="neon-area" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#22C55E" stopOpacity="0.55" />
-          <stop offset="60%" stopColor="#16A34A" stopOpacity="0.2" />
-          <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="neon-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#86EFAC" />
-          <stop offset="50%" stopColor="#4ADE80" />
-          <stop offset="100%" stopColor="#22C55E" />
-        </linearGradient>
-      </defs>
-
-      {/* Dark Glass Grid Sheet Lines */}
-      {[24, 40, 56, 72].map((y) => (
-        <line key={`gy-${y}`} x1="12" y1={y} x2="88" y2={y} stroke="#334155" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.6" />
-      ))}
-      {[28, 48, 68].map((x) => (
-        <line key={`gx-${x}`} x1={x} y1="16" x2={x} y2="84" stroke="#334155" strokeWidth="0.8" strokeDasharray="3 3" opacity="0.6" />
-      ))}
-
-      {/* Glowing Neon Area Fill */}
-      <path
-        d="M16 68 L28 60 L42 66 L56 46 L70 52 L84 28 L84 80 L16 80 Z"
-        fill="url(#neon-area)"
-      />
-
-      {/* Neon Green Fluctuating Stock Trend Line */}
-      <path
-        d="M16 68 L28 60 L42 66 L56 46 L70 52 L84 28"
-        stroke="url(#neon-stroke)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        filter="drop-shadow(0 0 4px #22C55E)"
-      />
-
-      {/* Glowing Data Peak Indicator Dot */}
-      <circle cx="84" cy="28" r="4" fill="#FFFFFF" filter="drop-shadow(0 0 6px #4ADE80)" />
-      <circle cx="84" cy="28" r="2" fill="#22C55E" />
-    </svg>
-  </div>
-);
-
 // 8. Timeline & Events: Physical macOS Calendar page style icon, displaying red header and grid lines
 export const TimelineCalendarIcon: React.FC = () => (
   <div className="w-10 h-10 relative flex items-center justify-center filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]">

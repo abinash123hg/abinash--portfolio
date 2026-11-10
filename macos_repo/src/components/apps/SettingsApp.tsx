@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { useDevice } from '../../context/DeviceContext';
 import { 
   Settings, 
@@ -15,12 +16,34 @@ import {
   Smartphone, 
   Laptop, 
   Sliders, 
+  Move,
   Info 
 } from 'lucide-react';
 import { sound } from '../../utils/audioHaptics';
 
 export const SettingsApp: React.FC = () => {
   const { settings, updateSettings, deviceMode, toggleDeviceMode } = useDevice();
+  const [previewPhase, setPreviewPhase] = useState<'idle' | 'fly'>('idle');
+  const [tileBounce, setTileBounce] = useState(false);
+  const previewWinRef = useRef<HTMLDivElement>(null);
+  const previewTileRef = useRef<HTMLDivElement>(null);
+  const [previewVector, setPreviewVector] = useState({ dx: 120, dy: 30 });
+
+  const runPreview = () => {
+    sound.tap();
+    const win = previewWinRef.current;
+    const tile = previewTileRef.current;
+    if (win && tile) {
+      const g = win.getBoundingClientRect();
+      const t = tile.getBoundingClientRect();
+      setPreviewVector({
+        dx: t.left + t.width / 2 - (g.left + g.width / 2),
+        dy: t.top + t.height / 2 - (g.top + g.height / 2)
+      });
+    }
+    setPreviewPhase('fly');
+    if (settings.dockBounce && !settings.reduceMotion) setTileBounce(true);
+  };
 
   const WALLPAPERS = [
     { name: 'Sequoia', preview: 'from-sky-700 via-indigo-900 to-slate-950' },
@@ -166,6 +189,160 @@ export const SettingsApp: React.FC = () => {
                 onChange={(e) => updateSettings({ hapticEnabled: e.target.checked })}
                 className="accent-cyan-400 cursor-pointer w-4 h-4"
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Motion & Animation */}
+        <div className="p-4 rounded-2xl bg-neutral-900/50 border border-neutral-800 space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+            <Move className="w-4 h-4 text-violet-400" />
+            Motion &amp; Animation
+          </h3>
+
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-neutral-900 border border-neutral-800">
+              <div>
+                <div className="font-semibold text-white">Reduce Motion</div>
+                <div className="text-[10px] text-neutral-500">
+                  Turns Dock magnification, the launch bounce and the minimise flight into fades.
+                </div>
+              </div>
+              <input
+                data-motion-control="reduce-motion"
+                type="checkbox"
+                checked={settings.reduceMotion}
+                onChange={(e) => updateSettings({ reduceMotion: e.target.checked })}
+                className="accent-cyan-400 cursor-pointer w-4 h-4 shrink-0"
+              />
+            </div>
+
+            <div
+              data-motion-group="effects"
+              className={`p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2 ${
+                settings.reduceMotion ? 'opacity-40' : ''
+              }`}
+            >
+              <div className="font-semibold text-white">Minimise windows</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['genie', 'scale'] as const).map(mode => (
+                  <button
+                    key={mode}
+                    data-motion-effect={mode}
+                    disabled={settings.reduceMotion}
+                    onClick={() => {
+                      sound.tap();
+                      updateSettings({ minimizeEffect: mode });
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      settings.minimizeEffect === mode
+                        ? 'bg-[#007AFF] text-white font-semibold'
+                        : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {mode === 'genie' ? 'Genie' : 'Scale'}
+                  </button>
+                ))}
+              </div>
+              <div className="text-[10px] leading-snug text-neutral-500">
+                Genie accelerates into the Dock. Scale shrinks on the same path with an even ease.
+              </div>
+            </div>
+
+            <div className={`flex items-center justify-between p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 ${
+              settings.reduceMotion ? 'opacity-40' : ''
+            }`}>
+              <div>
+                <div className="font-semibold text-white">Dock magnification</div>
+                <div className="text-[10px] text-neutral-500">Icons swell under the pointer</div>
+              </div>
+              <input
+                data-motion-control="dock-magnification"
+                type="checkbox"
+                disabled={settings.reduceMotion}
+                checked={settings.dockMagnification}
+                onChange={(e) => updateSettings({ dockMagnification: e.target.checked })}
+                className="accent-cyan-400 cursor-pointer w-4 h-4 shrink-0"
+              />
+            </div>
+
+            <div className={`flex items-center justify-between p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 ${
+              settings.reduceMotion ? 'opacity-40' : ''
+            }`}>
+              <div>
+                <div className="font-semibold text-white">Launch bounce</div>
+                <div className="text-[10px] text-neutral-500">Icon hops when its window opens</div>
+              </div>
+              <input
+                data-motion-control="dock-bounce"
+                type="checkbox"
+                disabled={settings.reduceMotion}
+                checked={settings.dockBounce}
+                onChange={(e) => updateSettings({ dockBounce: e.target.checked })}
+                className="accent-cyan-400 cursor-pointer w-4 h-4 shrink-0"
+              />
+            </div>
+
+            {/* Preview: runs the real curves and the real Dock vector on a mini window. */}
+            <div data-motion-preview className="p-2.5 rounded-xl bg-neutral-950/70 border border-neutral-800">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] uppercase tracking-wider text-neutral-500">Preview</span>
+                <button
+                  data-motion-preview-run
+                  onClick={runPreview}
+                  className="px-2.5 py-1 rounded-lg bg-neutral-800 border border-neutral-700 text-[11px] font-semibold text-neutral-200 hover:text-white hover:bg-neutral-700 transition-colors cursor-pointer"
+                >
+                  Minimise
+                </button>
+              </div>
+
+              <div className="relative h-20 overflow-hidden rounded-lg border border-neutral-800/80 bg-neutral-900/40">
+                <motion.div
+                  ref={previewWinRef}
+                  data-motion-preview-win
+                  initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                  animate={
+                    previewPhase === 'idle'
+                      ? { x: 0, y: 0, scale: 1, opacity: 1, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }
+                      : settings.reduceMotion
+                        ? { opacity: 0, transition: { duration: 0.25 } }
+                        : settings.minimizeEffect === 'scale'
+                          ? {
+                              x: previewVector.dx,
+                              y: previewVector.dy,
+                              scale: 0.08,
+                              opacity: 0.1,
+                              transition: { duration: 0.5, ease: [0.42, 0, 0.58, 1] }
+                            }
+                          : {
+                              x: previewVector.dx,
+                              y: previewVector.dy,
+                              scale: 0.08,
+                              opacity: 0.12,
+                              transition: { duration: 0.45, ease: [0.45, 0.05, 0.85, 0.6] }
+                            }
+                  }
+                  onAnimationComplete={() => {
+                    if (previewPhase === 'fly') setPreviewPhase('idle');
+                  }}
+                  className="absolute left-2.5 top-2.5 w-24 h-11 rounded-md bg-neutral-100 dark:bg-neutral-700 border border-neutral-400/60 shadow-lg"
+                >
+                  <div className="h-3 rounded-t-[5px] bg-neutral-300/80 dark:bg-neutral-600/80 flex items-center gap-1 px-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  </div>
+                </motion.div>
+
+                <div
+                  ref={previewTileRef}
+                  data-motion-preview-tile
+                  onAnimationEnd={() => setTileBounce(false)}
+                  className={`absolute right-3 bottom-2.5 w-8 h-8 rounded-[9px] bg-gradient-to-b from-violet-400 to-violet-700 border border-white/25 shadow-md ${
+                    tileBounce ? 'dock-bounce' : ''
+                  }`}
+                />
+              </div>
             </div>
           </div>
         </div>

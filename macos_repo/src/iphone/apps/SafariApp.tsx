@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Github,
   Linkedin,
-  Layers,
   Sparkles,
   CheckCircle2,
   Globe,
@@ -28,7 +27,7 @@ interface FavoriteBookmark {
   id: string;
   title: string;
   url: string;
-  iconType: 'github' | 'linkedin' | 'oracle' | 'forage' | 'tutorialspoint' | 'cutm' | 'demo' | 'web';
+  iconType: 'github' | 'linkedin' | 'oracle' | 'forage' | 'tutorialspoint' | 'cutm' | 'web';
   accent: string;
 }
 
@@ -83,10 +82,10 @@ const FAVORITES: FavoriteBookmark[] = [
     accent: 'bg-purple-600 text-white'
   },
   {
-    id: 'demo',
-    title: 'DocuRAG Live',
-    url: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
-    iconType: 'demo',
+    id: 'doculens',
+    title: 'DocuLens Repo',
+    url: 'https://github.com/abinash123hg/retrieval-augmented-vision-ai-assistant',
+    iconType: 'web',
     accent: 'bg-indigo-600 text-white'
   }
 ];
@@ -307,7 +306,6 @@ export const SafariApp: React.FC = () => {
                     {fav.iconType === 'forage' && <Globe className="w-7 h-7" />}
                     {fav.iconType === 'tutorialspoint' && <Sparkles className="w-7 h-7" />}
                     {fav.iconType === 'cutm' && <BookOpen className="w-7 h-7" />}
-                    {fav.iconType === 'demo' && <Layers className="w-7 h-7" />}
                     {fav.iconType === 'web' && <Globe className="w-7 h-7" />}
                   </div>
                   <span className="text-[11px] font-semibold text-center truncate max-w-[70px] leading-tight">
@@ -394,18 +392,18 @@ export const SafariApp: React.FC = () => {
                       </div>
                     </div>
                     <p className="text-xs text-zinc-300 leading-relaxed">
-                      Specializing in Retrieval-Augmented Generation (RAG), FastMCP Agent Workflows, and Neural Network architectures.
+                      Specializing in local Retrieval-Augmented Generation, OCR-driven document AI, and predictive ML pipelines.
                     </p>
                     <div className="space-y-2">
                       <span className="text-[10px] uppercase font-bold text-zinc-400">Featured Repositories</span>
-                      <div className="p-3 rounded-2xl bg-zinc-900 border border-white/10 space-y-1">
-                        <span className="text-xs font-bold text-blue-400">DocuRAG-MCP-Assistant</span>
-                        <p className="text-[11px] text-zinc-400">Multi-modal hybrid RAG engine using LlamaIndex, Qdrant, and FlashRank re-ranking.</p>
-                      </div>
-                      <div className="p-3 rounded-2xl bg-zinc-900 border border-white/10 space-y-1">
-                        <span className="text-xs font-bold text-blue-400">Cutm-Placement-Intelligence</span>
-                        <p className="text-[11px] text-zinc-400">Automated candidate ranking and talent match system built with Python and FastAPI.</p>
-                      </div>
+                      {PORTFOLIO_DATA.projects.slice(0, 2).map((repo) => (
+                        <div key={repo.id} className="p-3 rounded-2xl bg-zinc-900 border border-white/10 space-y-1">
+                          <span className="text-xs font-bold text-blue-400">
+                            {repo.githubUrl.replace(/\.git$/, '').split('/').pop()}
+                          </span>
+                          <p className="text-[11px] text-zinc-400">{repo.tagline}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -425,11 +423,11 @@ export const SafariApp: React.FC = () => {
                       <div>
                         <span className="text-zinc-400 block text-[10px]">Education</span>
                         <span className="font-semibold text-white">Centurion University of Technology and Management</span>
-                        <span className="text-zinc-400 block text-[11px]">B.Tech CSE (AI & ML) • CGPA 8.32 / 10.0</span>
+                        <span className="text-zinc-400 block text-[11px]">B.Tech CSE (AI &amp; ML) • CGPA {PORTFOLIO_DATA.education[0].cgpa}</span>
                       </div>
                       <div className="pt-2 border-t border-white/10">
                         <span className="text-zinc-400 block text-[10px]">Current Experience</span>
-                        <span className="font-semibold text-white">TutorialsPoint Academy — AI/ML Developer</span>
+                        <span className="font-semibold text-white">{PORTFOLIO_DATA.experience[1].company} — {PORTFOLIO_DATA.experience[1].role}</span>
                       </div>
                     </div>
                   </div>

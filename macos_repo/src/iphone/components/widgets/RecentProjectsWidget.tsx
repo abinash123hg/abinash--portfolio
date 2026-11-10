@@ -2,6 +2,7 @@ import React from 'react';
 import { WidgetSize } from '../../data/widgetsRegistry';
 import { FolderGit2, ArrowUpRight } from 'lucide-react';
 import { useOSStore } from '../../store/useOSStore';
+import { PORTFOLIO_DATA } from '../../data/portfolio';
 
 interface RecentProjectsWidgetProps {
   size: WidgetSize;
@@ -15,26 +16,12 @@ export const RecentProjectsWidget: React.FC<RecentProjectsWidgetProps> = ({ size
   const rowSurface = isDark ? 'bg-white/5 hover:bg-white/10 border-white/5' : 'bg-black/[0.04] hover:bg-black/[0.08] border-black/[0.08]';
   const badgeSurface = isDark ? 'bg-white/10 text-zinc-300' : 'bg-black/[0.06] text-zinc-700';
 
-  const projects = [
-    {
-      id: 'docurag',
-      name: 'DocuRAG',
-      desc: 'Local RAG with Hybrid Search & RRF',
-      badge: '94.2% Precision'
-    },
-    {
-      id: 'fastmcp',
-      name: 'FastMCP Agent Server',
-      desc: 'Tool-calling API for AI LLM agents',
-      badge: 'v1.4'
-    },
-    {
-      id: 'neuralrank',
-      name: 'NeuralRank Engine',
-      desc: 'Cross-encoder candidate scoring',
-      badge: 'PyTorch'
-    }
-  ];
+  const projects = PORTFOLIO_DATA.projects.slice(0, 3).map((p) => ({
+    id: p.id,
+    name: p.title.replace(/\s*\(.*\)$/, ''),
+    desc: p.tagline,
+    badge: p.metrics[0]?.value ?? p.technologies[0]
+  }));
 
   const handleOpen = (projId: string) => {
     selectProject(projId);
@@ -52,7 +39,7 @@ export const RecentProjectsWidget: React.FC<RecentProjectsWidgetProps> = ({ size
           onClick={() => setActiveApp('projects')}
           className="text-[10px] text-sky-400 font-medium hover:underline"
         >
-          All (12) →
+          All ({PORTFOLIO_DATA.projects.length}) →
         </button>
       </div>
 

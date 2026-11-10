@@ -285,9 +285,10 @@ html:has(.portfolio-landing--day) {
     radial-gradient(34% 30% at 2% 55%, rgba(235, 168, 255, 0.85) 0%, rgba(235, 168, 255, 0) 70%),
     radial-gradient(36% 30% at 90% 96%, rgba(176, 212, 248, 0.9) 0%, rgba(176, 212, 248, 0) 70%),
     linear-gradient(160deg, #f0ffff 0%, #ffffff 52%, #f0ffff 100%);
-  filter: blur(6px) saturate(94%);
-  animation: portfolio-mesh-drift 34s ease-in-out infinite;
-  will-change: transform;
+  /* Static mesh: the radial gradients are already soft, so the old blur(6px)
+     added no visible value but forced the whole fixed layer to re-rasterize on
+     every animation frame (scroll jank) and on every theme swap (~1s hang). */
+  filter: saturate(94%);
 }
 
 /* Fine print-like hatch instead of a glow or grain overlay. */
@@ -334,7 +335,6 @@ html:has(.portfolio-landing--day) {
     radial-gradient(36% 30% at 90% 96%, rgba(176, 212, 248, 0.25) 0%, rgba(176, 212, 248, 0) 70%),
     linear-gradient(168deg, #10141c 0%, #0d1016 58%, #0b0d12 100%);
   filter: none;
-  animation-duration: 44s;
 }
 
 .portfolio-landing--night::after {
@@ -1597,7 +1597,6 @@ html:has(.portfolio-landing--day) {
   .portfolio-landing::before {
     inset: -2%;
     filter: none;
-    animation-duration: 40s;
   }
 
   .portfolio-landing::after {
@@ -1991,13 +1990,13 @@ html.dark .iphone-shell { color-scheme:dark; }
 .ios-lock-light .bg-black\/40 { background-color:rgba(255,255,255,.72) !important; }
 .ios-lock-light .border-white\/15,
 .ios-lock-light .border-white\/20 { border-color:rgba(0,0,0,.12) !important; }
-.light .iphone-shell .text-white\/60,
-.light .iphone-shell .text-white\/70,
-.light .iphone-shell .text-white\/80,
-.light .iphone-shell .text-white\/90 { color:#3f3f46 !important; }
-.light .iphone-shell .text-zinc-300,
-.light .iphone-shell .text-zinc-400,
-.light .iphone-shell .text-zinc-500 { color:#3f3f46 !important; }
+.light .iphone-shell .text-white\/60:not(.ios-keep-dark, .ios-keep-dark *),
+.light .iphone-shell .text-white\/70:not(.ios-keep-dark, .ios-keep-dark *),
+.light .iphone-shell .text-white\/80:not(.ios-keep-dark, .ios-keep-dark *),
+.light .iphone-shell .text-white\/90:not(.ios-keep-dark, .ios-keep-dark *) { color:#3f3f46 !important; }
+.light .iphone-shell .text-zinc-300:not(.ios-keep-dark, .ios-keep-dark *),
+.light .iphone-shell .text-zinc-400:not(.ios-keep-dark, .ios-keep-dark *),
+.light .iphone-shell .text-zinc-500:not(.ios-keep-dark, .ios-keep-dark *) { color:#3f3f46 !important; }
 .cc-light .opacity-60,
 .cc-light .opacity-70,
 .cc-light .opacity-80 { opacity:1 !important; }
@@ -2483,91 +2482,93 @@ html.light .iphone-shell .iphone-status-bar.ios-statusbar-on-light svg {
 }
 
 /* --- Card / surface remapping --- */
-html.light .iphone-shell .bg-zinc-900\/80,
-html.light .iphone-shell .bg-zinc-900\/70,
-html.light .iphone-shell .bg-zinc-900\/60,
-html.light .iphone-shell .bg-zinc-900\/50,
-html.light .iphone-shell .bg-zinc-900\/40 {
+/* Keep-dark zones (Control Center, camera) are excluded so their
+   utilities resolve identically in both themes. */
+html.light .iphone-shell .bg-zinc-900\/80:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-900\/70:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-900\/60:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-900\/50:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-900\/40:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(255, 255, 255, 0.88) !important;
 }
-html.light .iphone-shell .bg-zinc-900\/95,
-html.light .iphone-shell .bg-zinc-900\/90 {
+html.light .iphone-shell .bg-zinc-900\/95:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-900\/90:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(255, 255, 255, 0.96) !important;
 }
-html.light .iphone-shell .bg-zinc-800\/90,
-html.light .iphone-shell .bg-zinc-800\/80,
-html.light .iphone-shell .bg-zinc-800\/70,
-html.light .iphone-shell .bg-zinc-800\/60,
-html.light .iphone-shell .bg-zinc-800\/50,
-html.light .iphone-shell .bg-zinc-800\/40 {
+html.light .iphone-shell .bg-zinc-800\/90:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-800\/80:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-800\/70:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-800\/60:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-800\/50:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-zinc-800\/40:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(242, 242, 247, 0.95) !important;
 }
-html.light .iphone-shell .bg-black\/20,
-html.light .iphone-shell .bg-black\/30,
-html.light .iphone-shell .bg-black\/40 {
+html.light .iphone-shell .bg-black\/20:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-black\/30:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-black\/40:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(120, 120, 128, 0.12) !important;
 }
 
 /* --- Border remapping --- */
-html.light .iphone-shell .border-white\/10,
-html.light .iphone-shell .border-white\/15,
-html.light .iphone-shell .border-white\/20,
-html.light .iphone-shell .border-white\/25 {
+html.light .iphone-shell .border-white\/10:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .border-white\/15:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .border-white\/20:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .border-white\/25:not(.ios-keep-dark, .ios-keep-dark *) {
   border-color: rgba(60, 60, 67, 0.18) !important;
 }
 
 /* --- Text remapping (light-on-dark -> dark-on-light) --- */
-html.light .iphone-shell .text-white {
+html.light .iphone-shell .text-white:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #1c1c1e !important;
 }
-html.light .iphone-shell .text-zinc-300,
-html.light .iphone-shell .text-zinc-400 {
+html.light .iphone-shell .text-zinc-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-zinc-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #3f3f46 !important;
 }
-html.light .iphone-shell .text-zinc-500 {
+html.light .iphone-shell .text-zinc-500:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #52525b !important;
 }
 
 /* Colored accents stay colorful on light background */
-html.light .iphone-shell .text-emerald-300,
-html.light .iphone-shell .text-emerald-400 {
+html.light .iphone-shell .text-emerald-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-emerald-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #058a5e !important;
 }
-html.light .iphone-shell .text-amber-300,
-html.light .iphone-shell .text-amber-400 {
+html.light .iphone-shell .text-amber-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-amber-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #92500a !important;
 }
-html.light .iphone-shell .text-cyan-300,
-html.light .iphone-shell .text-cyan-400 {
+html.light .iphone-shell .text-cyan-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-cyan-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #04606e !important;
 }
-html.light .iphone-shell .text-orange-300,
-html.light .iphone-shell .text-orange-400 {
+html.light .iphone-shell .text-orange-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-orange-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #8a3b00 !important;
 }
-html.light .iphone-shell .text-rose-300,
-html.light .iphone-shell .text-rose-400 {
+html.light .iphone-shell .text-rose-300:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .text-rose-400:not(.ios-keep-dark, .ios-keep-dark *) {
   color: #a8071a !important;
 }
 
 /* --- White pills / chips on light background --- */
-html.light .iphone-shell .bg-white\/10,
-html.light .iphone-shell .bg-white\/15,
-html.light .iphone-shell .bg-white\/20 {
+html.light .iphone-shell .bg-white\/10:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-white\/15:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell .bg-white\/20:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(120, 120, 128, 0.14) !important;
 }
 
 /* --- Solid dark chips that would vanish on light background --- */
-html.light .iphone-shell .bg-zinc-800:not([class*="\/"]) {
+html.light .iphone-shell .bg-zinc-800:not([class*="\/"]):not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(118, 118, 128, 0.16) !important;
 }
-html.light .iphone-shell .bg-zinc-700 {
+html.light .iphone-shell .bg-zinc-700:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(118, 118, 128, 0.22) !important;
 }
 
 /* --- Inputs --- */
-html.light .iphone-shell input.bg-zinc-800\/90,
-html.light .iphone-shell textarea.bg-zinc-800\/90 {
+html.light .iphone-shell input.bg-zinc-800\/90:not(.ios-keep-dark, .ios-keep-dark *),
+html.light .iphone-shell textarea.bg-zinc-800\/90:not(.ios-keep-dark, .ios-keep-dark *) {
   background-color: rgba(255, 255, 255, 0.95) !important;
   color: #1c1c1e !important;
 }
@@ -2579,32 +2580,14 @@ html.light .iphone-shell ::-webkit-scrollbar-thumb {
 
 /* ============================================================
    Keep-dark zones: immersive surfaces that stay dark in Day
-   theme because their design is intrinsically dark.
+   theme because their design is intrinsically dark (Control
+   Center, camera). The light remap rules above already exclude
+   these subtrees, so every utility resolves identically in both
+   themes; only the native form-control scheme needs pinning.
    ============================================================ */
-
-/* Camera is a full-screen dark experience */
-html.light .iphone-shell .ios-keep-dark,
-html.light .iphone-shell .ios-keep-dark .text-white {
-  color: #ffffff !important;
-}
-html.light .iphone-shell .ios-keep-dark .bg-zinc-900\/80,
-html.light .iphone-shell .ios-keep-dark .bg-zinc-900\/70,
-html.light .iphone-shell .ios-keep-dark .bg-zinc-900\/60 {
-  background-color: rgba(28, 28, 30, 0.72) !important;
-}
-html.light .iphone-shell .ios-keep-dark .border-white\/10,
-html.light .iphone-shell .ios-keep-dark .border-white\/15,
-html.light .iphone-shell .ios-keep-dark .border-white\/20 {
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
-html.light .iphone-shell .ios-keep-dark .text-zinc-300,
-html.light .iphone-shell .ios-keep-dark .text-zinc-400 {
-  color: #d4d4d8 !important;
-}
-
-/* Full-screen media viewers stay dark regardless of theme */
-html.light .iphone-shell .ios-keep-dark.ios-fullscreen-viewer {
-  background-color: rgba(0, 0, 0, 0.95) !important;
+html.light .iphone-shell .ios-keep-dark {
+  color-scheme: dark;
+  color: #ffffff;
 }
 
 /* Home-screen wallpaper surfaces keep white text (wallpaper is dark/dynamic) */
@@ -2626,4 +2609,103 @@ html.light .iphone-shell .iphone-status-bar.ios-statusbar-on-light button,
 html.light .iphone-shell .iphone-status-bar.ios-statusbar-on-light svg {
   color: #1c1c1e !important;
   text-shadow: none !important;
+}
+
+/* ============================================================
+   Calligraphic swash layer
+   Additive only: letterforms keep their family, size, weight and
+   colour. The blue→cyan / violet gradient lives on the drawn
+   flourish strokes, never on the text itself.
+   ============================================================ */
+:root {
+  --swash-from: #3b82f6;
+  --swash-mid: #22d3ee;
+  --swash-to: #a78bfa;
+}
+
+.portfolio-landing--day {
+  --swash-from: #1f6fb2;
+  --swash-mid: #0b8f85;
+  --swash-to: #6f5bc4;
+}
+
+.portfolio-landing--night {
+  --swash-from: #60a5fa;
+  --swash-mid: #5eead4;
+  --swash-to: #c4b5fd;
+}
+
+.swash {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  /* Real swash capitals, alternates and extended ligatures where the
+     installed face provides them; ignored silently where it does not. */
+  font-feature-settings: 'liga' 1, 'dlig' 1, 'swsh' 1, 'salt' 1;
+  font-variant-ligatures: common-ligatures discretionary-ligatures;
+  --swash-stop-1: var(--swash-from);
+  --swash-stop-2: var(--swash-mid);
+  --swash-stop-3: var(--swash-to);
+}
+
+/* Purple-led variant. Reorders the theme pair instead of redefining it, so the
+   day/night landing tokens still decide the actual hues. */
+.swash--violet {
+  --swash-stop-1: var(--swash-to);
+  --swash-stop-3: var(--swash-from);
+}
+
+.swash__flourish {
+  position: absolute;
+  left: 0;
+  bottom: -0.1em;
+  width: 100%;
+  height: 0.26em;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0.5;
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swash--display .swash__flourish {
+  bottom: -0.16em;
+  height: 0.34em;
+}
+
+.swash__initial {
+  position: absolute;
+  left: -0.3em;
+  bottom: -0.06em;
+  width: 0.62em;
+  height: 1.05em;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0.42;
+  transform: translateX(0.04em) rotate(-1deg);
+  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swash:hover .swash__flourish,
+.swash:focus-visible .swash__flourish,
+a:hover .swash .swash__flourish {
+  opacity: 0.78;
+  transform: translateY(-0.015em);
+}
+
+.swash:hover .swash__initial,
+a:hover .swash__initial {
+  opacity: 0.66;
+  transform: translateX(0) rotate(0deg);
+}
+
+@media (max-width: 767px) {
+  .swash__initial { left: -0.24em; width: 0.5em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swash__flourish,
+  .swash__initial {
+    transition: none;
+    transform: none;
+  }
 }

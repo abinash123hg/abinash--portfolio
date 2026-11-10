@@ -25,7 +25,6 @@ import {
   Moon,
   Cast,
   Home,
-  Wallet,
   Music,
   Layers
 } from 'lucide-react';
@@ -58,7 +57,6 @@ const CONTROL_ICONS: Record<string, typeof Wifi> = {
   airdrop_solo: Share2,
   vpn_solo: ShieldCheck,
   home: Home,
-  wallet: Wallet,
   resume_shortcut: FileText,
   restart: RotateCw
 };
@@ -107,7 +105,7 @@ export const ControlsGallerySheet: React.FC<Props> = ({ onClose }) => {
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
       transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-      className="absolute inset-x-0 bottom-0 top-16 z-[150] rounded-t-[36px] bg-zinc-950/95 backdrop-blur-3xl border-t border-white/20 shadow-2xl p-4 flex flex-col text-white select-none overflow-hidden"
+      className="ios-keep-dark absolute inset-x-0 bottom-0 top-16 z-[150] rounded-t-[36px] bg-zinc-950/95 backdrop-blur-3xl border-t border-white/20 shadow-2xl p-4 flex flex-col text-white select-none overflow-hidden"
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
     >

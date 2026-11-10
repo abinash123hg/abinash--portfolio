@@ -31,6 +31,7 @@ export const VideosApp: React.FC = () => {
   const [activeVideoIndex, setActiveVideoIndex] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const categories = ['All', ...Array.from(new Set(videos.map((v) => v.category)))];
@@ -44,11 +45,13 @@ export const VideosApp: React.FC = () => {
   const handleOpenVideo = (index: number) => {
     setActiveVideoIndex(index);
     setIsPlaying(true);
+    setIsFullscreen(false);
   };
 
   const handleCloseModal = () => {
     setActiveVideoIndex(null);
     setIsPlaying(false);
+    setIsFullscreen(false);
   };
 
   const handleNext = (e?: React.MouseEvent) => {
@@ -182,9 +185,8 @@ export const VideosApp: React.FC = () => {
               <p className={`text-xs leading-relaxed ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
                 {video.description}
               </p>
-              <div className="pt-1 flex items-center justify-between text-[10px] text-zinc-500 font-mono">
-                <span>{video.filename}</span>
-                <span className="text-blue-400 font-sans font-medium flex items-center gap-1">
+              <div className="pt-1 flex items-center justify-end text-[10px] text-zinc-500">
+                <span className="text-blue-400 font-medium flex items-center gap-1">
                   <Film className="w-3 h-3" /> Tap to Watch
                 </span>
               </div>
@@ -203,34 +205,51 @@ export const VideosApp: React.FC = () => {
             transition={{ type: 'spring', stiffness: 350, damping: 30 }}
             className="absolute inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between"
           >
-            {/* Modal Header */}
-            <div className="p-4 flex items-center justify-between border-b border-white/10">
-              <div className="flex-1 truncate pr-2 text-left">
-                <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-wider">
-                  {activeVideo.category} · {activeVideo.duration}
-                </span>
-                <h2 className="text-sm font-bold text-white truncate">
-                  {activeVideo.title}
-                </h2>
+            {/* Modal Header — hidden in fullscreen so the video owns the screen */}
+            {!isFullscreen && (
+              <div className="p-4 flex items-center justify-between border-b border-white/10">
+                <div className="flex-1 truncate pr-2 text-left">
+                  <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-wider">
+                    {activeVideo.category} · {activeVideo.duration}
+                  </span>
+                  <h2 className="text-sm font-bold text-white truncate">
+                    {activeVideo.title}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setIsFullscreen(true)}
+                    aria-label="Fullscreen"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={handleCloseModal}
+                    aria-label="Close"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-              <button
-                onClick={handleCloseModal}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            )}
 
             {/* Main Video Screen */}
-            <div className="relative flex-1 flex items-center justify-center p-3">
+            <div className={`relative flex-1 flex items-center justify-center ${isFullscreen ? '' : 'p-3'}`}>
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
                 controls
+                controlsList="nofullscreen nodownload noremoteplayback"
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
-                className="w-full max-h-[65vh] rounded-2xl shadow-2xl bg-black object-contain"
+                className={
+                  isFullscreen
+                    ? 'absolute inset-0 w-full h-full bg-black object-contain'
+                    : 'w-full max-h-[65vh] rounded-2xl shadow-2xl bg-black object-contain'
+                }
               >
                 {resolveMediaWebm(activeVideo.url) && (
                   <source src={resolveMediaWebm(activeVideo.url)} type="video/webm" />
@@ -238,31 +257,47 @@ export const VideosApp: React.FC = () => {
                 <source src={activeVideo.url} type="video/mp4" />
               </video>
 
-              {/* Prev / Next Floating Arrows */}
-              <button
-                onClick={handlePrev}
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/10 flex items-center justify-center text-white transition-all backdrop-blur-md"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={handleNext}
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/10 flex items-center justify-center text-white transition-all backdrop-blur-md"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+              {/* Fullscreen exit affordance */}
+              {isFullscreen && (
+                <button
+                  onClick={() => setIsFullscreen(false)}
+                  aria-label="Exit fullscreen"
+                  className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 flex items-center justify-center text-white transition-colors backdrop-blur-md"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+
+              {!isFullscreen && (
+                <>
+                  {/* Prev / Next Floating Arrows */}
+                  <button
+                    onClick={handlePrev}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/10 flex items-center justify-center text-white transition-all backdrop-blur-md"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={handleNext}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/10 flex items-center justify-center text-white transition-all backdrop-blur-md"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Video Footer Info */}
-            <div className="p-4 bg-zinc-900/80 border-t border-white/10 text-left space-y-1.5">
-              <p className="text-xs text-zinc-300 leading-relaxed">
-                {activeVideo.description}
-              </p>
-              <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono pt-1">
-                <span>{activeVideo.filename}</span>
-                <span>Video {(activeVideoIndex ?? 0) + 1} of {filteredVideos.length}</span>
+            {!isFullscreen && (
+              <div className="p-4 bg-zinc-900/80 border-t border-white/10 text-left space-y-1.5">
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  {activeVideo.description}
+                </p>
+                <div className="flex items-center justify-end text-[10px] text-zinc-500 pt-1">
+                  <span>Video {(activeVideoIndex ?? 0) + 1} of {filteredVideos.length}</span>
+                </div>
               </div>
-            </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

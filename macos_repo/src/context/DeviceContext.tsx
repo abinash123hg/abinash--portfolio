@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { portfolioData } from '../data/portfolioData';
 import { sound } from '../utils/audioHaptics';
+import { prefersReducedMotion } from '../iphone/utils/motion';
 
 export type IPhoneScreen = 
   | 'lock' 
@@ -116,6 +117,7 @@ interface DeviceContextType {
   
   // macOS Window Manager
   windows: Record<string, WindowState>;
+  zOrder: string[];
   openDesktopWindow: (appId: string) => void;
   closeDesktopWindow: (appId: string) => void;
   minimizeDesktopWindow: (appId: string) => void;
@@ -181,7 +183,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 70, y: 70 },
     size: { width: 680, height: 500 },
-    zIndex: 10
   },
   projects: {
     id: 'projects',
@@ -192,7 +193,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 120, y: 90 },
     size: { width: 880, height: 580 },
-    zIndex: 9
   },
   skills: {
     id: 'skills',
@@ -203,7 +203,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 160, y: 110 },
     size: { width: 720, height: 520 },
-    zIndex: 8
   },
   certificates: {
     id: 'certificates',
@@ -214,7 +213,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 190, y: 100 },
     size: { width: 840, height: 560 },
-    zIndex: 7
   },
   safari: {
     id: 'safari',
@@ -225,7 +223,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 140, y: 80 },
     size: { width: 860, height: 580 },
-    zIndex: 6
   },
   photos: {
     id: 'photos',
@@ -236,7 +233,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 220, y: 120 },
     size: { width: 820, height: 540 },
-    zIndex: 5
   },
   terminal: {
     id: 'terminal',
@@ -247,7 +243,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 250, y: 140 },
     size: { width: 660, height: 440 },
-    zIndex: 4
   },
   ai: {
     id: 'ai',
@@ -258,7 +253,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 280, y: 90 },
     size: { width: 520, height: 600 },
-    zIndex: 11
   },
   mail: {
     id: 'mail',
@@ -269,7 +263,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 200, y: 130 },
     size: { width: 700, height: 500 },
-    zIndex: 3
   },
   settings: {
     id: 'settings',
@@ -280,7 +273,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 180, y: 110 },
     size: { width: 680, height: 480 },
-    zIndex: 2
   },
   games: {
     id: 'games',
@@ -291,7 +283,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 240, y: 100 },
     size: { width: 720, height: 520 },
-    zIndex: 4
   },
   camera: {
     id: 'camera',
@@ -302,7 +293,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 210, y: 90 },
     size: { width: 640, height: 540 },
-    zIndex: 6
   },
   recruiter: {
     id: 'recruiter',
@@ -313,7 +303,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 100, y: 80 },
     size: { width: 860, height: 600 },
-    zIndex: 12
   },
   hrpolitely: {
     id: 'hrpolitely',
@@ -324,7 +313,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 80, y: 60 },
     size: { width: 880, height: 620 },
-    zIndex: 13
   },
   experience: {
     id: 'experience',
@@ -335,7 +323,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 150, y: 100 },
     size: { width: 760, height: 540 },
-    zIndex: 7
   },
   education: {
     id: 'education',
@@ -346,7 +333,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 180, y: 110 },
     size: { width: 720, height: 500 },
-    zIndex: 6
   },
   calendar: {
     id: 'calendar',
@@ -357,7 +343,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 200, y: 90 },
     size: { width: 820, height: 560 },
-    zIndex: 8
   },
   notes: {
     id: 'notes',
@@ -368,18 +353,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 220, y: 120 },
     size: { width: 800, height: 520 },
-    zIndex: 9
-  },
-  analytics: {
-    id: 'analytics',
-    title: 'Model Analytics & Telemetry Lab',
-    icon: 'BarChart3',
-    isOpen: false,
-    isMinimized: false,
-    isMaximized: false,
-    position: { x: 160, y: 90 },
-    size: { width: 860, height: 580 },
-    zIndex: 10
   },
   quiz: {
     id: 'quiz',
@@ -390,7 +363,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 140, y: 70 },
     size: { width: 880, height: 600 },
-    zIndex: 10
   },
   finder: {
     id: 'finder',
@@ -401,7 +373,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 110, y: 75 },
     size: { width: 840, height: 520 },
-    zIndex: 11
   },
   favorites: {
     id: 'favorites',
@@ -412,7 +383,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 150, y: 85 },
     size: { width: 900, height: 600 },
-    zIndex: 10
   },
   videoplayer: {
     id: 'videoplayer',
@@ -423,7 +393,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 170, y: 95 },
     size: { width: 880, height: 580 },
-    zIndex: 10
   },
   videos: {
     id: 'videos',
@@ -434,7 +403,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 170, y: 95 },
     size: { width: 880, height: 580 },
-    zIndex: 10
   },
   trash: {
     id: 'trash',
@@ -445,7 +413,6 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 180, y: 120 },
     size: { width: 780, height: 500 },
-    zIndex: 12
   },
   music: {
     id: 'music',
@@ -456,9 +423,26 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
     isMaximized: false,
     position: { x: 130, y: 80 },
     size: { width: 820, height: 540 },
-    zIndex: 11
   }
 };
+
+// Bounded stacking domains. Window frames can only ever occupy Z_WINDOW_BASE..Z_WINDOW_MAX,
+// so desktop chrome and modals are guaranteed to sit above every window.
+export const Z_WINDOW_BASE = 10;
+export const Z_WINDOW_MAX = 39;
+export const Z_CHROME = 40;
+export const Z_MODAL = 50;
+
+// Back-to-front depth index. DEFAULT_WINDOWS is declared front-to-back, so reversing it
+// leaves the initially focused window ('about') on top.
+const INITIAL_Z_ORDER: string[] = Object.keys(DEFAULT_WINDOWS).reverse();
+
+const raiseInZOrder = (order: string[], appId: string): string[] =>
+  [...order.filter(id => id !== appId), appId];
+
+// Array position -> CSS layer, newest at the top of the window domain.
+export const layerForIndex = (index: number, count: number): number =>
+  Math.max(Z_WINDOW_BASE, Z_WINDOW_MAX - (count - 1 - index));
 
 const DeviceContext = createContext<DeviceContextType | undefined>(undefined);
 
@@ -563,8 +547,7 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
   // Desktop Window Manager
   const [windows, setWindows] = useState<Record<string, WindowState>>(DEFAULT_WINDOWS);
-  const [topZIndex, setTopZIndex] = useState(20);
-  const topZIndexRef = useRef(20);
+  const [zOrder, setZOrder] = useState<string[]>(INITIAL_Z_ORDER);
   const [activeDesktopWindowId, setActiveDesktopWindowId] = useState<string | null>('about');
   const [mailComposeRequested, setMailComposeRequested] = useState(false);
 
@@ -572,6 +555,15 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const storedWallpaperIndex = typeof window !== 'undefined'
     ? Number(window.localStorage.getItem('abinash-wallpaper-index'))
     : NaN;
+  // Motion preferences: the OS preference seeds Reduce Motion on first run, after that the
+  // visitor's own switch wins and survives a reload.
+  const storedMotion: Partial<SystemSettings> = (() => {
+    try {
+      return JSON.parse(window.localStorage.getItem('abinash-motion-settings') || '{}');
+    } catch {
+      return {};
+    }
+  })();
   const [settings, setSettings] = useState<SystemSettings>({
     theme: 'dark',
     wallpaperIndex: Number.isInteger(storedWallpaperIndex) && storedWallpaperIndex >= 0 && storedWallpaperIndex <= 8
@@ -596,7 +588,13 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     isCharging: true,
     iCloudSync: true,
     cameraControlClickCount: 'single',
-    lockFocusExposureSetting: true
+    lockFocusExposureSetting: true,
+    reduceMotion: typeof storedMotion.reduceMotion === 'boolean'
+      ? storedMotion.reduceMotion
+      : prefersReducedMotion(),
+    minimizeEffect: storedMotion.minimizeEffect === 'scale' ? 'scale' : 'genie',
+    dockMagnification: storedMotion.dockMagnification !== false,
+    dockBounce: storedMotion.dockBounce !== false
   });
 
   useEffect(() => {
@@ -646,6 +644,19 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   }, [settings.wallpaperIndex]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('abinash-motion-settings', JSON.stringify({
+        reduceMotion: settings.reduceMotion,
+        minimizeEffect: settings.minimizeEffect,
+        dockMagnification: settings.dockMagnification,
+        dockBounce: settings.dockBounce
+      }));
+    } catch {
+      // Storage may be unavailable in private browsing or embedded previews.
+    }
+  }, [settings.reduceMotion, settings.minimizeEffect, settings.dockMagnification, settings.dockBounce]);
+
   // Dynamic Media Items & Favorites State
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(() => portfolioData.media || []);
 
@@ -686,10 +697,10 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     {
       id: 'notif-1',
       appId: 'projects',
-      appName: 'SafeDrive AI',
+      appName: 'DocuLens',
       appIcon: 'ShieldAlert',
-      title: 'Real-Time Model Deployed',
-      message: 'Accident hotspot prediction system is live with 96.2% accuracy.',
+      title: 'Document Q&A Runs Fully Local',
+      message: 'PyMuPDF, Tesseract and Ollama answer PDFs and scans with page-level citations — no API keys.',
       timestamp: '2m ago',
       read: false
     },
@@ -1063,9 +1074,6 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   // Desktop Window Controls
   const openDesktopWindow = useCallback((appId: string) => {
     sound.tap();
-    const nextZIndex = topZIndexRef.current + 1;
-    topZIndexRef.current = nextZIndex;
-    setTopZIndex(nextZIndex);
     setWindows(prev => {
       const current = prev[appId] || {
         id: appId,
@@ -1075,19 +1083,19 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         isMinimized: false,
         isMaximized: false,
         position: { x: 100 + Math.random() * 80, y: 80 + Math.random() * 60 },
-        size: { width: 720, height: 500 },
-        zIndex: nextZIndex
+        size: { width: 720, height: 500 }
       };
+      if (current.isOpen && !current.isMinimized) return prev;
       return {
         ...prev,
         [appId]: {
           ...current,
           isOpen: true,
-          isMinimized: false,
-          zIndex: nextZIndex
+          isMinimized: false
         }
       };
     });
+    setZOrder(prev => raiseInZOrder(prev, appId));
     setActiveDesktopWindowId(appId);
   }, []);
 
@@ -1131,13 +1139,10 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   }, []);
 
   const focusDesktopWindow = useCallback((appId: string) => {
-    const nextZIndex = topZIndexRef.current + 1;
-    topZIndexRef.current = nextZIndex;
-    setTopZIndex(nextZIndex);
-    setWindows(prev => ({
-      ...prev,
-      [appId]: { ...prev[appId], isMinimized: false, zIndex: nextZIndex }
-    }));
+    setZOrder(prev => (prev[prev.length - 1] === appId ? prev : raiseInZOrder(prev, appId)));
+    setWindows(prev => (prev[appId]?.isMinimized
+      ? { ...prev, [appId]: { ...prev[appId], isMinimized: false } }
+      : prev));
     setActiveDesktopWindowId(appId);
   }, []);
 
@@ -1285,6 +1290,7 @@ export const DeviceProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         lightPressCameraControl,
         lockFocusExposure,
         windows,
+        zOrder,
         openDesktopWindow,
         closeDesktopWindow,
         minimizeDesktopWindow,

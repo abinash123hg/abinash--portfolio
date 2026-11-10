@@ -7,14 +7,15 @@ import {
   Lock, 
   Search, 
   ExternalLink, 
-  Radio, 
-  ShieldAlert, 
   FileSpreadsheet, 
   TrendingUp, 
+  ScanText, 
+  PenTool, 
   Github, 
   Linkedin, 
   Globe 
 } from 'lucide-react';
+import { portfolioData } from '../../data/portfolioData';
 import { sound } from '../../utils/audioHaptics';
 
 interface Bookmark {
@@ -26,39 +27,17 @@ interface Bookmark {
   description: string;
 }
 
+const PROJECT_BOOKMARK_ICONS = [FileSpreadsheet, ScanText, PenTool];
+
 const BOOKMARKS: Bookmark[] = [
-  {
-    title: '5G Small-Cell KPI Dashboard',
-    url: 'https://5gkpi.netlify.app',
-    category: 'AI / 5G Telemetry',
-    icon: Radio,
-    color: '#3b82f6',
-    description: 'NOC Dashboard predicting SLA compliance across slices with 96.2% accuracy.'
-  },
-  {
-    title: 'SafeDrive AI Road Safety',
-    url: 'https://safedrive-ai.streamlit.app/',
-    category: 'Accident Risk ML',
-    icon: ShieldAlert,
-    color: '#0ea5e9',
-    description: 'Real-time accident severity forecasting & hotspot geospatial mapping.'
-  },
-  {
-    title: 'CSV Intelligence Explorer',
-    url: 'https://csvintelligence.streamlit.app/',
-    category: 'Data Analytics',
-    icon: FileSpreadsheet,
-    color: '#10b981',
-    description: 'Conversational EDA, schema profiling, and automated correlation heatmaps.'
-  },
-  {
-    title: 'Viral Predictor & SEO AI',
-    url: 'https://seoscheckerai.streamlit.app/Viral_Predictor',
-    category: 'NLP & Scoring',
-    icon: TrendingUp,
-    color: '#f59e0b',
-    description: 'NLP content scoring, engagement probability, and keyword ranking.'
-  },
+  ...portfolioData.projects.map((project, index) => ({
+    title: project.title,
+    url: project.githubUrl ?? portfolioData.github,
+    category: project.category,
+    icon: PROJECT_BOOKMARK_ICONS[index % PROJECT_BOOKMARK_ICONS.length],
+    color: project.color ?? '#3b82f6',
+    description: project.subtitle
+  })),
   {
     title: 'Abinash Swain GitHub',
     url: 'https://github.com/abinash123hg',
@@ -77,14 +56,58 @@ const BOOKMARKS: Bookmark[] = [
   }
 ];
 
+type View =
+  | { kind: 'page'; bookmark: Bookmark }
+  | { kind: 'search'; query: string; hits: Bookmark[] };
+
+const siteKey = (url: string) => {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return '';
+  }
+};
+
+// Anything that does not parse to a dotted host is a search, not an address.
+const parseAddress = (raw: string) => {
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const u = new URL(candidate);
+    if (!/^(localhost|\d{1,3}(\.\d{1,3}){3}|[a-z0-9-]+\.[a-z]{2,})$/i.test(u.hostname)) return null;
+    return u;
+  } catch {
+    return null;
+  }
+};
+
+const searchHits = (query: string) => {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return BOOKMARKS.filter(bm =>
+    `${bm.title} ${bm.category} ${bm.description} ${bm.url}`.toLowerCase().includes(q)
+  );
+};
+
+const bookmarkForHost = (url: string): Bookmark => ({
+  title: url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0],
+  url,
+  category: 'External Site',
+  icon: Globe,
+  color: '#64748b',
+  description: 'Outside the bookmarked portfolio set. Launch opens it in a real browser tab.'
+});
+
 export const SafariApp: React.FC = () => {
-  const [currentUrl, setCurrentUrl] = useState<string>('https://5gkpi.netlify.app');
-  const [inputUrl, setInputUrl] = useState<string>('https://5gkpi.netlify.app');
-  const [activeBookmark, setActiveBookmark] = useState<Bookmark>(BOOKMARKS[0]);
+  const [currentUrl, setCurrentUrl] = useState<string>(BOOKMARKS[0].url);
+  const [inputUrl, setInputUrl] = useState<string>(BOOKMARKS[0].url);
+  const [view, setView] = useState<View>({ kind: 'page', bookmark: BOOKMARKS[0] });
+
+  const page = view.kind === 'page' ? view.bookmark : null;
 
   const handleNavigate = (bm: Bookmark) => {
     sound.tap();
-    setActiveBookmark(bm);
+    setView({ kind: 'page', bookmark: bm });
     setCurrentUrl(bm.url);
     setInputUrl(bm.url);
   };
@@ -92,7 +115,23 @@ export const SafariApp: React.FC = () => {
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     sound.tap();
-    setCurrentUrl(inputUrl);
+    const raw = inputUrl.trim();
+    if (!raw) { setInputUrl(currentUrl); return; }
+
+    const address = parseAddress(raw);
+    if (address) {
+      const target = address.href.replace(/\/+$/, '');
+      const known = BOOKMARKS.find(bm => siteKey(bm.url) === siteKey(target));
+      const bm = known ?? bookmarkForHost(target);
+      setView({ kind: 'page', bookmark: bm });
+      setCurrentUrl(bm.url);
+      setInputUrl(bm.url);
+      return;
+    }
+
+    const query = raw.replace(/^https?:\/\//i, '');
+    setView({ kind: 'search', query, hits: searchHits(query) });
+    setCurrentUrl(`https://www.google.com/search?q=${encodeURIComponent(query)}`);
   };
 
   return (
@@ -143,7 +182,7 @@ export const SafariApp: React.FC = () => {
       <div className="flex items-center gap-2 px-3 py-2 border-b border-neutral-800/80 bg-neutral-900/30 overflow-x-auto shrink-0">
         <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider pl-1">Bookmarks:</span>
         {BOOKMARKS.map((bm) => {
-          const isCurrent = activeBookmark.title === bm.title;
+          const isCurrent = page?.title === bm.title;
           const Icon = bm.icon;
           return (
             <button
@@ -164,32 +203,71 @@ export const SafariApp: React.FC = () => {
 
       {/* Safari Viewport */}
       <div className="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col items-center justify-center text-center space-y-5">
-        <div 
-          className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl"
-          style={{ backgroundColor: `${activeBookmark.color}20`, color: activeBookmark.color }}
-        >
-          {React.createElement(activeBookmark.icon, { className: 'w-8 h-8' })}
-        </div>
+        {view.kind === 'search' ? (
+          <div className="w-full max-w-md space-y-3 text-left">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+              Results for “{view.query}”
+            </div>
+            {view.hits.length === 0 ? (
+              <div className="p-3.5 rounded-xl bg-neutral-900/80 border border-neutral-800 text-xs text-neutral-300">
+                No bookmark in this portfolio mentions “{view.query}”.
+              </div>
+            ) : (
+              view.hits.map(bm => (
+                <button
+                  key={bm.title}
+                  onClick={() => handleNavigate(bm)}
+                  className="w-full text-left p-3.5 rounded-xl bg-neutral-900/70 border border-neutral-800 hover:border-cyan-500/60 transition-colors cursor-pointer space-y-1"
+                >
+                  <div className="flex items-center gap-2">
+                    {React.createElement(bm.icon, { className: 'w-4 h-4', style: { color: bm.color } })}
+                    <span className="text-xs font-bold text-white">{bm.title}</span>
+                  </div>
+                  <div className="text-[11px] text-neutral-400 leading-relaxed">{bm.description}</div>
+                  <div className="text-[10px] font-mono text-cyan-300 break-all">{bm.url}</div>
+                </button>
+              ))
+            )}
+            <a
+              href={currentUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+            >
+              <Search className="w-3 h-3" />
+              Search the live web for “{view.query}”
+            </a>
+          </div>
+        ) : (
+          <>
+            <div 
+              className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl"
+              style={{ backgroundColor: `${view.bookmark.color}20`, color: view.bookmark.color }}
+            >
+              {React.createElement(view.bookmark.icon, { className: 'w-8 h-8' })}
+            </div>
 
-        <div className="max-w-md space-y-1.5">
-          <div className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">{activeBookmark.category}</div>
-          <h2 className="text-xl font-bold text-white">{activeBookmark.title}</h2>
-          <p className="text-xs text-neutral-300 leading-relaxed font-normal">{activeBookmark.description}</p>
-        </div>
+            <div className="max-w-md space-y-1.5">
+              <div className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">{view.bookmark.category}</div>
+              <h2 className="text-xl font-bold text-white">{view.bookmark.title}</h2>
+              <p className="text-xs text-neutral-300 leading-relaxed font-normal">{view.bookmark.description}</p>
+            </div>
 
-        <div className="p-3.5 rounded-xl bg-neutral-900/80 border border-neutral-800 max-w-sm w-full text-xs font-mono text-cyan-300 break-all">
-          {activeBookmark.url}
-        </div>
+            <div className="p-3.5 rounded-xl bg-neutral-900/80 border border-neutral-800 max-w-sm w-full text-xs font-mono text-cyan-300 break-all">
+              {view.bookmark.url}
+            </div>
 
-        <a
-          href={activeBookmark.url}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-neutral-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
-        >
-          <ExternalLink className="w-4 h-4" />
-          Open Live App in Dedicated Tab
-        </a>
+            <a
+              href={view.bookmark.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-neutral-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Open Live App in Dedicated Tab
+            </a>
+          </>
+        )}
       </div>
     </div>
   );

@@ -163,27 +163,32 @@ function buildDeterministicReply(message: string): string {
   const q = message.toLowerCase();
 
   if (q.includes("30 second") || q.includes("tell me about") || q.includes("who is abinash") || q.includes("summary") || q.includes("overview")) {
-    return `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college} with CGPA ${portfolioData.cgpa}. He focuses on predictive ML, document intelligence, and agentic AI workflows.\n\nCore strengths: end-to-end data pipelines, trustworthy model evaluation, RAG retrieval, and AI workflow automation.\nFlagship work spans MLOps & Autonomous Data Agent with MCP and DocuRAG — Multimodal Document RAG & Knowledge Engine.\nHe is open to Data Analyst, AI/ML Engineer, LLM/RAG Engineer, and Analytics Engineer roles.\n\nIf you'd like, I can share project deep dives or connect you directly with Abinash at ${portfolioData.email}.`;
+    return `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college} with CGPA ${portfolioData.cgpa}, graduating 2027. He builds fully local RAG document Q&A systems over PDFs, images and handwritten pages, plus predictive ML pipelines that run without a cloud API.\n\nCore strengths: OCR and document extraction, retrieval with FAISS and ChromaDB, layered hallucination prevention, and measured model evaluation.\nFlagship work spans DocuLens (retrieval-augmented vision assistant), the handwriting document agent and the FastMCP MLOps engine.\nHe targets AI/ML Developer, RAG / Document AI and Applied ML Engineering roles.\n\nIf you'd like, I can share project deep dives or connect you directly with Abinash at ${portfolioData.email}.`;
   }
 
   if (q.includes("role") || q.includes("fit") || q.includes("position") || q.includes("job")) {
-    return `Abinash is a strong fit for several role paths:\n\n• Data Analyst — SQL, Pandas, NumPy, statistical studies, and exploratory analytics.\n• AI/ML Engineer — Scikit-learn, Random Forest workflows, evaluation metrics, and feature pipelines.\n• LLM/RAG Engineer — Agentic AI, prompt engineering, RAG retrieval concepts, and grounded answer systems.\n• Analytics Engineer — Dashboard storytelling, data product thinking, and measurable business insight delivery.\n\nHe is open to full-time roles and internships. Would you like contact details?`;
+    return `Abinash is a strong fit for several role paths:\n\n• AI/ML Developer — RAG & Document AI — OCR pipelines, retrieval, grounding and citation systems.\n• Applied ML Engineer — scikit-learn and PyTorch, feature engineering, stratified validation, accuracy/F1/CER reporting.\n• Data Analyst — SQL, Pandas, NumPy, exploratory analysis and dashboard storytelling.\n• Full-Stack AI Engineer — FastAPI backends with React or Streamlit interfaces.\n\nHe is a 2027 graduate open to full-time roles, and to collaborations and internships now. Would you like contact details?`;
   }
 
-  if (q.includes("project") || q.includes("mcp") || q.includes("docurag") || q.includes("top project")) {
-    return `Abinash's top projects are the MLOps & Autonomous Data Agent with MCP and DocuRAG — Multimodal Document RAG & Knowledge Engine.\n\nThe MCP project automates dataset profiling, preprocessing, model training, evaluation, and reporting with Python, Pandas, NumPy, Scikit-learn, ChromaDB, RAG, Ollama, FastMCP, and Streamlit.\n\nDocuRAG focuses on grounded document intelligence with hybrid retrieval, BM25, vector search, cross-encoder reranking, and citation-aware answers.\n\nThese are the strongest proof points for his AI/ML and RAG engineering direction.`;
+  if (q.includes("project") || q.includes("mcp") || q.includes("doculens") || q.includes("handwriting") || q.includes("predictive") || q.includes("top project")) {
+    const list = portfolioData.projects
+      .map((p, i) => `${i + 1}. ${p.title} — ${p.subtitle} (stack: ${p.technologies.slice(0, 6).join(', ')})`)
+      .join('\n');
+    return `Abinash's public projects:\n\n${list}\n\nEach repository documents what was actually measured: DocuLens reports its hallucination-control layers, the handwriting agent reports 0.017 CER on the shipped synthetic page and claims nothing for real handwriting, the MCP engine reports nine registered tools.`;
   }
 
   if (q.includes("skill") || q.includes("tool") || q.includes("language") || q.includes("stack") || q.includes("python") || q.includes("sql")) {
-    return `Abinash's technical toolbelt is grounded in practical AI and data workflows:\n\n• Languages: Python and SQL.\n• Data & ML: Pandas, NumPy, Scikit-learn, data profiling, EDA, statistical hypothesis testing, classification and regression, and metric evaluation.\n• AI / LLM: Agentic AI workflows, RAG concepts, prompt engineering, retrieval grounding, and LLM-assisted automation.\n• Visualization and app work: Streamlit dashboards and lightweight web UI demos.\n\nHis toolkit is Git/GitHub, Jupyter, VS Code, and Google Colab.`;
+    const groups = portfolioData.skills.map((s) => `• ${s.name}: ${s.skills.map((k) => k.name).join(', ')}`).join('\n');
+    return `Abinash's toolbelt, grouped the way the portfolio lists it:\n\n${groups}\n\nJava and C/C++ are coursework-level foundations rather than daily tools.`;
   }
 
   if (q.includes("llm") || q.includes("rag") || q.includes("agent") || q.includes("genai") || q.includes("mcp")) {
-    return `Yes, Abinash has direct experience with modern GenAI and agentic workflows.\n\nHe holds the Oracle Certified Foundations Associate in Agentic AI credential and completed the Tata GenAI Powered Data Analytics Job Simulation. His work includes RAG retrieval concepts, vector search, prompt engineering, MCP automation, and multi-step agentic orchestration using grounded context.`;
+    return `Yes — two shipped RAG systems and one agent tool server.\n\nDocuLens answers over PDFs and images with nomic-embed-text embeddings in FAISS and qwen2.5:3b served locally by Ollama, gated by a similarity threshold, a 16-rule grounding prompt, numeric verification and server-side page citations. The handwriting agent retrieves over ChromaDB with BM25 and RRF fusion plus a cross-encoder rerank, and verifies answers claim by claim. The MCP engine exposes nine MLOps tools over stdio for VS Code, Cursor and Claude Desktop.`;
   }
 
-  if (q.includes("cert") || q.includes("oracle") || q.includes("tata") || q.includes("deloitte") || q.includes("credential")) {
-    return `Abinash's credentials reflect both technical depth and analytical breadth:\n\n• Oracle Certified Foundations Associate in Agentic AI.\n• Tata GenAI Powered Data Analytics Job Simulation.\n• Deloitte Forensic Analytics.\n• Skill India / NSDC Python Smart Inventory Management.\n\nThese credentials align with his work in AI workflows, analytics, and ML systems.`;
+  if (q.includes("cert") || q.includes("oracle") || q.includes("adobe") || q.includes("tata") || q.includes("deloitte") || q.includes("internpe") || q.includes("credential")) {
+    const certs = portfolioData.certificates.map((c) => `• ${c.title} — ${c.issuer} (${c.date})`).join('\n');
+    return `Abinash's credentials:\n\n${certs}\n\nCredential IDs and verification links are listed on the certificates screen of this portfolio.`;
   }
 
   if (q.includes("hire") || q.includes("contact") || q.includes("email") || q.includes("phone") || q.includes("available") || q.includes("reach") || q.includes("when")) {
@@ -198,7 +203,7 @@ function buildDeterministicReply(message: string): string {
     return `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college} and currently records a CGPA of ${portfolioData.cgpa}.`;
   }
 
-  return `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college}, with focus areas in predictive ML, RAG systems, agentic workflows, and analytics automation.\n\nYou can ask about his MLOps & Autonomous Data Agent with MCP, DocuRAG, technical skills, or hiring availability. If you need details beyond this answer, reach him at ${portfolioData.email}.`;
+  return `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college}, with focus areas in local RAG systems, OCR and document AI, and predictive machine learning.\n\nYou can ask about DocuLens, the handwriting document agent and the FastMCP engine — plus skills, certifications and hiring availability. If you need details beyond this answer, reach him at ${portfolioData.email}.`;
 }
 
 // Gemini AI Chat Assistant Endpoint for "Ask Abinash AI"
@@ -215,49 +220,56 @@ app.post("/api/chat", async (req, res) => {
 ## Your knowledge base (use ONLY this info; do not invent anything)
 
 - Name: Abinash
-- Education: B.Tech AI/ML, Centurion University (CUTM), CGPA 8.32
-- Target roles: Data Analyst, AI/ML Engineer, LLM/RAG Engineer, Analytics Engineer
-- Location & availability: Bhubaneswar, Odisha, India. Open to full-time roles & high-impact opportunities immediately / upon graduation.
+- Education: B.Tech AI/ML, Centurion University (CUTM), CGPA 9.01, graduating 2027
+- Target roles: AI/ML Developer (RAG & Document AI), Applied ML Engineer, Data Analyst, Full-Stack AI Engineer (Python + React)
+- Location & availability: Bhubaneswar, Odisha, India. 2027 graduate, open to full-time roles and to collaborations or internships now.
 - Contact: email = swainabinash839@gmail.com, phone = +91-7077475818
 
 ### Key Projects
 
-1. **MLOps & Autonomous Data Agent with MCP**
-   - Built an AI/ML platform with an MCP server for VS Code, Cursor, and Claude Desktop.
-   - Automates dataset profiling, preprocessing, model training, evaluation, RAG-based analysis, and reporting.
-   - Tech stack includes Python, Pandas, NumPy, Scikit-learn, ChromaDB, RAG, Ollama, FastMCP, Streamlit, and Jinja2.
+1. **Retrieval-Augmented Vision AI Assistant (DocuLens)**
+   - Fully local RAG document Q&A over PDFs and images; no cloud API and no API keys.
+   - PyMuPDF reads native text, Tesseract OCR transcribes scans, pdfplumber reads tables; chunks embedded with nomic-embed-text into FAISS; qwen2.5:3b via Ollama answers only from retrieved evidence.
+   - Hallucination controls: similarity threshold with a fixed refusal, a 16-rule grounding prompt, numeric verification against evidence, server-side page citations.
+   - Tech: Python, FastAPI, RAG, FAISS, Ollama, PyMuPDF, Tesseract OCR, pdfplumber.
+   - github.com/abinash123hg/retrieval-augmented-vision-ai-assistant
 
-2. **DocuRAG — Multimodal Document RAG & Knowledge Engine**
-   - Built a document intelligence engine with hybrid retrieval, BM25 search, vector search, and cross-encoder re-ranking.
-   - Supports grounded document answers, context precision, and citation-aware knowledge retrieval.
-   - Tech stack includes Python, FastAPI, LlamaIndex, Qdrant/ChromaDB, sentence-transformers, BM25, FlashRank, and React.
+2. **Document Understanding Agent for Handwritten Text**
+   - Offline handwriting-aware document Q&A: binarize, deskew, line segmentation, TrOCR-base for handwriting, Tesseract for printed scans, PyMuPDF for native text.
+   - ChromaDB index with dense + BM25 retrieval, Reciprocal Rank Fusion and ms-marco cross-encoder reranking; claim-by-claim verification with OCR confidence gating.
+   - Measured on the shipped synthetic page: 0.017 CER, 0.204 WER, 0.993 mean token confidence. Per-claim verification lifted answered questions from 6 to 11–12 of 19 on a 13-page scanned deck. No accuracy number is claimed for real human handwriting because none has been measured against a transcript.
+   - Tech: Python, FastAPI, PyTorch, TrOCR, Tesseract, OpenCV, ChromaDB, BM25, cross-encoder reranking.
+   - github.com/abinash123hg/document-understanding-agent
 
-3. **Additional analytics / ML projects**
-   - Use generic descriptions if user asks broadly: "predictive ML, telemetry analytics, interactive dashboards, classification/regression models, EDA, statistical testing".
-   - CSV Intelligence: Conversational automated EDA and statistical testing.
-   - Viral Predictor / SEO Checker AI: Predictive content scoring and NLP optimization.
+3. **MLOps & Autonomous Data Agent with MCP**
+   - FastMCP server exposing nine MLOps tools over stdio for VS Code, Cursor and Claude Desktop: profiling and cleaning, training and evaluation, 3-fold hyperparameter search, neural/deep MLP training, 300-DPI confusion matrices, HTML reports, generated Streamlit dashboard.
+   - ChromaDB vector search and local Ollama inference for grounded analysis. stdout carries JSON-RPC frames only; logging goes to stderr.
+   - Tech: Python, FastMCP, Pandas, NumPy, Scikit-learn, ChromaDB, Ollama, Streamlit, Matplotlib, Seaborn.
+   - github.com/abinash123hg/agentic-mlops-mcp-engine
 
 ### Skills
 
-- Languages: Python (strong), SQL (MySQL/SQLite)
-- Data & ML: Pandas, NumPy, Scikit-learn, EDA, statistical hypothesis testing, classification/regression, model evaluation (accuracy, F1, etc.)
-- AI/LLM: Agentic AI workflow orchestration, RAG concepts, prompt engineering, basic LLM integration
-- Visualization & Apps: Streamlit interactive dashboards, basic web UI for demos
-- Tools: Git/GitHub, Jupyter, VS Code, Google Colab
+- Languages: Python (strong), SQL, Java and C/C++ (coursework level)
+- Data & ML: Pandas, NumPy, data cleaning, EDA, statistical analysis, Matplotlib, Seaborn, Streamlit, scikit-learn, Random Forest, predictive modeling, feature engineering, model evaluation, neural networks, PyTorch
+- LLM, RAG & OCR: RAG pipelines, FAISS, Ollama local LLMs, hallucination prevention, ChromaDB, embedding models, BM25, cross-encoder reranking, TrOCR, Tesseract OCR, PyMuPDF
+- Backend & agents: FastAPI, FastMCP (Model Context Protocol), tool calling, React
+- Databases & tools: MySQL, SQLite, Jupyter, Google Colab, VS Code, Git/GitHub
 
 ### Certifications
 
-- Oracle Certified Foundations Associate in Agentic AI (Credential ID: 103519150AAI26OFA)
-- Tata: GenAI Powered Data Analytics Job Simulation
-- Deloitte: Forensic Analytics
-- Skill India / NSDC certifications (Python Smart Inventory Management)
+- Oracle Agentic AI Certified Foundations Associate (Credential ID: 103519150AAI26OFA, 17 Aug 2026)
+- Adobe — AI Essentials for Marketers: Mindset, Use Cases and Workflows (1 Sep 2026)
+- Tata / Forage — GenAI Powered Data Analytics Job Simulation (12 Aug 2026)
+- Deloitte / Forage — Data Analytics Job Simulation (14 Aug 2026)
+- TutorialsPoint Academy — AI-Powered Smart Inventory Management System using Python (TP-1OTGS7EX, 29 Jul 2026; 6-week training May–Jul 2026)
+- InternPe — Internship Completion Certificate, AI/ML Intern (CID IPI#87258, 10 Aug – 06 Sep 2026)
 
 ### Strengths & Positioning
 
-- Strong in predictive machine learning and high-precision telemetry analytics.
-- Comfortable building end-to-end data pipelines: data cleaning → EDA → modeling → dashboard.
-- Interested in LLM/RAG systems and AI assistants for knowledge work.
-- Good communicator; can explain technical work clearly to non-technical stakeholders.
+- Grounding by construction: citations assembled server-side, numeric verification, refusal instead of guessing.
+- Reports measured results and says plainly when a number has not been measured.
+- End-to-end delivery: OCR pipeline → retrieval → FastAPI backend → Streamlit or browser interface.
+- Strong in predictive machine learning; comfortable across the whole path from cleaning and feature engineering to evaluation and reporting.
 
 ## How to answer
 
@@ -330,7 +342,7 @@ app.post("/api/chat", async (req, res) => {
   } catch (error: any) {
     console.error("Gemini API Error:", error);
     res.json({
-      reply: "Abinash is pursuing B.Tech AI/ML at Centurion University (CUTM) with CGPA 8.32 and focuses on Data Analyst, AI/ML Engineer, LLM/RAG, and Analytics roles. His current portfolio highlights MLOps & Autonomous Data Agent with MCP and DocuRAG — Multimodal Document RAG & Knowledge Engine. You can reach him at swainabinash839@gmail.com or +91-7077475818."
+      reply: `Abinash is pursuing B.Tech AI/ML at ${portfolioData.college} with CGPA ${portfolioData.cgpa}, targeting AI/ML Developer roles in RAG, Document AI and predictive systems. His portfolio covers DocuLens (local RAG over PDFs and images), the handwriting document agent and the FastMCP MLOps engine. You can reach him at ${portfolioData.email} or ${portfolioData.phone}.`
     });
   }
 });

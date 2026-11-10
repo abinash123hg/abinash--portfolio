@@ -95,7 +95,7 @@ export const DesktopLockScreen: React.FC<{ onUnlock: () => void }> = ({ onUnlock
         </div>
 
         <div className="text-lg font-bold text-white tracking-tight">{portfolioData.name}</div>
-        <div className="text-xs text-neutral-400 font-mono mb-4">Data Analyst • ML Engineer</div>
+        <div className="text-xs text-neutral-400 font-mono mb-4">{portfolioData.title}</div>
 
         {/* Passcode input field */}
         <div className={`relative w-full flex items-center transition-transform ${isError ? 'animate-shake' : ''}`}>

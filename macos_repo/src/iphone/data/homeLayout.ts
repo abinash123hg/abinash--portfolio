@@ -28,21 +28,27 @@ const place = (appId: AppId, page: number, index: number): HomeSlot => ({
   row: Math.floor(index / HOME_COLS)
 });
 
+// Page one mirrors a stock iOS home screen ordering (media, productivity,
+// utilities), page two carries the portfolio apps, page three holds the rest.
 const PAGE_APPS: AppId[][] = [
-  ['recruiter', 'projects', 'resume', 'chatbot', 'about', 'skills', 'experience', 'certifications', 'education', 'contact', 'messages'],
-  ['safari', 'mail', 'notes', 'calendar', 'analytics', 'finder', 'camera', 'utility', 'systeminfo', 'settings'],
-  ['photos', 'gallery', 'music', 'videos', 'games', 'favorites', 'trash', 'phone', 'weather', 'calculator', 'maps', 'wallet']
+  [
+    'videos', 'calendar', 'photos', 'camera',
+    'mail', 'notes', 'favorites', 'music',
+    'safari', 'settings'
+  ],
+  [
+    'about', 'skills', 'experience', 'certifications',
+    'education', 'contact', 'finder', 'systeminfo'
+  ],
+  ['gallery', 'games', 'trash']
 ];
 
 export const DEFAULT_HOME_LAYOUT: HomeSlot[] = [
   ...PAGE_APPS[0].map((id, i) => place(id, 0, i)),
   ...PAGE_APPS[1].map((id, i) => place(id, 1, i)),
   ...PAGE_APPS[2].map((id, i) => place(id, 2, i)),
-  { id: 'slot-folder-devtools', kind: 'folder', target: 'folder-devtools', page: 1, col: 2, row: 2 },
-  { id: 'slot-folder-media', kind: 'folder', target: 'folder-media', page: 2, col: 0, row: 3 },
-  // iOS system apps join page two on a fresh install; existing saved layouts
-  // keep whatever the user arranged (the App Library lists them regardless).
-  { id: 'slot-clock', kind: 'app', target: 'clock', page: 1, col: 3, row: 2 }
+  { id: 'slot-folder-devtools', kind: 'folder', target: 'folder-devtools', page: 1, col: 3, row: 2 },
+  { id: 'slot-folder-media', kind: 'folder', target: 'folder-media', page: 2, col: 0, row: 1 }
 ];
 
 /** First free cell scanning row by row; -1 when the page is full. */

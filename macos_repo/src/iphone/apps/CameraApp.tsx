@@ -18,6 +18,20 @@ const STYLES: { id: StyleId; label: string; css: string }[] = [
 const ZOOM_LEVELS = [0.5, 1, 2] as const;
 const zoomScale = (zoom: number) => (zoom === 0.5 ? 1 : zoom === 1 ? 1.35 : 2);
 
+// 'back'/'front' are not valid facingMode values; the real enums are
+// environment/user. Each list falls back so single-camera devices still work.
+const CAMERA_CONSTRAINTS: Record<'back' | 'front', MediaStreamConstraints[]> = {
+  back: [
+    { video: { facingMode: { exact: 'environment' } }, audio: false },
+    { video: { facingMode: 'environment' }, audio: false },
+    { video: true, audio: false }
+  ],
+  front: [
+    { video: { facingMode: 'user' }, audio: false },
+    { video: true, audio: false }
+  ]
+};
+
 export const CameraApp: React.FC = () => {
   const { openApp, addCapturedPhoto, showToast, capturedPhotos } = useOSStore();
   const [flashMode, setFlashMode] = useState<FlashMode>('off');
@@ -39,25 +53,30 @@ export const CameraApp: React.FC = () => {
     let cancelled = false;
     const startCamera = async () => {
       if (!navigator.mediaDevices?.getUserMedia) return;
-      try {
-        streamRef.current?.getTracks().forEach((track) => track.stop());
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode },
-          audio: false
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      let stream: MediaStream | null = null;
+      for (const constraints of CAMERA_CONSTRAINTS[facingMode]) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          break;
+        } catch {
+          stream = null;
         }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-          setCameraReady(true);
-        }
-      } catch {
+      }
+      if (!stream) {
         setCameraReady(false);
         showToast({ id: `camera-unavailable-${Date.now()}`, title: 'Camera Permission Needed', subtitle: 'Allow camera access to capture a real photo.' });
+        return;
+      }
+      if (cancelled) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        setCameraReady(true);
       }
     };
     setCameraReady(false);

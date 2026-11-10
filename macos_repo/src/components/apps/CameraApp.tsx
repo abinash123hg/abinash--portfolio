@@ -159,16 +159,16 @@ export const CameraApp: React.FC = () => {
               <div className="p-2.5 rounded-xl bg-black/70 backdrop-blur-md border border-cyan-500/40 text-xs text-cyan-300 space-y-1">
                 <div className="font-bold flex items-center gap-1 text-white">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                  AI Object Recognized:
+                  Document Pipeline:
                 </div>
-                <div>Entity: <span className="text-white font-mono">Abinash Neural Architecture</span></div>
-                <div>Confidence: <span className="text-emerald-400 font-mono">98.7%</span></div>
+                <div>Handwriting: <span className="text-white font-mono">TrOCR base</span></div>
+                <div>Printed: <span className="text-emerald-400 font-mono">Tesseract OCR</span></div>
               </div>
 
               <div className="p-2.5 rounded-xl bg-black/70 backdrop-blur-md border border-cyan-500/40 text-xs text-cyan-300 space-y-1 text-right">
-                <div className="font-bold text-white">Live Telemetry Analysis</div>
-                <div>5G Slice: <span className="text-blue-400 font-mono">eMBB / URLLC</span></div>
-                <div>Latency SLA: <span className="text-emerald-400 font-mono">3.2ms</span></div>
+                <div className="font-bold text-white">Retrieval Preview</div>
+                <div>Index: <span className="text-blue-400 font-mono">ChromaDB + BM25</span></div>
+                <div>Verify: <span className="text-emerald-400 font-mono">claim-by-claim</span></div>
               </div>
             </div>
           </div>

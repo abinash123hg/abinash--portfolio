@@ -9,6 +9,28 @@ interface HistoryItem {
   output: React.ReactNode;
 }
 
+// The sudo exchange is a two-step conversation: the command asks, the next line is the
+// password, and the answer is always the same polite denial.
+const SUDO_ASK = '[sudo] password for abinash:';
+const SUDO_DENIED = (
+  <div className="space-y-1 text-xs font-mono">
+    <div className="text-red-400">Sorry, try again.</div>
+    <div className="text-neutral-300">abinash@macbook is not in the sudoers file.</div>
+    <div className="text-yellow-400">This incident will be reported. (To the recruiter. Kindly.)</div>
+  </div>
+);
+
+// Rows of shell history kept for ArrowUp / ArrowDown.
+const HISTORY_CAP = 50;
+
+const JOKES = [
+  'Why do neural nets hate driving in July? Too many puddles of gradient descent.',
+  'I told my RAG pipeline a joke. It retrieved it, paraphrased it, and claimed it as its own.',
+  'My OCR model reads my handwriting. Now we both know I cannot read my own handwriting.',
+  'A k-nearest-neighbours walk into a bar. The bartender says: "We only serve clusters here."',
+  'Overfitting is just memorising the practice questions and calling it intelligence.'
+];
+
 export const TerminalApp: React.FC = () => {
   const { requestMailCompose } = useDevice();
   const [inputVal, setInputVal] = useState('');
@@ -28,8 +50,8 @@ export const TerminalApp: React.FC = () => {
           <div className="space-y-0.5 text-[11px]">
             <div><span className="text-cyan-400 font-semibold">User:</span> abinash@centurion</div>
             <div><span className="text-cyan-400 font-semibold">Degree:</span> B.Tech AI/ML</div>
-            <div><span className="text-cyan-400 font-semibold">CGPA:</span> 8.32 / 10.0</div>
-            <div><span className="text-cyan-400 font-semibold">Flagship ML:</span> 5G SLA (96.2%) & SafeDrive AI</div>
+            <div><span className="text-cyan-400 font-semibold">CGPA:</span> {portfolioData.cgpa}</div>
+            <div><span className="text-cyan-400 font-semibold">Focus:</span> Local RAG, OCR &amp; Document AI</div>
             <div><span className="text-cyan-400 font-semibold">Shell:</span> zsh 5.9 (x86_64-apple-darwin24)</div>
             <div className="text-neutral-400 pt-1">Type <span className="text-yellow-400">help</span> to list all commands.</div>
           </div>
@@ -39,6 +61,8 @@ export const TerminalApp: React.FC = () => {
   ]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const [commandList, setCommandList] = useState<string[]>(['neofetch']);
+  const [awaitingSudo, setAwaitingSudo] = useState(false);
+  const jokeRef = useRef(0);
   
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,13 +75,46 @@ export const TerminalApp: React.FC = () => {
     inputRef.current?.focus();
   }, []);
 
+  const push = (command: string, output: React.ReactNode) =>
+    setHistory(prev => [...prev, { id: `cmd-${Date.now()}-${prev.length}`, command, output }]);
+
+  // Up-arrow history: consecutive repeats collapse, and the list is bounded.
+  const remember = (cmd: string) =>
+    setCommandList(prev => (prev[prev.length - 1] === cmd ? prev : [...prev.slice(-(HISTORY_CAP - 1)), cmd]));
+
   const handleCommand = (rawCmd: string) => {
     const cmd = rawCmd.trim().toLowerCase();
     sound.tap();
 
     if (!cmd) return;
 
-    setCommandList(prev => [...prev, cmd]);
+    if (awaitingSudo) {
+      // The password line is consumed, never echoed back into the transcript.
+      setAwaitingSudo(false);
+      push('', SUDO_DENIED);
+      setInputVal('');
+      return;
+    }
+
+    if (cmd === 'sudo' || cmd.startsWith('sudo ')) {
+      remember(cmd);
+      setHistoryIndex(-1);
+      setInputVal('');
+      if (cmd === 'sudo') {
+        push(rawCmd, (
+          <div className="text-xs text-neutral-400 font-mono">
+            usage: sudo command ...<br/>
+            Try <span className="text-yellow-400">sudo make me a sandwich</span> — the answer is no either way.
+          </div>
+        ));
+        return;
+      }
+      setAwaitingSudo(true);
+      push(rawCmd, <div className="text-xs text-neutral-200 font-mono">{SUDO_ASK}</div>);
+      return;
+    }
+
+    remember(cmd);
     setHistoryIndex(-1);
 
     let outputNode: React.ReactNode = null;
@@ -76,6 +133,8 @@ export const TerminalApp: React.FC = () => {
               <div><span className="text-yellow-400">exp</span> — Internship details</div>
               <div><span className="text-yellow-400">contact</span> — Email, phone, socials</div>
               <div><span className="text-yellow-400">neofetch</span> — System specs</div>
+              <div><span className="text-yellow-400">joke</span> — One ML joke</div>
+              <div><span className="text-yellow-400">sudo &lt;cmd&gt;</span> — Ask nicely</div>
               <div><span className="text-yellow-400">clear</span> — Wipe terminal screen</div>
             </div>
           </div>
@@ -185,12 +244,24 @@ export const TerminalApp: React.FC = () => {
             <div className="space-y-0.5 text-[11px]">
               <div><span className="text-cyan-400 font-semibold">User:</span> abinash@centurion</div>
               <div><span className="text-cyan-400 font-semibold">Degree:</span> B.Tech AI/ML</div>
-              <div><span className="text-cyan-400 font-semibold">CGPA:</span> 8.32 / 10.0</div>
-              <div><span className="text-cyan-400 font-semibold">Flagship ML:</span> 5G SLA (96.2%) & SafeDrive AI</div>
+              <div><span className="text-cyan-400 font-semibold">CGPA:</span> {portfolioData.cgpa}</div>
+              <div><span className="text-cyan-400 font-semibold">Focus:</span> Local RAG, OCR &amp; Document AI</div>
             </div>
           </div>
         );
         break;
+
+      case 'joke': {
+        const joke = JOKES[jokeRef.current % JOKES.length];
+        jokeRef.current += 1;
+        outputNode = (
+          <div className="space-y-1 text-xs font-mono">
+            <div className="text-cyan-400">{`fortune --seed=${jokeRef.current}`}</div>
+            <div className="text-neutral-300">{joke}</div>
+          </div>
+        );
+        break;
+      }
 
       case 'clear':
         setHistory([]);
@@ -205,20 +276,16 @@ export const TerminalApp: React.FC = () => {
         );
     }
 
-    setHistory(prev => [
-      ...prev,
-      {
-        id: `cmd-${Date.now()}`,
-        command: rawCmd,
-        output: outputNode
-      }
-    ]);
+    push(rawCmd, outputNode);
     setInputVal('');
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleCommand(inputVal);
+    } else if (awaitingSudo) {
+      // History recall has no meaning at a password prompt.
+      e.preventDefault();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (commandList.length > 0) {
@@ -247,20 +314,22 @@ export const TerminalApp: React.FC = () => {
       <div className="space-y-3">
         {history.map((item) => (
           <div key={item.id} className="space-y-1">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-cyan-400 font-bold">abinash@macbook ~ %</span>
-              <span className="text-white">{item.command}</span>
-            </div>
+            {item.command ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-cyan-400 font-bold">abinash@macbook ~ %</span>
+                <span className="text-white">{item.command}</span>
+              </div>
+            ) : null}
             <div>{item.output}</div>
           </div>
         ))}
 
         {/* Input Prompt */}
         <div className="flex items-center gap-2 text-xs pt-1">
-          <span className="text-cyan-400 font-bold">abinash@macbook ~ %</span>
+          {awaitingSudo ? null : <span className="text-cyan-400 font-bold">abinash@macbook ~ %</span>}
           <input
             ref={inputRef}
-            type="text"
+            type={awaitingSudo ? 'password' : 'text'}
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             onKeyDown={handleKeyDown}
