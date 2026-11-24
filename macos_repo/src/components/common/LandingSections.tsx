@@ -102,6 +102,7 @@ export const LandingSections: React.FC = () => {
           <div className="portfolio-about-copy">
             <p>I am a B.Tech Computer Science &amp; Engineering student specializing in Artificial Intelligence &amp; Machine Learning at Centurion University of Technology and Management. I work on machine learning, data analytics, LLM applications, RAG systems, MCP-based tooling, and AI agents, with a focus on building practical solutions.</p>
             <p>I am currently building real-world experience through roles at InternPe and TutorialsPoint, while working towards AI/ML engineering internships, technical collaborations, and data science opportunities.</p>
+            <p>When I design interfaces I lean on tools like <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a> for animated components that feel intentional, and I look at <a href="https://motionsites.ai" target="_blank" rel="noreferrer">MotionSites</a> for reference on landing pages that don’t scream “AI-generated”. For local model work I reach for <a href="https://unsloth.ai" target="_blank" rel="noreferrer">Unsloth</a> — it keeps fine-tuning and inference fast and private.</p>
             <dl className="portfolio-factlist portfolio-factlist--rows">
               <div><dt>Degree</dt><dd>B.Tech CSE — AI &amp; ML</dd></div>
               <div><dt>University</dt><dd>Centurion University of Technology and Management</dd></div>
@@ -185,6 +186,11 @@ export const LandingSections: React.FC = () => {
             </div>
           ))}
         </dl>
+        <p className="portfolio-tools-note" style={{ marginTop: '1.75rem', fontSize: '0.95rem', opacity: 0.85, lineHeight: 1.55 }}>
+          UI inspiration &amp; components: <a href="https://reactbits.dev" target="_blank" rel="noreferrer">React Bits</a>.
+          Landing reference that avoids the “AI look”: <a href="https://motionsites.ai" target="_blank" rel="noreferrer">MotionSites</a>.
+          Local training &amp; inference speed: <a href="https://unsloth.ai" target="_blank" rel="noreferrer">Unsloth</a>.
+        </p>
       </section>
 
       <section className="portfolio-section portfolio-workflow">
@@ -291,8 +297,8 @@ export const LandingSections: React.FC = () => {
         <div className="portfolio-contact-panel">
           <div className="portfolio-contact-copy">
             <span className="portfolio-kicker">Contact</span>
-            <h2><Swash scale="display" tone="violet">Let&rsquo;s build something practical.</Swash></h2>
-            <p>Interested in AI/ML projects, LLM applications, RAG systems, MCP tooling, data analytics, internships, or collaboration? Feel free to get in touch.</p>
+            <h2><Swash scale="display" tone="violet">Let’s build something useful.</Swash></h2>
+            <p>Open to AI/ML work, RAG systems, MCP tooling, data projects, internships, or just a good technical conversation. Drop a line.</p>
             <a className="portfolio-contact-mail" href={`mailto:${portfolioData.email}`}>
               <Mail size={16} />{portfolioData.email}
             </a>

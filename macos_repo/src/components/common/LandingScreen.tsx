@@ -244,10 +244,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onExplore, showSys
 
             <p className="portfolio-eyebrow">AI/ML developer · RAG, LLMs, MCP &amp; data analytics</p>
             <h1><Swash scale="display" initial>Abinash Swain</Swash></h1>
-            <p className="portfolio-hero-lead">Building practical AI systems from data to intelligent decisions.</p>
+            <p className="portfolio-hero-lead">I build AI systems that actually ship — from messy data to tools people can use.</p>
             <p className="portfolio-hero-description">
-              I build AI and data-driven applications with machine learning, LLMs, RAG, MCP, AI agents, and data
-              analytics — turning technical ideas into working tools.
+              Right now that means local RAG, document AI, MCP agents, and classic ML.
+              I care more about grounded answers and measurable results than flashy demos.
             </p>
 
             <div className="portfolio-hero-actions">
