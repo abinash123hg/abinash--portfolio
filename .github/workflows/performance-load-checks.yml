@@ -1,0 +1,64 @@
+name: Portfolio performance and load checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-load-lighthouse:
+    name: Build, 100-user load test, and mobile Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build production site
+        run: bun run build
+
+      - name: Start local production preview
+        run: |
+          bun run preview -- --host 127.0.0.1 --port 4173 > preview.log 2>&1 &
+          echo $! > preview.pid
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat preview.log
+          exit 1
+
+      - name: Load test local preview (100 concurrent clients, 10 seconds)
+        run: npx --yes autocannon -c 100 -d 10 -p 1 http://127.0.0.1:4173/
+
+      - name: Run mobile Lighthouse on local preview
+        run: |
+          mkdir -p artifacts
+          npx --yes lighthouse http://127.0.0.1:4173/ \
+            --preset=perf \
+            --form-factor=mobile \
+            --throttling-method=simulate \
+            --output=html \
+            --output-path=./artifacts/lighthouse-mobile.html \
+            --chrome-flags="--headless --no-sandbox"
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: portfolio-lighthouse-mobile-report
+          path: artifacts/lighthouse-mobile.html
+          if-no-files-found: ignore
+          retention-days: 14
