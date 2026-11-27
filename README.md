@@ -4,6 +4,16 @@ An interactive portfolio experience inspired by macOS, iOS, and iPadOS, featurin
 
 Repository: https://github.com/abinash123hg/abinash--portfolio
 
+## SEO setup
+
+- Descriptive page title, meta description, author, robots, and theme-color metadata are configured in `index.html`.
+- Canonical URL: https://abinash-macos-portfolio.netlify.app/
+- Open Graph and Twitter Card metadata use the existing `public/assets/images/og-preview.jpg` preview image.
+- Schema.org JSON-LD describes the portfolio website and its owner.
+- `public/robots.txt` allows public crawling and points crawlers to the sitemap.
+- `public/sitemap.xml` currently lists the homepage. The portfolio is a single-page app; add URLs here only if distinct, crawlable public pages are introduced.
+- After deployment, verify the site in Google Search Console and submit `https://abinash-macos-portfolio.netlify.app/sitemap.xml`. Indexing and search appearance are controlled by Google and are not guaranteed.
+
 ## Validation
 
 ```bash
