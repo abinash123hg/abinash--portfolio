@@ -8,9 +8,10 @@ import { portfolioData } from "./src/data/portfolioData";
 dotenv.config();
 
 const app = express();
+app.disable("x-powered-by");
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: "12kb" }));
 
 const escapeHtml = (value: string) => value
   .replace(/&/g, "&amp;")
@@ -21,6 +22,32 @@ const escapeHtml = (value: string) => value
 const contactAttempts = new Map<string, { count: number; resetAt: number }>();
 const contactDailyLimit = 2;
 const contactWindowMs = 24 * 60 * 60 * 1000;
+const chatAttempts = new Map<string, { count: number; resetAt: number }>();
+const chatLimit = 20;
+const chatWindowMs = 10 * 60 * 1000;
+
+const consumeChatLimit = (ip: string) => {
+  const now = Date.now();
+  const current = chatAttempts.get(ip);
+  const active = current && current.resetAt > now
+    ? current
+    : { count: 0, resetAt: now + chatWindowMs };
+
+  if (active.count >= chatLimit) {
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((active.resetAt - now) / 1000)) };
+  }
+
+  active.count += 1;
+  chatAttempts.set(ip, active);
+
+  // Keep the in-memory limiter bounded when many distinct clients connect.
+  if (chatAttempts.size > 1000) {
+    for (const [key, value] of chatAttempts) {
+      if (value.resetAt <= now) chatAttempts.delete(key);
+    }
+  }
+  return { allowed: true, retryAfter: 0 };
+};
 const apiError = (res: express.Response, status: number, code: string, message: string) => {
   res.status(status).json({ success: false, error: { code, message } });
 };
@@ -208,10 +235,21 @@ function buildDeterministicReply(message: string): string {
 
 // Gemini AI Chat Assistant Endpoint for "Ask Abinash AI"
 app.post("/api/chat", async (req, res) => {
-  const { message, conversationHistory = [] } = req.body;
+  const { message } = req.body ?? {};
 
   if (!message || typeof message !== "string") {
     apiError(res, 422, "VALIDATION_ERROR", "Some information is missing or invalid.");
+    return;
+  }
+  if (message.length > 4000) {
+    apiError(res, 413, "PAYLOAD_TOO_LARGE", "Please keep your question under 4,000 characters.");
+    return;
+  }
+
+  const rate = consumeChatLimit(req.ip || req.socket.remoteAddress || "unknown");
+  if (!rate.allowed) {
+    res.set("Retry-After", String(rate.retryAfter));
+    apiError(res, 429, "RATE_LIMITED", "Too many AI assistant requests. Please wait before trying again.");
     return;
   }
 
