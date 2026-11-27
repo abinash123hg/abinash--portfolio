@@ -5,19 +5,25 @@ const OWNER_EMAIL = 'swainabinash839@gmail.com';
 const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${OWNER_EMAIL}`;
 const MAX_PER_DAY = 2;
 const WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_BODY_BYTES = 12 * 1024;
 const LIMITS = { name: 80, email: 254, subject: 120, message: 2000 };
 const DEDUPE_WINDOW_MS = 15 * 60 * 1000;
 
 const json = (statusCode: number, body: unknown) => ({
   statusCode,
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  headers: {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  },
   body: JSON.stringify(body)
 });
 
+// Netlify supplies this edge-derived client address. Do not trust
+// X-Forwarded-For: callers can often choose that header themselves.
 const clientIp = (headers: Record<string, string | undefined> = {}): string => {
-  const forwarded = headers['x-forwarded-for'] || headers['X-Forwarded-For'] || '';
-  const first = forwarded.split(',')[0].trim();
-  return first || 'unknown';
+  const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === 'x-nf-client-connection-ip');
+  return entry?.[1]?.trim() || 'unknown';
 };
 
 // Header-injection guard: field values end up in mail headers/rows.
@@ -31,18 +37,32 @@ const linkCount = (value: string) => (value.match(/https?:\/\/|www\./gi) || []).
 export const handler = async (event: any) => {
   if (event.httpMethod !== 'POST') return json(405, { error: { message: 'Method Not Allowed' } });
 
+  const rawBody = typeof event.body === 'string' ? event.body : '';
+  if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
+    return json(413, { error: { message: 'Request body is too large.' } });
+  }
+
+  const contentType = Object.entries(event.headers || {})
+    .find(([key]) => key.toLowerCase() === 'content-type')?.[1] || '';
+  if (contentType && !contentType.toLowerCase().includes('application/json')) {
+    return json(415, { error: { message: 'Content-Type must be application/json.' } });
+  }
+
   let data: any;
   try {
-    data = JSON.parse(event.body || '{}');
+    data = JSON.parse(rawBody || '{}');
   } catch {
     return json(400, { error: { message: 'Invalid request body.' } });
   }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return json(400, { error: { message: 'Invalid request body.' } });
+  }
 
-  const name = singleLine(String(data.name || '').trim());
-  const email = singleLine(String(data.email || '').trim()).toLowerCase();
-  const subject = singleLine(String(data.subject || '').trim());
-  const message = String(data.message || '').trim();
-  const honeypot = String(data.website || '').trim();
+  const name = singleLine(typeof data.name === 'string' ? data.name.trim() : '');
+  const email = singleLine(typeof data.email === 'string' ? data.email.trim() : '').toLowerCase();
+  const subject = singleLine(typeof data.subject === 'string' ? data.subject.trim() : '');
+  const message = typeof data.message === 'string' ? data.message.trim() : '';
+  const honeypot = typeof data.website === 'string' ? data.website.trim() : '';
 
   // Bots fill the hidden field; pretend success so they never retry.
   if (honeypot) return json(200, { success: true, message: 'Message delivered.' });
@@ -106,7 +126,7 @@ export const handler = async (event: any) => {
       body: JSON.stringify({
         name,
         email,
-        message: `${message}\n\n---\nFrom: ${name} <${email}>\nSent from the portfolio site (${ip})`,
+        message: `${message}\n\n---\nFrom: ${name} <${email}>\nSent from the portfolio site`,
         _subject: subject || 'Portfolio contact',
         _replyto: email,
         _template: 'table',
@@ -125,7 +145,7 @@ export const handler = async (event: any) => {
   try {
     await store.set(ip, JSON.stringify(recent.slice(-10)));
   } catch {
-    // Rate-limit bookkeeping must never block a successful delivery.
+    // Same as above: bookkeeping only.
   }
   try {
     await dedupe.set(dedupeKey, String(now));
