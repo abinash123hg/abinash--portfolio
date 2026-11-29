@@ -12,34 +12,37 @@ type Theme = {
   answer: string;
   questions: { text: string; link: string }[];
   colors: { bg: string; ink: string; paper: string; tile: string; bg2: string };
-  /** Paragraph panel under the hero — your real copy */
   detailTitle: string;
   paragraphs: string[];
   bullets?: string[];
 };
 
-const GITHUB = P.github;
 const MAIL = `mailto:${P.email}`;
 const LINKEDIN = P.linkedin;
+const GITHUB = P.github;
+
+/** No links on swing questions — touch only moves the tile, never navigates. */
+const q = (text: string) => ({ text, link: "" });
 
 const THEMES: Theme[] = [
   {
     id: "about",
     label: "About",
     color: "#ff6a2b",
-    answer: "That's me.",
-    detailTitle: "About Abinash",
+    answer: "Abinash Swain",
+    detailTitle: "About",
     paragraphs: [
       P.bio,
       P.positioning,
-      `${P.degree} at ${P.college}. CGPA ${P.cgpa}. Based in ${P.location}. ${P.status}.`,
+      `${P.degree} · ${P.college} · CGPA ${P.cgpa}`,
+      `${P.location} · ${P.status}`,
     ],
     bullets: P.primaryAreas,
     questions: [
-      { text: "Who is Abinash?", link: GITHUB },
-      { text: "AI/ML developer?", link: GITHUB },
-      { text: "Open to roles?", link: MAIL },
-      { text: "Based where?", link: GITHUB },
+      q("Who is Abinash?"),
+      q("AI / ML developer"),
+      q("Open to roles"),
+      q("Bhubaneswar"),
     ],
     colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
   },
@@ -47,48 +50,46 @@ const THEMES: Theme[] = [
     id: "projects",
     label: "Projects",
     color: "#2b6cff",
-    answer: "I built it.",
-    detailTitle: "Featured projects",
-    paragraphs: PORTFOLIO_DATA.projects.slice(0, 4).map(
-      (p) => `${p.title} — ${p.tagline} ${p.results ? p.results : ""}`.
+    answer: "My work",
+    detailTitle: "Projects",
+    paragraphs: PORTFOLIO_DATA.projects.map(
+      (p) => `${p.title}. ${p.tagline}${p.results ? " " + p.results : ""}`
     ),
     bullets: PORTFOLIO_DATA.projects.map((p) => p.title),
-    questions: PORTFOLIO_DATA.projects.slice(0, 5).map((p) => ({
-      text: p.title.length > 28 ? p.title.slice(0, 26) + "…" : p.title,
-      link: p.githubUrl || GITHUB,
-    })),
+    questions: PORTFOLIO_DATA.projects.slice(0, 5).map((p) =>
+      q(p.title.length > 28 ? p.title.slice(0, 26) + "…" : p.title)
+    ),
     colors: { bg: "#2b6cff", ink: "#06122a", paper: "#f0f5ff", tile: "#040c1a", bg2: "#081428" },
   },
   {
     id: "certs",
     label: "Certs",
     color: "#e91e8c",
-    answer: "Verified.",
+    answer: "Certified",
     detailTitle: "Certifications",
     paragraphs: PORTFOLIO_DATA.certifications.map(
       (c) => `${c.title} — ${c.issuer} (${c.date}). ${c.description}`
     ),
-    bullets: PORTFOLIO_DATA.certifications.map((c) => `${c.issuer}: ${c.title}`),
-    questions: PORTFOLIO_DATA.certifications.slice(0, 6).map((c) => ({
-      text: c.issuer.length > 22 ? c.issuer.slice(0, 20) + "…" : c.issuer + " cert?",
-      link: GITHUB,
-    })),
+    bullets: PORTFOLIO_DATA.certifications.map((c) => c.issuer),
+    questions: PORTFOLIO_DATA.certifications.slice(0, 6).map((c) =>
+      q(c.issuer.length > 24 ? c.issuer.slice(0, 22) + "…" : c.issuer)
+    ),
     colors: { bg: "#e91e8c", ink: "#2a0618", paper: "#fff5fa", tile: "#1a0410", bg2: "#1f0814" },
   },
   {
     id: "experience",
     label: "Experience",
     color: "#7cfc00",
-    answer: "I'm on it.",
+    answer: "On the job",
     detailTitle: "Experience",
     paragraphs: PORTFOLIO_DATA.experience.map(
       (e) =>
-        `${e.role} @ ${e.company} (${e.period}, ${e.location}). ${e.responsibilities.slice(0, 3).join(" ")}`
+        `${e.role} @ ${e.company} · ${e.period} · ${e.location}. ${e.responsibilities.slice(0, 3).join(" ")}`
     ),
     bullets: PORTFOLIO_DATA.experience.flatMap((e) => e.skills).slice(0, 12),
     questions: PORTFOLIO_DATA.experience.flatMap((e) => [
-      { text: `${e.company}?`, link: GITHUB },
-      { text: e.role.length > 28 ? e.role.slice(0, 26) + "…" : e.role + "?", link: GITHUB },
+      q(e.company),
+      q(e.role.length > 28 ? e.role.slice(0, 26) + "…" : e.role),
     ]).slice(0, 6),
     colors: { bg: "#7cfc00", ink: "#0a1a00", paper: "#f4fff0", tile: "#061200", bg2: "#0a1404" },
   },
@@ -96,60 +97,51 @@ const THEMES: Theme[] = [
     id: "skills",
     label: "Skills",
     color: "#111111",
-    answer: "I ship it.",
+    answer: "My stack",
     detailTitle: "Skills",
     paragraphs: PORTFOLIO_DATA.skillsCategorized.map(
       (cat) =>
-        `${cat.category}: ${cat.skills
-          .map((s) => ("name" in s ? s.name : String(s)))
-          .join(", ")}.`
+        `${cat.category}: ${cat.skills.map((s) => ("name" in s ? s.name : String(s))).join(", ")}.`
     ),
     bullets: PORTFOLIO_DATA.skillsCategorized.flatMap((cat) =>
       cat.skills.slice(0, 4).map((s) => ("name" in s ? s.name : String(s)))
     ),
-    questions: PORTFOLIO_DATA.skillsCategorized.slice(0, 6).map((cat) => ({
-      text: cat.category.length > 28 ? cat.category.slice(0, 26) + "…" : cat.category + "?",
-      link: GITHUB,
-    })),
+    questions: PORTFOLIO_DATA.skillsCategorized.slice(0, 6).map((cat) =>
+      q(cat.category.length > 28 ? cat.category.slice(0, 26) + "…" : cat.category)
+    ),
     colors: { bg: "#111111", ink: "#f5f5f5", paper: "#f5f5f5", tile: "#e8e8e8", bg2: "#0a0a0a" },
   },
   {
     id: "education",
     label: "Education",
     color: "#c4a574",
-    answer: "Still learning.",
+    answer: "CUTM",
     detailTitle: "Education",
-    paragraphs: PORTFOLIO_DATA.education.map((ed) => {
-      const bits = [ed.degree, ed.specialization, ed.institution, ed.period, ed.cgpa ? `CGPA ${ed.cgpa}` : "", ed.focus]
+    paragraphs: PORTFOLIO_DATA.education.map((ed) =>
+      [ed.degree, ed.specialization, ed.institution, ed.period, ed.cgpa ? `CGPA ${ed.cgpa}` : "", ed.focus]
         .filter(Boolean)
-        .join(" · ");
-      return bits;
-    }),
+        .join(" · ")
+    ),
     bullets: PORTFOLIO_DATA.education.map((ed) => ed.institution),
-    questions: PORTFOLIO_DATA.education.map((ed) => ({
-      text: (ed.institution.split("(")[0] || ed.degree).trim().slice(0, 28) + "?",
-      link: GITHUB,
-    })),
+    questions: PORTFOLIO_DATA.education.map((ed) =>
+      q((ed.institution.split("(")[0] || ed.degree).trim().slice(0, 28))
+    ),
     colors: { bg: "#c4a574", ink: "#2a1a0a", paper: "#fff8ef", tile: "#1a1008", bg2: "#1f140c" },
   },
   {
     id: "ai",
     label: "AI",
     color: "#ffb800",
-    answer: "I got you.",
-    detailTitle: "AI & ML focus",
-    paragraphs: [
-      P.headline,
-      P.positioning,
-      "Primary areas: " + P.primaryAreas.join(", ") + ".",
-    ],
+    answer: "I build AI",
+    detailTitle: "AI & ML",
+    paragraphs: [P.headline, P.positioning, P.primaryAreas.join(" · ")],
     bullets: P.primaryAreas,
     questions: [
-      { text: "Need an AI app?", link: GITHUB },
-      { text: "Need RAG?", link: "https://github.com/abinash123hg/Document-RAG-Agent" },
-      { text: "Need an agent?", link: "https://github.com/abinash123hg/agentic-mlops-mcp-engine.git" },
-      { text: "Need ML help?", link: GITHUB },
-      { text: "Need MCP?", link: "https://github.com/abinash123hg/agentic-mlops-mcp-engine.git" },
+      q("RAG systems"),
+      q("AI agents"),
+      q("MCP tools"),
+      q("Neural nets"),
+      q("ML pipelines"),
     ],
     colors: { bg: "#ffb800", ink: "#2a1a00", paper: "#fffbeb", tile: "#1a1000", bg2: "#1f1604" },
   },
@@ -157,22 +149,17 @@ const THEMES: Theme[] = [
     id: "contact",
     label: "Contact",
     color: "#f5d0a0",
-    answer: "Let's talk.",
+    answer: P.email.split("@")[0],
     detailTitle: "Contact",
     paragraphs: [
-      `Email: ${P.email}`,
-      `Phone: ${P.phone}`,
-      `GitHub: ${P.github}`,
-      `LinkedIn: ${P.linkedin}`,
+      P.email,
+      P.phone,
+      P.github,
+      P.linkedin,
       `${P.status} · ${P.locationShort}`,
     ],
-    bullets: [P.email, P.phone, "GitHub", "LinkedIn"],
-    questions: [
-      { text: "Need to talk?", link: MAIL },
-      { text: "Need a collab?", link: LINKEDIN },
-      { text: "Need a hire?", link: MAIL },
-      { text: "Open to work?", link: LINKEDIN },
-    ],
+    bullets: undefined,
+    questions: [q("Email"), q("Phone"), q("GitHub"), q("LinkedIn")],
     colors: { bg: "#f5d0a0", ink: "#3a2208", paper: "#fffaf2", tile: "#2a1806", bg2: "#2a1c0c" },
   },
 ];
@@ -192,7 +179,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
     const hero = createPendulum(ref.current, {
       questions: theme.questions,
       answer: theme.answer,
-      answerLink: theme.questions[0]?.link || GITHUB,
+      answerLink: "",
       colors: theme.colors,
       letters: "AS",
       uppercase: true,
@@ -201,6 +188,15 @@ export default function Landing({ onEnterPortfolio }: Props) {
       wipe: false,
     });
     heroRef.current = hero;
+
+    // Kill the invisible full-area link so touches never leave the page
+    const hit = ref.current.querySelector(".pd-hit") as HTMLAnchorElement | null;
+    if (hit) {
+      hit.removeAttribute("href");
+      hit.style.pointerEvents = "none";
+      hit.setAttribute("aria-hidden", "true");
+    }
+
     return () => {
       hero.destroy();
       heroRef.current = null;
@@ -212,13 +208,18 @@ export default function Landing({ onEnterPortfolio }: Props) {
     heroRef.current?.update({
       questions: theme.questions,
       answer: theme.answer,
-      answerLink: theme.questions[0]?.link || GITHUB,
+      answerLink: "",
       colors: theme.colors,
       letters: "AS",
     });
+    const hit = ref.current?.querySelector(".pd-hit") as HTMLAnchorElement | null;
+    if (hit) {
+      hit.removeAttribute("href");
+      hit.style.pointerEvents = "none";
+    }
   }, [theme]);
 
-  const firstQ = theme.questions[0]?.text ?? "Need a hand?";
+  const firstQ = theme.questions[0]?.text ?? "About";
   const c = theme.colors;
 
   return (
@@ -238,14 +239,12 @@ export default function Landing({ onEnterPortfolio }: Props) {
           backdropFilter: "blur(12px)",
         }}
       >
-        <a
-          href={GITHUB}
+        <div
           style={{
             color: c.paper,
             fontWeight: 900,
             fontSize: 18,
             letterSpacing: "-0.03em",
-            textDecoration: "none",
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
@@ -263,7 +262,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
           />
           <span>abinash</span>
           <b style={{ fontWeight: 500, opacity: 0.85 }}>swain</b>
-        </a>
+        </div>
 
         <div
           style={{
@@ -277,7 +276,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
             maxWidth: "100%",
           }}
         >
-          <span style={{ fontSize: 11, opacity: 0.85, padding: "0 4px", whiteSpace: "nowrap" }}>Try it for</span>
           {THEMES.map((t) => {
             const active = t.id === themeId;
             return (
@@ -333,7 +331,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
               textDecoration: "none",
             }}
           >
-            Let's talk
+            Email
           </a>
           <button
             type="button"
@@ -370,7 +368,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
         <div className="pd-wipe" />
         <div className="pd-glow" />
         <h1 className="pd-sr" data-sr>
-          {theme.questions.map((q) => q.text).join(" ")} {theme.answer} {P.name}, {P.role}, {P.location}.
+          {P.name}. {P.role}. {P.location}. {theme.questions.map((x) => x.text).join(" ")} {theme.answer}
         </h1>
         <div className="pd-lines" aria-hidden="true">
           <p className="pd-line pd-q">
@@ -380,7 +378,8 @@ export default function Landing({ onEnterPortfolio }: Props) {
             <span data-a>{theme.answer}</span>
           </p>
         </div>
-        <a className="pd-hit" href={theme.questions[0]?.link || GITHUB} aria-label={theme.answer} />
+        {/* no href — drag the tile only; never navigate */}
+        <span className="pd-hit" aria-hidden="true" style={{ pointerEvents: "none" }} />
         <div className="pd-shadow" />
         <svg className="pd-cord" aria-hidden="true">
           <line />
@@ -398,7 +397,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
               color: c.paper,
             }}
           >
-            {P.degree} · CUTM · {P.locationShort}
+            {P.degree} · CGPA {P.cgpa}
           </span>
           <button
             type="button"
@@ -416,12 +415,11 @@ export default function Landing({ onEnterPortfolio }: Props) {
               boxShadow: "0 10px 28px rgba(0,0,0,0.2)",
             }}
           >
-            Enter Portfolio →
+            Enter Portfolio
           </button>
         </div>
       </section>
 
-      {/* Full section copy from your portfolio data */}
       <section
         style={{
           position: "relative",
@@ -502,7 +500,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 cursor: "pointer",
               }}
             >
-              Open full portfolio (macOS / iOS)
+              Enter Portfolio
             </button>
             <a
               href={GITHUB}
@@ -531,6 +529,20 @@ export default function Landing({ onEnterPortfolio }: Props) {
               }}
             >
               LinkedIn
+            </a>
+            <a
+              href={MAIL}
+              style={{
+                padding: "12px 18px",
+                borderRadius: 999,
+                border: `1px solid ${c.paper}`,
+                color: c.paper,
+                fontWeight: 600,
+                fontSize: 14,
+                textDecoration: "none",
+              }}
+            >
+              Email
             </a>
           </div>
         </div>
