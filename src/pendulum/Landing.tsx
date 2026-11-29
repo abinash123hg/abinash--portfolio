@@ -8,12 +8,13 @@ const MAIL = `mailto:${P.email}`;
 const LINKEDIN = P.linkedin;
 const GITHUB = P.github;
 
-const COLORS = {
+/** One colour for the whole page */
+const C = {
   bg: "#ff6a2b",
   ink: "#3a1306",
   paper: "#fff8f1",
   tile: "#2a0c03",
-  bg2: "#241008",
+  bg2: "#2a1208",
 };
 
 const QUESTIONS = [
@@ -25,9 +26,7 @@ const QUESTIONS = [
   { text: "Open to roles", link: "" },
 ];
 
-type Props = {
-  onEnterPortfolio?: () => void;
-};
+type Props = { onEnterPortfolio?: () => void };
 
 export default function Landing({ onEnterPortfolio }: Props) {
   const ref = useRef<HTMLElement>(null);
@@ -38,7 +37,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
       questions: QUESTIONS,
       answer: "I build AI",
       answerLink: "",
-      colors: COLORS,
+      colors: C,
       letters: "AS",
       uppercase: true,
       speed: 1,
@@ -56,99 +55,69 @@ export default function Landing({ onEnterPortfolio }: Props) {
     return () => hero.destroy();
   }, []);
 
-  const c = COLORS;
-
   return (
-    <div style={{ background: c.bg, minHeight: "100svh", color: c.paper, fontFamily: "Archivo, system-ui, sans-serif" }}>
+    <div
+      style={{
+        background: C.bg,
+        minHeight: "100svh",
+        color: C.paper,
+        fontFamily: "Archivo, system-ui, sans-serif",
+        overflowX: "hidden",
+      }}
+    >
+      {/* Header — compact, no overlap */}
       <header
         style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 30,
+          position: "relative",
+          zIndex: 40,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          gap: 12,
-          padding: "14px clamp(14px, 3vw, 32px)",
-          flexWrap: "wrap",
-          background: `linear-gradient(${c.bg}f0, ${c.bg}a0)`,
-          backdropFilter: "blur(12px)",
+          gap: 10,
+          padding: "12px 16px",
+          background: C.bg,
         }}
       >
         <div
           style={{
-            color: c.paper,
             fontWeight: 900,
-            fontSize: 18,
+            fontSize: 17,
             letterSpacing: "-0.03em",
             display: "inline-flex",
             alignItems: "center",
-            gap: 8,
+            gap: 7,
+            color: C.paper,
           }}
         >
           <span
             aria-hidden="true"
             style={{
-              width: 14,
-              height: 14,
-              borderRadius: 4,
-              background: c.tile,
-              boxShadow: `inset 0 0 0 2.5px ${c.paper}`,
+              width: 12,
+              height: 12,
+              borderRadius: 3,
+              background: C.tile,
+              boxShadow: `inset 0 0 0 2px ${C.paper}`,
+              flexShrink: 0,
             }}
           />
           <span>abinash</span>
           <b style={{ fontWeight: 500, opacity: 0.85 }}>swain</b>
         </div>
 
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <a
-            href={LINKEDIN}
-            style={{
-              padding: "8px 12px",
-              borderRadius: 999,
-              border: `1px solid ${c.ink}`,
-              color: c.ink,
-              fontWeight: 600,
-              fontSize: 12,
-              textDecoration: "none",
-            }}
-          >
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+          <a href={LINKEDIN} style={chip(C, false)}>
             LinkedIn
           </a>
-          <a
-            href={MAIL}
-            style={{
-              padding: "8px 12px",
-              borderRadius: 999,
-              background: c.ink,
-              color: c.paper,
-              fontWeight: 600,
-              fontSize: 12,
-              textDecoration: "none",
-            }}
-          >
+          <a href={MAIL} style={chip(C, true)}>
             Email
           </a>
-          <button
-            type="button"
-            onClick={() => onEnterPortfolio?.()}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 999,
-              background: c.paper,
-              color: c.ink,
-              fontWeight: 700,
-              fontSize: 12,
-              border: "none",
-              cursor: "pointer",
-              boxShadow: "0 6px 18px rgba(0,0,0,0.18)",
-            }}
-          >
-            Enter Portfolio
+          <button type="button" onClick={() => onEnterPortfolio?.()} style={chipPrimary(C)}>
+            Enter
           </button>
         </div>
       </header>
 
+      {/* Hero only — fixed height, no content mixed in */}
       <section
         ref={ref}
         className="pd pd-upper"
@@ -156,15 +125,13 @@ export default function Landing({ onEnterPortfolio }: Props) {
           {
             "--pd-font": "Archivo, system-ui, sans-serif",
             "--pd-track": "-0.035em",
-            minHeight: "70svh",
-            height: "70svh",
           } as React.CSSProperties
         }
       >
         <div className="pd-wipe" />
         <div className="pd-glow" />
         <h1 className="pd-sr" data-sr>
-          {P.name}. {P.role}. {P.location}. {P.headline}
+          {P.name}. {P.role}. {P.location}.
         </h1>
         <div className="pd-lines" aria-hidden="true">
           <p className="pd-line pd-q">
@@ -185,123 +152,110 @@ export default function Landing({ onEnterPortfolio }: Props) {
         <div className="pd-foot">
           <span
             style={{
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: 600,
-              letterSpacing: "0.1em",
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: c.paper,
+              color: C.paper,
+              opacity: 0.95,
             }}
           >
             {P.degree} · CGPA {P.cgpa}
           </span>
-          <button
-            type="button"
-            onClick={() => onEnterPortfolio?.()}
-            style={{
-              marginTop: 6,
-              padding: "11px 20px",
-              borderRadius: 999,
-              background: c.paper,
-              color: c.ink,
-              fontWeight: 700,
-              fontSize: 13,
-              border: "none",
-              cursor: "pointer",
-              boxShadow: "0 10px 28px rgba(0,0,0,0.2)",
-            }}
-          >
-            Enter Portfolio
-          </button>
         </div>
       </section>
 
-      {/* Your details only */}
-      <section
+      {/* CTA strip — separate from hero so no overlap */}
+      <div
         style={{
-          position: "relative",
-          zIndex: 10,
-          padding: "32px clamp(16px, 4vw, 48px) 56px",
-          background: c.bg2,
-          color: c.paper,
+          background: C.bg,
+          padding: "12px 16px 20px",
+          display: "flex",
+          justifyContent: "center",
         }}
       >
-        <div style={{ maxWidth: 820, margin: "0 auto", display: "grid", gap: 36 }}>
-          {/* About */}
-          <div>
-            <h2 style={h2}>About</h2>
-            <p style={p}>{P.bio}</p>
-            <p style={{ ...p, marginTop: 10 }}>{P.positioning}</p>
-            <p style={{ ...p, marginTop: 10 }}>
+        <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn(C)}>
+          Enter Portfolio
+        </button>
+      </div>
+
+      {/* Content — same page colour family, clear separation */}
+      <section
+        style={{
+          background: C.bg2,
+          color: C.paper,
+          padding: "28px 16px 48px",
+          position: "relative",
+          zIndex: 10,
+        }}
+      >
+        <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 32 }}>
+          <Block title="About">
+            <p style={para}>{P.bio}</p>
+            <p style={{ ...para, marginTop: 10 }}>{P.positioning}</p>
+            <p style={{ ...para, marginTop: 10 }}>
               {P.degree} · {P.college} · CGPA {P.cgpa}
             </p>
-            <p style={{ ...p, marginTop: 6 }}>
+            <p style={{ ...para, marginTop: 6 }}>
               {P.location} · {P.status}
             </p>
-            <div style={tags}>
+            <div style={tagRow}>
               {P.primaryAreas.map((a) => (
                 <span key={a} style={tag}>
                   {a}
                 </span>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Projects */}
-          <div>
-            <h2 style={h2}>Projects</h2>
+          <Block title="Projects">
             <div style={{ display: "grid", gap: 16 }}>
               {PORTFOLIO_DATA.projects.map((proj) => (
                 <div key={proj.id}>
                   <h3 style={h3}>{proj.title}</h3>
-                  <p style={p}>{proj.tagline}</p>
-                  {proj.results ? <p style={{ ...p, marginTop: 6 }}>{proj.results}</p> : null}
+                  <p style={para}>{proj.tagline}</p>
+                  {proj.results ? <p style={{ ...para, marginTop: 6 }}>{proj.results}</p> : null}
                 </div>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Experience */}
-          <div>
-            <h2 style={h2}>Experience</h2>
+          <Block title="Experience">
             <div style={{ display: "grid", gap: 16 }}>
               {PORTFOLIO_DATA.experience.map((e) => (
                 <div key={e.id}>
                   <h3 style={h3}>
                     {e.role} · {e.company}
                   </h3>
-                  <p style={{ ...p, opacity: 0.8, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.8, fontSize: 13 }}>
                     {e.period} · {e.location}
                   </p>
-                  <p style={{ ...p, marginTop: 6 }}>{e.responsibilities.slice(0, 4).join(" ")}</p>
+                  <p style={{ ...para, marginTop: 6 }}>{e.responsibilities.slice(0, 4).join(" ")}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Certifications */}
-          <div>
-            <h2 style={h2}>Certifications</h2>
+          <Block title="Certifications">
             <div style={{ display: "grid", gap: 14 }}>
               {PORTFOLIO_DATA.certifications.map((cert) => (
                 <div key={cert.id}>
                   <h3 style={h3}>{cert.title}</h3>
-                  <p style={{ ...p, opacity: 0.8, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.8, fontSize: 13 }}>
                     {cert.issuer} · {cert.date}
                   </p>
-                  <p style={{ ...p, marginTop: 4 }}>{cert.description}</p>
+                  <p style={{ ...para, marginTop: 4 }}>{cert.description}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Skills */}
-          <div>
-            <h2 style={h2}>Skills</h2>
+          <Block title="Skills">
             <div style={{ display: "grid", gap: 14 }}>
               {PORTFOLIO_DATA.skillsCategorized.map((cat) => (
                 <div key={cat.category}>
                   <h3 style={h3}>{cat.category}</h3>
-                  <div style={tags}>
+                  <div style={tagRow}>
                     {cat.skills.map((s) => {
                       const name = "name" in s ? s.name : String(s);
                       return (
@@ -314,111 +268,147 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 </div>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Education */}
-          <div>
-            <h2 style={h2}>Education</h2>
+          <Block title="Education">
             <div style={{ display: "grid", gap: 12 }}>
               {PORTFOLIO_DATA.education.map((ed) => (
                 <div key={ed.id}>
                   <h3 style={h3}>{ed.degree}</h3>
-                  <p style={p}>
+                  <p style={para}>
                     {[ed.specialization, ed.institution, ed.period, ed.cgpa ? `CGPA ${ed.cgpa}` : ""]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  {ed.focus ? <p style={{ ...p, marginTop: 4, opacity: 0.85 }}>{ed.focus}</p> : null}
+                  {ed.focus ? <p style={{ ...para, marginTop: 4, opacity: 0.85 }}>{ed.focus}</p> : null}
                 </div>
               ))}
             </div>
-          </div>
+          </Block>
 
-          {/* Contact */}
-          <div>
-            <h2 style={h2}>Contact</h2>
-            <p style={p}>{P.email}</p>
-            <p style={p}>{P.phone}</p>
-            <p style={p}>{P.location}</p>
-            <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <button
-                type="button"
-                onClick={() => onEnterPortfolio?.()}
-                style={{
-                  padding: "12px 20px",
-                  borderRadius: 999,
-                  background: c.paper,
-                  color: c.ink,
-                  fontWeight: 700,
-                  fontSize: 14,
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
+          <Block title="Contact">
+            <p style={para}>{P.email}</p>
+            <p style={para}>{P.phone}</p>
+            <p style={para}>{P.location}</p>
+            <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn(C)}>
                 Enter Portfolio
               </button>
-              <a href={GITHUB} style={btnOutline(c)}>
+              <a href={GITHUB} style={outlineBtn(C)}>
                 GitHub
               </a>
-              <a href={LINKEDIN} style={btnOutline(c)}>
+              <a href={LINKEDIN} style={outlineBtn(C)}>
                 LinkedIn
               </a>
-              <a href={MAIL} style={btnOutline(c)}>
+              <a href={MAIL} style={outlineBtn(C)}>
                 Email
               </a>
             </div>
-          </div>
+          </Block>
         </div>
       </section>
     </div>
   );
 }
 
-const h2: React.CSSProperties = {
-  margin: "0 0 12px",
-  fontSize: 22,
-  fontWeight: 900,
-  letterSpacing: "-0.03em",
-};
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h2
+        style={{
+          margin: "0 0 12px",
+          fontSize: 20,
+          fontWeight: 900,
+          letterSpacing: "-0.03em",
+          color: C.paper,
+        }}
+      >
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
 
-const h3: React.CSSProperties = {
-  margin: "0 0 4px",
-  fontSize: 16,
-  fontWeight: 700,
-  letterSpacing: "-0.02em",
-};
-
-const p: React.CSSProperties = {
+const para: React.CSSProperties = {
   margin: 0,
-  fontSize: 15,
+  fontSize: 14,
   lineHeight: 1.55,
   opacity: 0.92,
   fontWeight: 500,
 };
 
-const tags: React.CSSProperties = {
-  marginTop: 12,
+const h3: React.CSSProperties = {
+  margin: "0 0 4px",
+  fontSize: 15,
+  fontWeight: 700,
+  letterSpacing: "-0.02em",
+};
+
+const tagRow: React.CSSProperties = {
+  marginTop: 10,
   display: "flex",
   flexWrap: "wrap",
-  gap: 8,
+  gap: 6,
 };
 
 const tag: React.CSSProperties = {
-  padding: "6px 12px",
+  padding: "5px 10px",
   borderRadius: 999,
   background: "rgba(255,255,255,0.1)",
-  fontSize: 12,
+  fontSize: 11,
   fontWeight: 600,
 };
 
-function btnOutline(c: typeof COLORS): React.CSSProperties {
+function chip(c: typeof C, filled: boolean): React.CSSProperties {
   return {
-    padding: "12px 18px",
+    padding: "7px 10px",
+    borderRadius: 999,
+    border: filled ? "none" : `1px solid ${c.ink}`,
+    background: filled ? c.ink : "transparent",
+    color: filled ? c.paper : c.ink,
+    fontWeight: 600,
+    fontSize: 11,
+    textDecoration: "none",
+    whiteSpace: "nowrap",
+  };
+}
+
+function chipPrimary(c: typeof C): React.CSSProperties {
+  return {
+    padding: "7px 12px",
+    borderRadius: 999,
+    border: "none",
+    background: c.paper,
+    color: c.ink,
+    fontWeight: 700,
+    fontSize: 11,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  };
+}
+
+function ctaBtn(c: typeof C): React.CSSProperties {
+  return {
+    padding: "12px 22px",
+    borderRadius: 999,
+    border: "none",
+    background: c.paper,
+    color: c.ink,
+    fontWeight: 700,
+    fontSize: 14,
+    cursor: "pointer",
+  };
+}
+
+function outlineBtn(c: typeof C): React.CSSProperties {
+  return {
+    padding: "12px 16px",
     borderRadius: 999,
     border: `1px solid ${c.paper}`,
     color: c.paper,
     fontWeight: 600,
-    fontSize: 14,
+    fontSize: 13,
     textDecoration: "none",
   };
 }
