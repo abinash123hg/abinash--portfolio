@@ -20,13 +20,6 @@ interface HistoryState {
   appId?: AppId;
 }
 
-/**
- * Keeps the browser's back/forward stack in step with the simulator, so the
- * Chrome back button walks app → Home → landing instead of dumping the
- * visitor straight out of the portfolio. Chrome cannot script the browser's
- * Home or tab-switcher buttons, so those reload the page at the landing
- * screen — this bridge only has to keep the in-page stack honest.
- */
 const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => void; onExit: () => void }> = ({ inSystem, onEnter, onExit }) => {
   const { activeApp } = useOSStore();
   const prevApp = useRef<string | null>(activeApp);
@@ -46,8 +39,6 @@ const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => v
     if (markerOf() !== 'system') {
       window.history.pushState({ portfolio: 'system' } satisfies HistoryState, '');
     }
-    // Not read from the store: an app opened by the landing CTA still needs
-    // its own history entry, so the next back press lands on Home.
     prevApp.current = null;
   }, [inSystem]);
 
@@ -61,8 +52,6 @@ const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => v
         window.history.pushState({ portfolio: 'app', appId: activeApp } satisfies HistoryState, '');
       }
     } else if (!activeApp && prevApp.current && markerOf() === 'app') {
-      // Closed from inside the simulator: drop the app entry so the next
-      // system-back press goes Home → landing rather than doing nothing.
       window.history.back();
     }
     prevApp.current = activeApp;
@@ -78,7 +67,6 @@ const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => v
         return;
       }
       if (marker === 'system') {
-        // Back from an app lands on the Home Screen.
         const active = getOSState().activeApp;
         prevApp.current = null;
         if (active) {
@@ -89,7 +77,6 @@ const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => v
         return;
       }
       if (marker === 'app') {
-        // Forward from Home reopens the app that was left.
         if (!getOSState().activeApp) callbacks.current.onEnter((event.state as HistoryState)?.appId);
         return;
       }
@@ -136,11 +123,35 @@ const HistoryBridge: React.FC<{ inSystem: boolean; onEnter: (appId?: AppId) => v
   return null;
 };
 
+const skipLandingFromPendulum = () => {
+  try {
+    return sessionStorage.getItem('abinash_enter_portfolio') === '1';
+  } catch {
+    return false;
+  }
+};
+
 const PortfolioRoot: React.FC = () => {
   const { deviceMode, settings, resolvedTheme, openDesktopWindow } = useDevice();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const [isLandingLocked, setIsLandingLocked] = useState(true);
+  // If visitor came from the pendulum "Enter Portfolio" button, open the OS directly
+  const [isLandingLocked, setIsLandingLocked] = useState(() => !skipLandingFromPendulum());
   const landingTransitionStarted = useRef(false);
+
+  useEffect(() => {
+    if (skipLandingFromPendulum()) {
+      setIsLandingLocked(false);
+      try {
+        setOSState({
+          isLocked: false,
+          activeApp: null,
+          isControlCenterOpen: false,
+          isNotificationCenterOpen: false,
+          isSpotlightOpen: false,
+        });
+      } catch {}
+    }
+  }, []);
 
   useEffect(() => {
     setOSState({theme: resolvedTheme});
@@ -150,18 +161,11 @@ const PortfolioRoot: React.FC = () => {
   }, [resolvedTheme]);
 
   const returnToLanding = React.useCallback(() => {
-    setIsLandingLocked(true);
-    landingTransitionStarted.current = false;
     try {
-      setOSState({
-        isLocked: true,
-        activeApp: null,
-        isAppSwitcherOpen: false,
-        isControlCenterOpen: false,
-        isNotificationCenterOpen: false,
-        isSpotlightOpen: false
-      });
+      sessionStorage.removeItem('abinash_enter_portfolio');
     } catch {}
+    // Full reload so the pendulum landing is the root again
+    window.location.href = '/';
   }, []);
 
   const enterSystem = React.useCallback((appId?: AppId) => {
@@ -195,7 +199,6 @@ const PortfolioRoot: React.FC = () => {
     enterSystem((app ?? undefined) as AppId | undefined);
   };
 
-  // Global Keyboard Shortcut (Cmd+K for Spotlight)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -208,11 +211,7 @@ const PortfolioRoot: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Compute brightness factor (0.4 to 1.0) based on settings.brightness (0 to 100)
   const brightnessFactor = Math.max(0.4, (settings.brightness || 90) / 100);
-  // A dimming layer is used instead of a full-screen CSS filter: `filter` forces
-  // the whole tree through an offscreen buffer, which makes mobile scrolling
-  // drop frames. Compositing black at (1 - brightness) is the same multiply.
   const dimAmount = Math.max(0, Math.min(0.6, 1 - brightnessFactor));
 
   return (
@@ -221,7 +220,6 @@ const PortfolioRoot: React.FC = () => {
         resolvedTheme === 'dark' ? 'dark bg-neutral-950 text-white' : 'light bg-neutral-100 text-neutral-900'
       } ${settings.reduceMotion ? 'mac-no-motion' : ''}`}
     >
-      {/* Render View Based on Active Mode and Landing Lock State */}
       <Suspense fallback={<div className="fixed inset-0 bg-[#05080d]" aria-hidden="true" />}>
         {isLandingLocked ? (
           deviceMode === 'desktop' ? (
