@@ -594,6 +594,7 @@ function outlineBtn(C: Colors): React.CSSProperties {
 }const C = { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" };
 const THEMES = {
  agency: { label: "Agency", colors: C, answer: "I build AI.", questions: ["Need an AI solution?", "Need a website?", "Need a smart app?", "Want to automate work?"] },
+ fashion: { label: "Fashion", colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" }, answer: "Style meets intelligence.", questions: ["Need a fresh look?", "Need a new direction?", "Ready to stand out?", "Let's create something."] },
  fitness: { label: "Fitness", colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" }, answer: "Let's get stronger.", questions: ["Need a smarter model?", "Need better insights?", "Ready to level up?", "Need a training plan?"] },
  gifts: { label: "Gifts", colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" }, answer: "Made with purpose.", questions: ["Looking for ideas?", "Need a unique solution?", "Have a big idea?", "Need a project built?"] },
  bakery: { label: "Bakery", colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" }, answer: "Fresh ideas, daily.", questions: ["Cooking up an idea?", "Need a fresh start?", "Want something original?", "Ready to build?"] },
