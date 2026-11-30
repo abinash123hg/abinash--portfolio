@@ -30,12 +30,12 @@ type PendulumSite = {
 };
 
 const FONTS: Record<FontKey, { name: string; css: string; track: string }> = {
-  archivo: { name: "Archivo Black", css: '"Arial Black", Arial, sans-serif', track: "-0.035em" },
+  archivo: { name: "Archivo Black", css: '"Archivo Black", "Arial Black", Arial, sans-serif', track: "-0.035em" },
   anton: { name: "Anton", css: "Impact, Haettenschweiler, sans-serif", track: "0.01em" },
-  bricolage: { name: "Bricolage", css: '"Trebuchet MS", Arial, sans-serif', track: "-0.02em" },
-  unbounded: { name: "Unbounded", css: '"Arial Black", Arial, sans-serif', track: "-0.015em" },
-  syne: { name: "Syne", css: '"Trebuchet MS", Arial, sans-serif', track: "-0.01em" },
-  serif: { name: "DM Serif", css: 'Georgia, "Times New Roman", serif', track: "0em" },
+  bricolage: { name: "Bricolage", css: '"Bricolage Grotesque", "Trebuchet MS", Arial, sans-serif', track: "-0.02em" },
+  unbounded: { name: "Unbounded", css: '"Unbounded", "Arial Black", Arial, sans-serif', track: "-0.015em" },
+  syne: { name: "Syne", css: '"Syne", "Trebuchet MS", Arial, sans-serif', track: "-0.01em" },
+  serif: { name: "DM Serif", css: '"DM Serif Display", Georgia, "Times New Roman", serif', track: "0em" },
 };
 
 const PRESETS: Colors[] = [
@@ -269,7 +269,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
 
       <section
         ref={ref}
-        className={`pd pd-upper${site.uppercase ? "" : " pd-no-upper"}`}
+        className={`pd ${site.uppercase ? "pd-upper" : "pd-no-upper"}`}
         style={{
           "--pd-font": FONTS[site.font].css,
           "--pd-track": FONTS[site.font].track,
