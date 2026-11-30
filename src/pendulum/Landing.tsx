@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPendulum } from "./engine.js";
 import "./pendulum.css";
 import { PORTFOLIO_DATA } from "../data/portfolio";
@@ -8,21 +8,98 @@ const MAIL = `mailto:${P.email}`;
 const LINKEDIN = P.linkedin;
 const GITHUB = P.github;
 
-const C = {
-  bg: "#ff6a2b",
-  ink: "#3a1306",
-  paper: "#fff8f1",
-  tile: "#2a0c03",
-  bg2: "#2a1208",
+type Colors = { bg: string; ink: string; paper: string; tile: string; bg2: string };
+
+type Theme = {
+  id: string;
+  name: string;
+  colors: Colors;
+  wipe?: boolean;
+  questions?: { text: string; link: string }[];
+  answer?: string;
+  letters?: string;
 };
 
-const QUESTIONS = [
-  { text: "Abinash Swain", link: "" },
-  { text: "AI / ML developer", link: "" },
-  { text: "RAG · Agents · MCP", link: "" },
-  { text: "CUTM · CGPA 8.32", link: "" },
-  { text: "Bhubaneswar", link: "" },
-  { text: "Open to roles", link: "" },
+const THEMES: Theme[] = [
+  {
+    id: "agency",
+    name: "Abinash",
+    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#2a1208" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+    questions: [
+      { text: "Abinash Swain", link: "" },
+      { text: "AI / ML developer", link: "" },
+      { text: "RAG · Agents · MCP", link: "" },
+      { text: "CUTM · CGPA 8.32", link: "" },
+      { text: "Bhubaneswar", link: "" },
+      { text: "Open to roles", link: "" },
+    ],
+  },
+  {
+    id: "coffee",
+    name: "Coffee",
+    colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+    questions: [
+      { text: "Need an AI model?", link: "" },
+      { text: "Need data insights?", link: "" },
+      { text: "Need computer vision?", link: "" },
+      { text: "Need a Streamlit app?", link: "" },
+      { text: "Need RAG / agents?", link: "" },
+    ],
+  },
+  {
+    id: "fashion",
+    name: "Fashion",
+    colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+  },
+  {
+    id: "gifts",
+    name: "Gifts",
+    colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+  },
+  {
+    id: "fitness",
+    name: "Fitness",
+    colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" },
+    wipe: true,
+    letters: "AS",
+    answer: "I build AI",
+  },
+  {
+    id: "bakery",
+    name: "Bakery",
+    colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+  },
+  {
+    id: "software",
+    name: "Software",
+    colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" },
+    wipe: true,
+    letters: "AS",
+    answer: "I build AI",
+  },
+  {
+    id: "pets",
+    name: "Pets",
+    colors: { bg: "#ffcc4d", ink: "#9a6a00", paper: "#2b1d00", tile: "#2b1d00", bg2: "#2b1d00" },
+    wipe: false,
+    letters: "AS",
+    answer: "I build AI",
+  },
 ];
 
 const NAV = [
@@ -44,20 +121,26 @@ type Props = { onEnterPortfolio?: () => void };
 
 export default function Landing({ onEnterPortfolio }: Props) {
   const ref = useRef<HTMLElement>(null);
+  const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
+  const [themeId, setThemeId] = useState("agency");
+  const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+  const C = theme.colors;
 
+  // Create pendulum once
   useEffect(() => {
     if (!ref.current) return;
     const hero = createPendulum(ref.current, {
-      questions: QUESTIONS,
-      answer: "I build AI",
+      questions: theme.questions || THEMES[0].questions,
+      answer: theme.answer || "I build AI",
       answerLink: "",
       colors: C,
-      letters: "AS",
+      letters: theme.letters || "AS",
       uppercase: true,
       speed: 1,
       tileScale: 1,
-      wipe: false,
+      wipe: !!theme.wipe,
     });
+    heroRef.current = hero;
 
     const hit = ref.current.querySelector(".pd-hit") as HTMLElement | null;
     if (hit) {
@@ -66,8 +149,24 @@ export default function Landing({ onEnterPortfolio }: Props) {
       hit.setAttribute("aria-hidden", "true");
     }
 
-    return () => hero.destroy();
+    return () => {
+      hero.destroy();
+      heroRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Update pendulum when theme changes
+  useEffect(() => {
+    if (!heroRef.current) return;
+    heroRef.current.update({
+      colors: C,
+      wipe: !!theme.wipe,
+      letters: theme.letters || "AS",
+      answer: theme.answer || "I build AI",
+      questions: theme.questions || THEMES[0].questions,
+    });
+  }, [themeId, C, theme]);
 
   return (
     <div
@@ -77,16 +176,79 @@ export default function Landing({ onEnterPortfolio }: Props) {
         color: C.paper,
         fontFamily: "Archivo, system-ui, sans-serif",
         overflowX: "hidden",
+        transition: "background 0.4s ease, color 0.4s ease",
       }}
     >
-      {/* Top bar: brand + section clicks + actions */}
+      {/* Theme switcher */}
+      <div
+        style={{
+          position: "fixed",
+          left: "50%",
+          transform: "translateX(-50%)",
+          top: 12,
+          zIndex: 60,
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          maxWidth: "calc(100vw - 24px)",
+          padding: "6px 8px 6px 14px",
+          borderRadius: 999,
+          background: "rgba(18,18,18,0.88)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+          font: "600 12px/1 system-ui, sans-serif",
+          color: "#bdbdbd",
+          boxShadow: "0 12px 30px -10px rgba(0,0,0,0.5)",
+        }}
+      >
+        <span style={{ whiteSpace: "nowrap", opacity: 0.9 }}>Theme</span>
+        <div style={{ display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none" }}>
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setThemeId(t.id)}
+              aria-pressed={themeId === t.id}
+              style={{
+                flex: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "7px 11px",
+                borderRadius: 999,
+                border: 0,
+                background: themeId === t.id ? "#fff" : "transparent",
+                color: themeId === t.id ? "#111" : "#e8e8e8",
+                font: "inherit",
+                cursor: "pointer",
+                transition: "background 0.2s",
+              }}
+            >
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  background: t.colors.bg,
+                  boxShadow: "0 0 0 1px rgba(255,255,255,0.25)",
+                }}
+              />
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Top bar */}
       <header
         style={{
           position: "sticky",
           top: 0,
           zIndex: 50,
           background: C.bg,
-          borderBottom: "1px solid rgba(58,19,6,0.15)",
+          borderBottom: `1px solid ${C.ink}26`,
+          paddingTop: 56,
+          transition: "background 0.4s ease",
         }}
       >
         <div
@@ -126,19 +288,18 @@ export default function Landing({ onEnterPortfolio }: Props) {
           </div>
 
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
-            <a href={LINKEDIN} style={chip(false)}>
+            <a href={LINKEDIN} style={chip(false, C)}>
               LinkedIn
             </a>
-            <a href={MAIL} style={chip(true)}>
+            <a href={MAIL} style={chip(true, C)}>
               Email
             </a>
-            <button type="button" onClick={() => onEnterPortfolio?.()} style={chipPrimary}>
-              Enter macOS / iOS
+            <button type="button" onClick={() => onEnterPortfolio?.()} style={chipPrimary(C)}>
+              Enter Portfolio
             </button>
           </div>
         </div>
 
-        {/* Section links — click from top, scroll on same page */}
         <nav
           aria-label="Sections"
           style={{
@@ -163,7 +324,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 borderRadius: 999,
                 fontSize: 12,
                 fontWeight: 700,
-                background: "rgba(58,19,6,0.2)",
+                background: `${C.ink}33`,
                 color: C.paper,
               }}
             >
@@ -191,10 +352,10 @@ export default function Landing({ onEnterPortfolio }: Props) {
         </h1>
         <div className="pd-lines" aria-hidden="true">
           <p className="pd-line pd-q">
-            <span data-q>{QUESTIONS[0].text}</span>
+            <span data-q>{(theme.questions || THEMES[0].questions!)[0].text}</span>
           </p>
           <p className="pd-line pd-a">
-            <span data-a>I build AI</span>
+            <span data-a>{theme.answer || "I build AI"}</span>
           </p>
         </div>
         <span className="pd-hit" aria-hidden="true" style={{ pointerEvents: "none" }} />
@@ -220,13 +381,13 @@ export default function Landing({ onEnterPortfolio }: Props) {
         </div>
       </section>
 
-      <div style={{ background: C.bg, padding: "12px 16px 20px", display: "flex", justifyContent: "center" }}>
-        <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn}>
-          Enter macOS / iOS Portfolio
+      <div style={{ background: C.bg, padding: "12px 16px 20px", display: "flex", justifyContent: "center", transition: "background 0.4s ease" }}>
+        <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn(C)}>
+          Enter Portfolio
         </button>
       </div>
 
-      {/* All sections on this same page */}
+      {/* All personal sections on the same page */}
       <section
         style={{
           background: C.bg2,
@@ -234,6 +395,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
           padding: "28px 16px 56px",
           position: "relative",
           zIndex: 10,
+          transition: "background 0.4s ease, color 0.4s ease",
         }}
       >
         <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 36 }}>
@@ -345,16 +507,16 @@ export default function Landing({ onEnterPortfolio }: Props) {
             <p style={para}>{P.phone}</p>
             <p style={para}>{P.location}</p>
             <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn}>
-                Enter macOS / iOS Portfolio
+              <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn(C)}>
+                Enter Portfolio
               </button>
-              <a href={GITHUB} style={outlineBtn}>
+              <a href={GITHUB} style={outlineBtn(C)}>
                 GitHub
               </a>
-              <a href={LINKEDIN} style={outlineBtn}>
+              <a href={LINKEDIN} style={outlineBtn(C)}>
                 LinkedIn
               </a>
-              <a href={MAIL} style={outlineBtn}>
+              <a href={MAIL} style={outlineBtn(C)}>
                 Email
               </a>
             </div>
@@ -365,48 +527,14 @@ export default function Landing({ onEnterPortfolio }: Props) {
   );
 }
 
-const sectionAnchor: React.CSSProperties = {
-  scrollMarginTop: 96,
-};
+const sectionAnchor: React.CSSProperties = { scrollMarginTop: 120 };
+const h2: React.CSSProperties = { margin: "0 0 12px", fontSize: 20, fontWeight: 900, letterSpacing: "-0.03em" };
+const h3: React.CSSProperties = { margin: "0 0 4px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" };
+const para: React.CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.55, opacity: 0.92, fontWeight: 500 };
+const tagRow: React.CSSProperties = { marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 };
+const tag: React.CSSProperties = { padding: "5px 10px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 11, fontWeight: 600 };
 
-const h2: React.CSSProperties = {
-  margin: "0 0 12px",
-  fontSize: 20,
-  fontWeight: 900,
-  letterSpacing: "-0.03em",
-};
-
-const h3: React.CSSProperties = {
-  margin: "0 0 4px",
-  fontSize: 15,
-  fontWeight: 700,
-  letterSpacing: "-0.02em",
-};
-
-const para: React.CSSProperties = {
-  margin: 0,
-  fontSize: 14,
-  lineHeight: 1.55,
-  opacity: 0.92,
-  fontWeight: 500,
-};
-
-const tagRow: React.CSSProperties = {
-  marginTop: 10,
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 6,
-};
-
-const tag: React.CSSProperties = {
-  padding: "5px 10px",
-  borderRadius: 999,
-  background: "rgba(255,255,255,0.1)",
-  fontSize: 11,
-  fontWeight: 600,
-};
-
-function chip(filled: boolean): React.CSSProperties {
+function chip(filled: boolean, C: Colors): React.CSSProperties {
   return {
     padding: "7px 10px",
     borderRadius: 999,
@@ -420,35 +548,41 @@ function chip(filled: boolean): React.CSSProperties {
   };
 }
 
-const chipPrimary: React.CSSProperties = {
-  padding: "7px 12px",
-  borderRadius: 999,
-  border: "none",
-  background: C.paper,
-  color: C.ink,
-  fontWeight: 700,
-  fontSize: 11,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
+function chipPrimary(C: Colors): React.CSSProperties {
+  return {
+    padding: "7px 12px",
+    borderRadius: 999,
+    border: "none",
+    background: C.paper,
+    color: C.ink,
+    fontWeight: 700,
+    fontSize: 11,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  };
+}
 
-const ctaBtn: React.CSSProperties = {
-  padding: "12px 22px",
-  borderRadius: 999,
-  border: "none",
-  background: C.paper,
-  color: C.ink,
-  fontWeight: 700,
-  fontSize: 14,
-  cursor: "pointer",
-};
+function ctaBtn(C: Colors): React.CSSProperties {
+  return {
+    padding: "12px 22px",
+    borderRadius: 999,
+    border: "none",
+    background: C.paper,
+    color: C.ink,
+    fontWeight: 700,
+    fontSize: 14,
+    cursor: "pointer",
+  };
+}
 
-const outlineBtn: React.CSSProperties = {
-  padding: "12px 16px",
-  borderRadius: 999,
-  border: `1px solid ${C.paper}`,
-  color: C.paper,
-  fontWeight: 600,
-  fontSize: 13,
-  textDecoration: "none",
-};
+function outlineBtn(C: Colors): React.CSSProperties {
+  return {
+    padding: "12px 16px",
+    borderRadius: 999,
+    border: `1px solid ${C.paper}`,
+    color: C.paper,
+    fontWeight: 600,
+    fontSize: 13,
+    textDecoration: "none",
+  };
+}
