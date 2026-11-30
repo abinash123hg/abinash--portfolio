@@ -544,9 +544,9 @@ function chip(filled: boolean, C: Colors): React.CSSProperties {
   return {
     padding: "7px 10px",
     borderRadius: 999,
-    border: filled ? "none" : `1px solid ${C.ink}`,
-    background: filled ? C.ink : "transparent",
-    color: filled ? C.paper : C.ink,
+    border: filled ? "none" : "1px solid var(--theme-ink)",
+    background: filled ? "var(--theme-ink)" : "transparent",
+    color: filled ? "var(--theme-paper)" : "var(--theme-ink)",
     fontWeight: 600,
     fontSize: 11,
     textDecoration: "none",
