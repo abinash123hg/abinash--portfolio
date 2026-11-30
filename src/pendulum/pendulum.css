@@ -200,7 +200,7 @@
   border-radius: 999px;
   background: var(--pd-page-ink);
   color: var(--pd-page-paper);
-  font: 600 14px/1.2 inherit;
+  font: 600 14px/1.2 system-ui, sans-serif;
   cursor: pointer;
   transition: transform .25s ease, opacity .2s ease;
 }
