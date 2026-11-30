@@ -20,11 +20,17 @@ type Theme = {
   letters?: string;
 };
 
+/**
+ * Every theme is tuned so:
+ * - paper has strong contrast on both bg and bg2
+ * - tags / buttons stay readable
+ * - whole page (hero + sections) feels consistent
+ */
 const THEMES: Theme[] = [
   {
     id: "agency",
     name: "Abinash",
-    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#2a1208" },
+    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -40,7 +46,8 @@ const THEMES: Theme[] = [
   {
     id: "coffee",
     name: "Coffee",
-    colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" },
+    // Light warm bg → dark brown text for strong readability
+    colors: { bg: "#f1e4d3", ink: "#5c3a1e", paper: "#1f1208", tile: "#2a1a10", bg2: "#e8d5bc" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -55,7 +62,8 @@ const THEMES: Theme[] = [
   {
     id: "fashion",
     name: "Fashion",
-    colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
+    // Near-black bg → warm off-white text
+    colors: { bg: "#111111", ink: "#c8c2b6", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#1c1c1c" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -71,7 +79,8 @@ const THEMES: Theme[] = [
   {
     id: "fitness",
     name: "Fitness",
-    colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" },
+    // Bright lime → almost black text (high contrast)
+    colors: { bg: "#c6ff3d", ink: "#2a3a00", paper: "#0a1000", tile: "#0f1400", bg2: "#b3ef2a" },
     wipe: true,
     letters: "AS",
     answer: "I build AI",
@@ -79,7 +88,8 @@ const THEMES: Theme[] = [
   {
     id: "bakery",
     name: "Bakery",
-    colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" },
+    // Warm peach → deep brown text
+    colors: { bg: "#ffd8a8", ink: "#8a4a12", paper: "#2e1604", tile: "#4a2508", bg2: "#f5c78a" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -87,7 +97,7 @@ const THEMES: Theme[] = [
   {
     id: "software",
     name: "Software",
-    colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" },
+    colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#1a3acc" },
     wipe: true,
     letters: "AS",
     answer: "I build AI",
@@ -95,7 +105,8 @@ const THEMES: Theme[] = [
   {
     id: "pets",
     name: "Pets",
-    colors: { bg: "#ffcc4d", ink: "#9a6a00", paper: "#2b1d00", tile: "#2b1d00", bg2: "#2b1d00" },
+    // Bright yellow → deep brown text
+    colors: { bg: "#ffcc4d", ink: "#6b4a00", paper: "#1f1500", tile: "#2b1d00", bg2: "#f0b820" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -166,7 +177,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
     });
   }, [themeId, C, theme]);
 
-  // Shared button styles that always follow the active theme
+  // Primary = high contrast solid button (paper bg + ink text)
   const btnPrimary: React.CSSProperties = {
     padding: "10px 18px",
     borderRadius: 999,
@@ -179,6 +190,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
     whiteSpace: "nowrap",
   };
 
+  // Secondary = outline that uses paper colour so it stays visible on both light & dark themes
   const btnSecondary: React.CSSProperties = {
     padding: "10px 16px",
     borderRadius: 999,
@@ -201,7 +213,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
     fontWeight: 700,
     background: C.paper,
     color: C.ink,
-    opacity: 0.92,
   };
 
   return (
@@ -215,7 +226,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
         transition: "background 0.35s ease, color 0.35s ease",
       }}
     >
-      {/* Theme switcher — sits above everything, no overlap */}
+      {/* Theme bar */}
       <div
         style={{
           position: "sticky",
@@ -239,7 +250,9 @@ export default function Landing({ onEnterPortfolio }: Props) {
             scrollbarWidth: "none",
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.8, whiteSpace: "nowrap" }}>Theme</span>
+          <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.85, whiteSpace: "nowrap", color: C.paper }}>
+            Theme
+          </span>
           {THEMES.map((t) => {
             const active = themeId === t.id;
             return (
@@ -255,7 +268,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
                   gap: 6,
                   padding: "6px 11px",
                   borderRadius: 999,
-                  border: active ? `1.5px solid ${C.paper}` : `1px solid ${C.ink}44`,
+                  border: active ? `1.5px solid ${C.paper}` : `1px solid ${C.paper}55`,
                   background: active ? C.paper : "transparent",
                   color: active ? C.ink : C.paper,
                   font: "600 12px/1 system-ui, sans-serif",
@@ -264,13 +277,15 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 }}
               >
                 <span
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: "50%",
-                    background: t.colors.bg,
-                    boxShadow: `0 0 0 1px ${active ? C.ink : "rgba(255,255,255,0.3)"}`,
-                  }}
+                  style={
+                    {
+                      width: 9,
+                      height: 9,
+                      borderRadius: "50%",
+                      background: t.colors.bg,
+                      boxShadow: `0 0 0 1px ${active ? C.ink : "rgba(0,0,0,0.25)"}`,
+                    }
+                  }
                 />
                 {t.name}
               </button>
@@ -325,7 +340,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
               }}
             />
             <span>abinash</span>
-            <b style={{ fontWeight: 500, opacity: 0.85 }}>swain</b>
+            <b style={{ fontWeight: 500, opacity: 0.9 }}>swain</b>
           </div>
 
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -341,7 +356,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
           </div>
         </div>
 
-        {/* Section nav */}
         <nav
           aria-label="Sections"
           style={{
@@ -397,15 +411,13 @@ export default function Landing({ onEnterPortfolio }: Props) {
         <span className="pd-grab" />
         <div className="pd-foot">
           <span
-            style={
-              {
-                fontSize: 11,
-                fontWeight: 600,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: C.paper,
-              }
-            }
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: C.paper,
+            }}
           >
             {P.degree} · CGPA {P.cgpa}
           </span>
@@ -421,12 +433,16 @@ export default function Landing({ onEnterPortfolio }: Props) {
           transition: "background 0.35s ease",
         }}
       >
-        <button type="button" onClick={() => onEnterPortfolio?.()} style={{ ...btnPrimary, padding: "13px 26px", fontSize: 15 }}>
+        <button
+          type="button"
+          onClick={() => onEnterPortfolio?.()}
+          style={{ ...btnPrimary, padding: "13px 26px", fontSize: 15 }}
+        >
           Enter Portfolio
         </button>
       </div>
 
-      {/* Content sections — same theme colours */}
+      {/* Content sections — same theme, high contrast text */}
       <section
         style={{
           background: C.bg2,
@@ -438,8 +454,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
         }}
       >
         <div style={{ maxWidth: 720, margin: "0 auto", display: "grid", gap: 40 }}>
-          <div id="about" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>About</h2>
+          <Section id="about" title="About">
             <p style={para}>{P.bio}</p>
             <p style={{ ...para, marginTop: 10 }}>{P.positioning}</p>
             <p style={{ ...para, marginTop: 10 }}>
@@ -450,15 +465,14 @@ export default function Landing({ onEnterPortfolio }: Props) {
             </p>
             <div style={tagRow}>
               {P.primaryAreas.map((a) => (
-                <span key={a} style={tag(C)}>
+                <span key={a} style={tagStyle(C)}>
                   {a}
                 </span>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="projects" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Projects</h2>
+          <Section id="projects" title="Projects">
             <div style={{ display: "grid", gap: 18 }}>
               {PORTFOLIO_DATA.projects.map((proj) => (
                 <div key={proj.id}>
@@ -468,42 +482,39 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="experience" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Experience</h2>
+          <Section id="experience" title="Experience">
             <div style={{ display: "grid", gap: 18 }}>
               {PORTFOLIO_DATA.experience.map((e) => (
                 <div key={e.id}>
                   <h3 style={h3}>
                     {e.role} · {e.company}
                   </h3>
-                  <p style={{ ...para, opacity: 0.8, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.85, fontSize: 13 }}>
                     {e.period} · {e.location}
                   </p>
                   <p style={{ ...para, marginTop: 6 }}>{e.responsibilities.slice(0, 4).join(" ")}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="certs" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Certifications</h2>
+          <Section id="certs" title="Certifications">
             <div style={{ display: "grid", gap: 16 }}>
               {PORTFOLIO_DATA.certifications.map((cert) => (
                 <div key={cert.id}>
                   <h3 style={h3}>{cert.title}</h3>
-                  <p style={{ ...para, opacity: 0.8, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.85, fontSize: 13 }}>
                     {cert.issuer} · {cert.date}
                   </p>
                   <p style={{ ...para, marginTop: 4 }}>{cert.description}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="skills" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Skills</h2>
+          <Section id="skills" title="Skills">
             <div style={{ display: "grid", gap: 16 }}>
               {PORTFOLIO_DATA.skillsCategorized.map((cat) => (
                 <div key={cat.category}>
@@ -512,7 +523,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
                     {cat.skills.map((s) => {
                       const name = "name" in s ? s.name : String(s);
                       return (
-                        <span key={name} style={tag(C)}>
+                        <span key={name} style={tagStyle(C)}>
                           {name}
                         </span>
                       );
@@ -521,10 +532,9 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="education" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Education</h2>
+          <Section id="education" title="Education">
             <div style={{ display: "grid", gap: 14 }}>
               {PORTFOLIO_DATA.education.map((ed) => (
                 <div key={ed.id}>
@@ -534,14 +544,13 @@ export default function Landing({ onEnterPortfolio }: Props) {
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  {ed.focus ? <p style={{ ...para, marginTop: 4, opacity: 0.85 }}>{ed.focus}</p> : null}
+                  {ed.focus ? <p style={{ ...para, marginTop: 4, opacity: 0.9 }}>{ed.focus}</p> : null}
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
 
-          <div id="contact" style={{ scrollMarginTop: 140 }}>
-            <h2 style={h2}>Contact</h2>
+          <Section id="contact" title="Contact">
             <p style={para}>{P.email}</p>
             <p style={para}>{P.phone}</p>
             <p style={para}>{P.location}</p>
@@ -559,19 +568,28 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 Email
               </a>
             </div>
-          </div>
+          </Section>
         </div>
       </section>
     </div>
   );
 }
 
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <div id={id} style={{ scrollMarginTop: 140 }}>
+      <h2 style={h2}>{title}</h2>
+      {children}
+    </div>
+  );
+}
+
 const h2: React.CSSProperties = { margin: "0 0 12px", fontSize: 20, fontWeight: 900, letterSpacing: "-0.03em" };
 const h3: React.CSSProperties = { margin: "0 0 4px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" };
-const para: React.CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.55, opacity: 0.92, fontWeight: 500 };
+const para: React.CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.55, fontWeight: 500 };
 const tagRow: React.CSSProperties = { marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 };
 
-function tag(C: Colors): React.CSSProperties {
+function tagStyle(C: Colors): React.CSSProperties {
   return {
     padding: "5px 11px",
     borderRadius: 999,
