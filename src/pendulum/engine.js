@@ -20,14 +20,15 @@ export function createPendulum(el, options = {}) {
   let cfg = { ...DEFAULTS, ...options, colors: { ...DEFAULTS.colors, ...(options.colors || {}) } };
   const $ = (s) => el.querySelector(s);
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const compact = matchMedia("(max-width: 700px)").matches;
   const lineQ = $(".pd-q"), lineA = $(".pd-a"), qText = $("[data-q]"), aText = $("[data-a]"), sr = $("[data-sr]");
   const svg = $(".pd-cord"), cord = svg.querySelector("line"), knotDot = svg.querySelector("circle");
   const shadow = $(".pd-shadow"), wipe = $(".pd-wipe"), grab = $(".pd-grab"), hit = $(".pd-hit"), canvas = $("canvas.pd-gl");
   let questions = [];
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !compact, alpha: true, powerPreference: compact ? "low-power" : "high-performance" }); }
   catch { el.classList.add("pd-still"); return { update() {}, destroy() {} }; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, compact ? 1.25 : 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
   const env = new THREE.Scene();
@@ -36,7 +37,7 @@ export function createPendulum(el, options = {}) {
   const box = (w, h, p, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); env.add(m); return m; };
   box(30, 10, [-10, 22, 16], 5); box(6, 30, [24, 0, 10], 2.2);
   const bounce = box(40, 14, [0, -20, 10], 1.1);
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = compact ? null : new THREE.PMREMGenerator(renderer);
   let envRT = null;
   scene.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(-1).translateY(2).translateZ(3));
   const shape = new THREE.Shape(), h = 0.5, r = 0.24;
@@ -96,12 +97,11 @@ export function createPendulum(el, options = {}) {
     if (sr) sr.textContent = `${questions.map((x) => x.text).join(" ")} ${cfg.answer}`;
     body.color.set(tileCol); loopMat.color.set(shade(tileCol, -0.2));
     room.material.color.set(bg).multiplyScalar(0.35); bounce.material.color.set(bg).multiplyScalar(1.1);
-    const next = pmrem.fromScene(env, 0.03); scene.environment = next.texture; envRT?.dispose(); envRT = next;
     drawFace(); loadLogo(); widest = null;
   }
   let W = 1, H = 1, phone = false, pivot = { x: 0, y: 0 }, L = 0, amp = 0, tileSize = 80, widest = null, shrink = 1;
   const inkBox = (n) => { const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect(); };
-  const tileSizeFor = () => Math.min(phone ? Math.min(W * 0.18, 76) : Math.min(Math.max(W * 0.075, 84), 136), H * 0.15) * cfg.tileScale;
+  const tileSizeFor = () => Math.min(phone ? Math.min(W * 0.18, 76) : Math.min(Math.max(W * 0.075, 84), 136), H * 0.15);
   const pivotY = () => -H * (phone ? 2 : 1.1);
   function measureAll() {
     const hr = el.getBoundingClientRect(), keep = qText.textContent; let l = 1e9, rr = -1e9, t = 1e9, b = -1e9;
@@ -115,7 +115,7 @@ export function createPendulum(el, options = {}) {
     shrink = 1; el.style.setProperty("--pd-shrink", 1);
     for (let i = 0; i < 6; i++) {
       measureAll();
-      const ts = tileSizeFor(), py = pivotY(), Lt = widest.b + ts * 1.05 - py;
+      const ts = tileSizeFor(), py = pivotY(), Lt = H * (phone ? 2.5 : 1.62);
       const need = Math.atan((Math.max(W / 2 - widest.l, widest.r - W / 2) + (phone ? 12 : 26)) / (widest.t - py));
       const can = Math.asin(Math.min(0.98, (W / 2 - ts * (phone ? 0.5 : 0.75)) / Lt));
       const foot = $(".pd-foot"), floor = foot ? foot.getBoundingClientRect().top - el.getBoundingClientRect().top - 10 : H - 10;
@@ -135,15 +135,21 @@ export function createPendulum(el, options = {}) {
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     fit(true);
   }
-  function fit(snap) {
+  function fit() {
     tileSize = tileSizeFor();
-    const tb = textBox(); pivot = { x: W / 2, y: pivotY() };
-    const Lt = tb.b + tileSize * 1.05 - pivot.y;
-    let a = Math.atan((Math.max(W / 2 - tb.l, tb.r - W / 2) + (phone ? 12 : 26)) / (tb.t - pivot.y));
-    a = Math.min(a, Math.asin(Math.min(0.98, (W / 2 - tileSize * (phone ? 0.5 : 0.75)) / Lt)));
-    L = snap || !L ? Lt : L + (Lt - L) * 0.15; amp = snap || !amp ? a : amp + (a - amp) * 0.15;
+    textBox();
+    pivot = { x: W / 2, y: pivotY() };
+    // Geometry is viewport-based, not text/theme-based: presets and fonts never change cord length.
+    L = H * (phone ? 2.5 : 1.62);
+    const room = Math.max(0.12, (W / 2 - tileSize * (phone ? 0.5 : 0.75)) / L);
+    amp = Math.min(phone ? 0.36 : 0.46, Math.asin(Math.min(0.92, room)));
   }
-  const ro = new ResizeObserver(() => layout()); ro.observe(el);
+  let resizeRaf = 0;
+  const ro = new ResizeObserver(() => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; layout(); });
+  });
+  ro.observe(el);
   const refit = () => { widest = null; drawFace(); };
   document.fonts?.addEventListener?.("loadingdone", refit);
   let phase = 0, kick = 0, kickV = 0, theta = 0, omega = 0, lastSide = 1, dragging = null, hist = [];
@@ -189,7 +195,7 @@ export function createPendulum(el, options = {}) {
   function frame(now) {
     raf = 0; if (!visible || !alive) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now;
-    fit(false); step(dt);
+    step(dt);
     const tx = pivot.x + Math.sin(theta) * L, ty = pivot.y + Math.cos(theta) * L;
     tile.position.set(tx, -ty, 0); tile.scale.setScalar(tileSize);
     tile.rotation.set(0.1 + omega * 0.03, -theta * 0.45 + omega * 0.08, theta); tile.updateMatrixWorld();
@@ -211,7 +217,11 @@ export function createPendulum(el, options = {}) {
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
-  apply(); layout(); el.classList.add("pd-on");
+  apply();
+  // Build the expensive reflection map once on desktop. Mobile keeps the same glossy material
+  // with direct lighting, avoiding a synchronous PMREM compile during the first render.
+  if (pmrem) { envRT = pmrem.fromScene(env, 0.03); scene.environment = envRT.texture; }
+  layout(); el.classList.add("pd-on");
   document.fonts?.ready.then(() => { if (alive) { refit(); layout(); } });
   raf = requestAnimationFrame(frame);
   return {
@@ -227,7 +237,8 @@ export function createPendulum(el, options = {}) {
       grab.removeEventListener("pointerdown", down); grab.removeEventListener("pointermove", move);
       grab.removeEventListener("pointerup", release); grab.removeEventListener("pointercancel", release);
       geo.dispose(); body.dispose(); faceMat.dispose(); faceTex.dispose(); loopMat.dispose();
-      envRT?.dispose(); pmrem.dispose(); renderer.dispose();
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      envRT?.dispose(); pmrem?.dispose(); renderer.dispose();
     },
   };
 }
