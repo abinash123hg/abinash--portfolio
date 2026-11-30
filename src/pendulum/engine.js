@@ -108,7 +108,7 @@ export function createPendulum(el, options = {}) {
   }
   let W = 1, H = 1, phone = false, pivot = { x: 0, y: 0 }, L = 0, amp = 0, tileSize = 80, widest = null, shrink = 1;
   const inkBox = (n) => { const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect(); };
-  const tileSizeFor = () => Math.min(phone ? Math.min(W * 0.18, 76) : Math.min(Math.max(W * 0.075, 84), 136), H * 0.15);
+  const tileSizeFor = () => Math.min(phone ? Math.min(W * 0.18, 76) : Math.min(Math.max(W * 0.075, 84), 136), H * 0.15) * cfg.tileScale;
   const pivotY = () => -H * (phone ? 2 : 1.1);
   function measureAll() {
     const hr = el.getBoundingClientRect(), keep = qText.textContent; let l = 1e9, rr = -1e9, t = 1e9, b = -1e9;
