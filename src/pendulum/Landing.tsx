@@ -20,35 +20,24 @@ type Theme = {
   letters?: string;
 };
 
-/**
- * All 8 themes now follow the same rule:
- * - Hero + lower sections use matching colour family
- * - paper text has strong contrast on both bg and bg2
- * - tags / buttons always high-contrast
- */
+const DEFAULT_QUESTIONS = [
+  { text: "Abinash Swain", link: "" },
+  { text: "AI / ML developer", link: "" },
+  { text: "RAG · Agents · MCP", link: "" },
+  { text: "CUTM · CGPA 8.32", link: "" },
+  { text: "Bhubaneswar", link: "" },
+  { text: "Open to roles", link: "" },
+];
+
 const THEMES: Theme[] = [
   {
     id: "agency",
     name: "Abinash",
-    // Orange hero + slightly deeper orange-brown section (same family, strong contrast)
-    colors: {
-      bg: "#ff6a2b",
-      ink: "#3a1306",
-      paper: "#fff8f1",
-      tile: "#2a0c03",
-      bg2: "#e85a1f", // same orange family, still light enough for cream text
-    },
+    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#e85a1f" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
-    questions: [
-      { text: "Abinash Swain", link: "" },
-      { text: "AI / ML developer", link: "" },
-      { text: "RAG · Agents · MCP", link: "" },
-      { text: "CUTM · CGPA 8.32", link: "" },
-      { text: "Bhubaneswar", link: "" },
-      { text: "Open to roles", link: "" },
-    ],
+    questions: DEFAULT_QUESTIONS,
   },
   {
     id: "coffee",
@@ -57,13 +46,6 @@ const THEMES: Theme[] = [
     wipe: false,
     letters: "AS",
     answer: "I build AI",
-    questions: [
-      { text: "Need an AI model?", link: "" },
-      { text: "Need data insights?", link: "" },
-      { text: "Need computer vision?", link: "" },
-      { text: "Need a Streamlit app?", link: "" },
-      { text: "Need RAG / agents?", link: "" },
-    ],
   },
   {
     id: "fashion",
@@ -76,14 +58,7 @@ const THEMES: Theme[] = [
   {
     id: "gifts",
     name: "Gifts",
-    // Pink hero + slightly deeper pink section (same family)
-    colors: {
-      bg: "#ff4fa0",
-      ink: "#5a0b31",
-      paper: "#fff3f9",
-      tile: "#3a0620",
-      bg2: "#e83d8a", // same pink family
-    },
+    colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#e83d8a" },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -122,6 +97,15 @@ const THEMES: Theme[] = [
   },
 ];
 
+const PRESETS: Colors[] = [
+  { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#e85a1f" },
+  { bg: "#7fbf3f", ink: "#173a0c", paper: "#f6ffe9", tile: "#123007", bg2: "#6aa82f" },
+  { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#1a3acc" },
+  { bg: "#111111", ink: "#4a4a4a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#1c1c1c" },
+  { bg: "#f3eee6", ink: "#c8bfb2", paper: "#1b1a18", tile: "#1b1a18", bg2: "#e8e2d6" },
+  { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#e83d8a" },
+];
+
 const NAV = [
   { id: "about", label: "About" },
   { id: "projects", label: "Projects" },
@@ -142,22 +126,55 @@ type Props = { onEnterPortfolio?: () => void };
 export default function Landing({ onEnterPortfolio }: Props) {
   const ref = useRef<HTMLElement>(null);
   const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
-  const [themeId, setThemeId] = useState("agency");
-  const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
-  const C = theme.colors;
 
+  // Theme + live custom state
+  const [themeId, setThemeId] = useState("agency");
+  const baseTheme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+
+  const [letters, setLetters] = useState(baseTheme.letters || "AS");
+  const [answer, setAnswer] = useState(baseTheme.answer || "I build AI");
+  const [questionsText, setQuestionsText] = useState(
+    (baseTheme.questions || DEFAULT_QUESTIONS).map((q) => q.text).join("\n")
+  );
+  const [colors, setColors] = useState<Colors>(baseTheme.colors);
+  const [wipe, setWipe] = useState(!!baseTheme.wipe);
+  const [speed, setSpeed] = useState(1);
+  const [tileScale, setTileScale] = useState(1);
+  const [editOpen, setEditOpen] = useState(false);
+
+  // When theme changes, reset live values to that theme
+  useEffect(() => {
+    const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
+    setLetters(t.letters || "AS");
+    setAnswer(t.answer || "I build AI");
+    setQuestionsText((t.questions || DEFAULT_QUESTIONS).map((q) => q.text).join("\n"));
+    setColors(t.colors);
+    setWipe(!!t.wipe);
+    setSpeed(1);
+    setTileScale(1);
+  }, [themeId]);
+
+  const questions = questionsText
+    .split("\n")
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((text) => ({ text, link: "" }));
+
+  const C = colors;
+
+  // Create pendulum once
   useEffect(() => {
     if (!ref.current) return;
     const hero = createPendulum(ref.current, {
-      questions: theme.questions || THEMES[0].questions,
-      answer: theme.answer || "I build AI",
+      questions: questions.length ? questions : DEFAULT_QUESTIONS,
+      answer,
       answerLink: "",
       colors: C,
-      letters: theme.letters || "AS",
+      letters,
       uppercase: true,
-      speed: 1,
-      tileScale: 1,
-      wipe: !!theme.wipe,
+      speed,
+      tileScale,
+      wipe,
     });
     heroRef.current = hero;
 
@@ -175,16 +192,19 @@ export default function Landing({ onEnterPortfolio }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Live update pendulum when any custom value changes
   useEffect(() => {
     if (!heroRef.current) return;
     heroRef.current.update({
       colors: C,
-      wipe: !!theme.wipe,
-      letters: theme.letters || "AS",
-      answer: theme.answer || "I build AI",
-      questions: theme.questions || THEMES[0].questions,
+      wipe,
+      letters,
+      answer,
+      questions: questions.length ? questions : DEFAULT_QUESTIONS,
+      speed,
+      tileScale,
     });
-  }, [themeId, C, theme]);
+  }, [C, wipe, letters, answer, questionsText, speed, tileScale]);
 
   const btnPrimary: React.CSSProperties = {
     padding: "10px 18px",
@@ -220,6 +240,16 @@ export default function Landing({ onEnterPortfolio }: Props) {
     fontWeight: 700,
     background: C.paper,
     color: C.ink,
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "8px 10px",
+    borderRadius: 9,
+    border: "1px solid rgba(255,255,255,0.14)",
+    background: "rgba(255,255,255,0.06)",
+    color: "#fff",
+    font: "13px/1.4 system-ui, sans-serif",
   };
 
   return (
@@ -280,7 +310,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
                   color: active ? C.ink : C.paper,
                   font: "600 12px/1 system-ui, sans-serif",
                   cursor: "pointer",
-                  transition: "all 0.2s",
                 }}
               >
                 <span
@@ -400,10 +429,10 @@ export default function Landing({ onEnterPortfolio }: Props) {
         </h1>
         <div className="pd-lines" aria-hidden="true">
           <p className="pd-line pd-q">
-            <span data-q>{(theme.questions || THEMES[0].questions!)[0].text}</span>
+            <span data-q>{questions[0]?.text || "Abinash Swain"}</span>
           </p>
           <p className="pd-line pd-a">
-            <span data-a>{theme.answer || "I build AI"}</span>
+            <span data-a>{answer}</span>
           </p>
         </div>
         <span className="pd-hit" aria-hidden="true" style={{ pointerEvents: "none" }} />
@@ -547,7 +576,8 @@ export default function Landing({ onEnterPortfolio }: Props) {
                   <p style={para}>
                     {[ed.specialization, ed.institution, ed.period, ed.cgpa ? `CGPA ${ed.cgpa}` : ""]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(" · ")
+                    }
                   </p>
                   {ed.focus ? <p style={{ ...para, marginTop: 4, opacity: 0.9 }}>{ed.focus}</p> : null}
                 </div>
@@ -576,6 +606,217 @@ export default function Landing({ onEnterPortfolio }: Props) {
           </Section>
         </div>
       </section>
+
+      {/* ========== CUSTOMISE BUTTON ========== */}
+      <button
+        type="button"
+        onClick={() => setEditOpen((v) => !v)}
+        style={{
+          position: "fixed",
+          right: 16,
+          bottom: 16,
+          zIndex: 80,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "12px 16px",
+          borderRadius: 999,
+          border: 0,
+          background: "#121212",
+          color: "#fff",
+          font: "600 14px/1 system-ui, sans-serif",
+          boxShadow: "0 12px 30px -10px rgba(0,0,0,0.5)",
+          cursor: "pointer",
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+        Customise
+      </button>
+
+      {/* ========== CUSTOMISE PANEL ========== */}
+      {editOpen && (
+        <div
+          style={{
+            position: "fixed",
+            right: 16,
+            bottom: 72,
+            top: 16,
+            zIndex: 81,
+            width: "min(340px, calc(100vw - 32px))",
+            display: "grid",
+            gridTemplateRows: "auto minmax(0, 1fr)",
+            background: "rgba(18,18,18,0.94)",
+            color: "#f2f2f2",
+            backdropFilter: "blur(18px)",
+            WebkitBackdropFilter: "blur(18px)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: 18,
+            font: "13px/1.4 system-ui, sans-serif",
+            boxShadow: "0 30px 80px -20px rgba(0,0,0,0.6)",
+          }}
+        >
+          <header
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "14px 16px",
+              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              fontSize: 15,
+              fontWeight: 600,
+            }}
+          >
+            <span>Customise</span>
+            <button
+              type="button"
+              onClick={() => setEditOpen(false)}
+              style={{ border: 0, background: "none", color: "#aaa", fontSize: 22, lineHeight: 1, cursor: "pointer" }}
+            >
+              ×
+            </button>
+          </header>
+
+          <div style={{ overflow: "auto", padding: "6px 16px 18px" }}>
+            <fieldset style={fieldsetStyle}>
+              <legend style={legendStyle}>Tile letters</legend>
+              <label style={labelStyle}>
+                Up to 3 letters
+                <input
+                  style={inputStyle}
+                  value={letters}
+                  maxLength={3}
+                  onChange={(e) => setLetters(e.target.value.toUpperCase())}
+                />
+              </label>
+            </fieldset>
+
+            <fieldset style={fieldsetStyle}>
+              <legend style={legendStyle}>Questions (one per line)</legend>
+              <textarea
+                style={{ ...inputStyle, minHeight: 100, resize: "vertical" }}
+                value={questionsText}
+                onChange={(e) => setQuestionsText(e.target.value)}
+              />
+              <small style={{ color: "#8d8d8d", fontSize: 11.5 }}>Each line becomes a swinging question</small>
+            </fieldset>
+
+            <fieldset style={fieldsetStyle}>
+              <legend style={legendStyle}>Answer</legend>
+              <input style={inputStyle} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            </fieldset>
+
+            <fieldset style={fieldsetStyle}>
+              <legend style={legendStyle}>Colours</legend>
+              {(["bg", "ink", "paper", "tile", "bg2"] as const).map((key) => (
+                <label
+                  key={key}
+                  style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 8, color: "#cfcfcf" }}
+                >
+                  <span style={{ textTransform: "capitalize" }}>{key}</span>
+                  <input
+                    type="color"
+                    value={colors[key]}
+                    onChange={(e) => setColors((c) => ({ ...c, [key]: e.target.value }))}
+                    style={{
+                      width: 40,
+                      height: 28,
+                      padding: 0,
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      borderRadius: 7,
+                      background: "none",
+                      cursor: "pointer",
+                    }}
+                  />
+                </label>
+              ))}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, marginTop: 8 }}>
+                {PRESETS.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setColors(p)}
+                    style={{
+                      aspectRatio: "1",
+                      borderRadius: 9,
+                      border: "2px solid transparent",
+                      background: p.bg,
+                      cursor: "pointer",
+                    }}
+                    title="Apply preset"
+                  />
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset style={fieldsetStyle}>
+              <legend style={legendStyle}>Motion</legend>
+              <label style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "start", gap: 8, color: "#cfcfcf" }}>
+                <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} />
+                <span>
+                  Wipe background
+                  <small style={{ display: "block", color: "#8d8d8d", fontSize: 11.5 }}>
+                    Cord also flips the second background colour
+                  </small>
+                </span>
+              </label>
+              <label style={labelStyle}>
+                Speed ({speed.toFixed(1)})
+                <input
+                  type="range"
+                  min={0.5}
+                  max={1.8}
+                  step={0.1}
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                  style={{ width: "100%", accentColor: "#ff8a4c" }}
+                />
+              </label>
+              <label style={labelStyle}>
+                Tile size ({tileScale.toFixed(1)})
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.5}
+                  step={0.05}
+                  value={tileScale}
+                  onChange={(e) => setTileScale(Number(e.target.value))}
+                  style={{ width: "100%", accentColor: "#ff8a4c" }}
+                />
+              </label>
+            </fieldset>
+
+            <button
+              type="button"
+              onClick={() => {
+                const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
+                setLetters(t.letters || "AS");
+                setAnswer(t.answer || "I build AI");
+                setQuestionsText((t.questions || DEFAULT_QUESTIONS).map((q) => q.text).join("\n"));
+                setColors(t.colors);
+                setWipe(!!t.wipe);
+                setSpeed(1);
+                setTileScale(1);
+              }}
+              style={{
+                marginTop: 14,
+                width: "100%",
+                padding: 10,
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.14)",
+                background: "none",
+                color: "#ddd",
+                font: "inherit",
+                cursor: "pointer",
+              }}
+            >
+              Reset to theme defaults
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -593,6 +834,25 @@ const h2: React.CSSProperties = { margin: "0 0 12px", fontSize: 20, fontWeight: 
 const h3: React.CSSProperties = { margin: "0 0 4px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" };
 const para: React.CSSProperties = { margin: 0, fontSize: 14, lineHeight: 1.55, fontWeight: 500 };
 const tagRow: React.CSSProperties = { marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 };
+
+const fieldsetStyle: React.CSSProperties = {
+  border: 0,
+  margin: 0,
+  padding: "12px 0 4px",
+  display: "grid",
+  gap: 10,
+  borderBottom: "1px solid rgba(255,255,255,0.06)",
+};
+const legendStyle: React.CSSProperties = {
+  padding: 0,
+  marginBottom: 4,
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  color: "#8d8d8d",
+};
+const labelStyle: React.CSSProperties = { display: "grid", gap: 5, color: "#cfcfcf" };
 
 function tagStyle(C: Colors): React.CSSProperties {
   return {
