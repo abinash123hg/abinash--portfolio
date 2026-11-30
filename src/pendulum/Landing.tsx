@@ -59,6 +59,7 @@ const THEMES: Theme[] = [
     wipe: false,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Need a fresh direction?", link: "" }, { text: "Want to stand out?", link: "" }, { text: "Need a smarter brand?", link: "" }, { text: "Ready to build your vision?", link: "" }],
   },
   {
     id: "gifts",
@@ -67,6 +68,7 @@ const THEMES: Theme[] = [
     wipe: false,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Need a thoughtful idea?", link: "" }, { text: "Want something memorable?", link: "" }, { text: "Need a custom solution?", link: "" }, { text: "Let's make it happen.", link: "" }],
   },
   {
     id: "fitness",
@@ -75,6 +77,7 @@ const THEMES: Theme[] = [
     wipe: true,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Need a smarter model?", link: "" }, { text: "Ready to level up?", link: "" }, { text: "Want better performance?", link: "" }, { text: "Need data-driven results?", link: "" }],
   },
   {
     id: "bakery",
@@ -83,6 +86,7 @@ const THEMES: Theme[] = [
     wipe: false,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Cooking up an idea?", link: "" }, { text: "Need a fresh solution?", link: "" }, { text: "Want something original?", link: "" }, { text: "Ready to launch?", link: "" }],
   },
   {
     id: "software",
@@ -91,6 +95,7 @@ const THEMES: Theme[] = [
     wipe: true,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Need an AI assistant?", link: "" }, { text: "Need a RAG system?", link: "" }, { text: "Need data insights?", link: "" }, { text: "Need automation?", link: "" }],
   },
   {
     id: "pets",
@@ -99,6 +104,7 @@ const THEMES: Theme[] = [
     wipe: false,
     letters: "AS",
     answer: "I build AI",
+    questions: [{ text: "Curious about AI?", link: "" }, { text: "Need a helpful agent?", link: "" }, { text: "Want smarter tools?", link: "" }, { text: "Let's build together.", link: "" }],
   },
 ];
 
