@@ -122,6 +122,11 @@ type Props = { onEnterPortfolio?: () => void };
 export default function Landing({ onEnterPortfolio }: Props) {
   const ref = useRef<HTMLElement>(null);
   const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
+  const [themeKey, setThemeKey] = useState<ThemeKey>("agency");
+  const theme = THEMES[themeKey];
+  const C = theme.colors;
+  const questions = theme.questions.map((text) => ({ text, link: "" }));
+  const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
   const [themeId, setThemeId] = useState("agency");
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
   const C = theme.colors;
@@ -142,6 +147,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
     });
     heroRef.current = hero;
 
+    heroRef.current = hero;
     const hit = ref.current.querySelector(".pd-hit") as HTMLElement | null;
     if (hit) {
       hit.removeAttribute("href");
@@ -585,4 +591,14 @@ function outlineBtn(C: Colors): React.CSSProperties {
     fontSize: 13,
     textDecoration: "none",
   };
-}
+}const C = { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" };
+const THEMES = {
+ agency: { label: "Agency", colors: C, answer: "I build AI.", questions: ["Need an AI solution?", "Need a website?", "Need a smart app?", "Want to automate work?"] },
+ fitness: { label: "Fitness", colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" }, answer: "Let's get stronger.", questions: ["Need a smarter model?", "Need better insights?", "Ready to level up?", "Need a training plan?"] },
+ gifts: { label: "Gifts", colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" }, answer: "Made with purpose.", questions: ["Looking for ideas?", "Need a unique solution?", "Have a big idea?", "Need a project built?"] },
+ bakery: { label: "Bakery", colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" }, answer: "Fresh ideas, daily.", questions: ["Cooking up an idea?", "Need a fresh start?", "Want something original?", "Ready to build?"] },
+ coffee: { label: "Coffee", colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" }, answer: "Brew something great.", questions: ["Need a fresh idea?", "Need a smarter workflow?", "Want to build faster?", "Ready for innovation?"] },
+ software: { label: "Software", colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" }, answer: "I build it.", questions: ["Need an AI assistant?", "Need a RAG system?", "Need data insights?", "Need automation?"] },
+ pets: { label: "Pets", colors: { bg: "#ffcc4d", ink: "#9a6a00", paper: "#2b1d00", tile: "#2b1d00", bg2: "#2b1d00" }, answer: "Always curious.", questions: ["Curious about AI?", "Need a helpful agent?", "Want smarter tools?", "Let's build together."] },
+} as const;
+type ThemeKey = keyof typeof THEMES;
