@@ -21,16 +21,23 @@ type Theme = {
 };
 
 /**
- * Every theme is tuned so:
- * - paper has strong contrast on both bg and bg2
- * - tags / buttons stay readable
- * - whole page (hero + sections) feels consistent
+ * All 8 themes now follow the same rule:
+ * - Hero + lower sections use matching colour family
+ * - paper text has strong contrast on both bg and bg2
+ * - tags / buttons always high-contrast
  */
 const THEMES: Theme[] = [
   {
     id: "agency",
     name: "Abinash",
-    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
+    // Orange hero + slightly deeper orange-brown section (same family, strong contrast)
+    colors: {
+      bg: "#ff6a2b",
+      ink: "#3a1306",
+      paper: "#fff8f1",
+      tile: "#2a0c03",
+      bg2: "#e85a1f", // same orange family, still light enough for cream text
+    },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -46,7 +53,6 @@ const THEMES: Theme[] = [
   {
     id: "coffee",
     name: "Coffee",
-    // Light warm bg → dark brown text for strong readability
     colors: { bg: "#f1e4d3", ink: "#5c3a1e", paper: "#1f1208", tile: "#2a1a10", bg2: "#e8d5bc" },
     wipe: false,
     letters: "AS",
@@ -62,7 +68,6 @@ const THEMES: Theme[] = [
   {
     id: "fashion",
     name: "Fashion",
-    // Near-black bg → warm off-white text
     colors: { bg: "#111111", ink: "#c8c2b6", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#1c1c1c" },
     wipe: false,
     letters: "AS",
@@ -71,7 +76,14 @@ const THEMES: Theme[] = [
   {
     id: "gifts",
     name: "Gifts",
-    colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" },
+    // Pink hero + slightly deeper pink section (same family)
+    colors: {
+      bg: "#ff4fa0",
+      ink: "#5a0b31",
+      paper: "#fff3f9",
+      tile: "#3a0620",
+      bg2: "#e83d8a", // same pink family
+    },
     wipe: false,
     letters: "AS",
     answer: "I build AI",
@@ -79,7 +91,6 @@ const THEMES: Theme[] = [
   {
     id: "fitness",
     name: "Fitness",
-    // Bright lime → almost black text (high contrast)
     colors: { bg: "#c6ff3d", ink: "#2a3a00", paper: "#0a1000", tile: "#0f1400", bg2: "#b3ef2a" },
     wipe: true,
     letters: "AS",
@@ -88,7 +99,6 @@ const THEMES: Theme[] = [
   {
     id: "bakery",
     name: "Bakery",
-    // Warm peach → deep brown text
     colors: { bg: "#ffd8a8", ink: "#8a4a12", paper: "#2e1604", tile: "#4a2508", bg2: "#f5c78a" },
     wipe: false,
     letters: "AS",
@@ -105,7 +115,6 @@ const THEMES: Theme[] = [
   {
     id: "pets",
     name: "Pets",
-    // Bright yellow → deep brown text
     colors: { bg: "#ffcc4d", ink: "#6b4a00", paper: "#1f1500", tile: "#2b1d00", bg2: "#f0b820" },
     wipe: false,
     letters: "AS",
@@ -177,7 +186,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
     });
   }, [themeId, C, theme]);
 
-  // Primary = high contrast solid button (paper bg + ink text)
   const btnPrimary: React.CSSProperties = {
     padding: "10px 18px",
     borderRadius: 999,
@@ -190,7 +198,6 @@ export default function Landing({ onEnterPortfolio }: Props) {
     whiteSpace: "nowrap",
   };
 
-  // Secondary = outline that uses paper colour so it stays visible on both light & dark themes
   const btnSecondary: React.CSSProperties = {
     padding: "10px 16px",
     borderRadius: 999,
@@ -277,15 +284,13 @@ export default function Landing({ onEnterPortfolio }: Props) {
                 }}
               >
                 <span
-                  style={
-                    {
-                      width: 9,
-                      height: 9,
-                      borderRadius: "50%",
-                      background: t.colors.bg,
-                      boxShadow: `0 0 0 1px ${active ? C.ink : "rgba(0,0,0,0.25)"}`,
-                    }
-                  }
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: "50%",
+                    background: t.colors.bg,
+                    boxShadow: `0 0 0 1px ${active ? C.ink : "rgba(0,0,0,0.25)"}`,
+                  }}
                 />
                 {t.name}
               </button>
@@ -442,7 +447,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
         </button>
       </div>
 
-      {/* Content sections — same theme, high contrast text */}
+      {/* Content sections */}
       <section
         style={{
           background: C.bg2,
@@ -491,7 +496,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
                   <h3 style={h3}>
                     {e.role} · {e.company}
                   </h3>
-                  <p style={{ ...para, opacity: 0.85, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.9, fontSize: 13 }}>
                     {e.period} · {e.location}
                   </p>
                   <p style={{ ...para, marginTop: 6 }}>{e.responsibilities.slice(0, 4).join(" ")}</p>
@@ -505,7 +510,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
               {PORTFOLIO_DATA.certifications.map((cert) => (
                 <div key={cert.id}>
                   <h3 style={h3}>{cert.title}</h3>
-                  <p style={{ ...para, opacity: 0.85, fontSize: 13 }}>
+                  <p style={{ ...para, opacity: 0.9, fontSize: 13 }}>
                     {cert.issuer} · {cert.date}
                   </p>
                   <p style={{ ...para, marginTop: 4 }}>{cert.description}</p>
