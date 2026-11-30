@@ -39,6 +39,13 @@ export function createPendulum(el, options = {}) {
   const bounce = box(40, 14, [0, -20, 10], 1.1);
   const pmrem = compact ? null : new THREE.PMREMGenerator(renderer);
   let envRT = null;
+  const refreshEnvironment = () => {
+    if (!pmrem) return;
+    const next = pmrem.fromScene(env, 0.03);
+    scene.environment = next.texture;
+    envRT?.dispose();
+    envRT = next;
+  };
   scene.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(-1).translateY(2).translateZ(3));
   const shape = new THREE.Shape(), h = 0.5, r = 0.24;
   shape.moveTo(-h + r, -h); shape.lineTo(h - r, -h); shape.quadraticCurveTo(h, -h, h, -h + r); shape.lineTo(h, h - r); shape.quadraticCurveTo(h, h, h - r, h);
@@ -220,16 +227,19 @@ export function createPendulum(el, options = {}) {
   apply();
   // Build the expensive reflection map once on desktop. Mobile keeps the same glossy material
   // with direct lighting, avoiding a synchronous PMREM compile during the first render.
-  if (pmrem) { envRT = pmrem.fromScene(env, 0.03); scene.environment = envRT.texture; }
+  refreshEnvironment();
   layout(); el.classList.add("pd-on");
   document.fonts?.ready.then(() => { if (alive) { refit(); layout(); } });
   raf = requestAnimationFrame(frame);
   return {
     update(next = {}) {
       const restart = next.questions !== undefined;
+      const previousColors = JSON.stringify(cfg.colors);
       cfg = { ...cfg, ...next, colors: { ...cfg.colors, ...(next.colors || {}) } };
+      const colorsChanged = previousColors !== JSON.stringify(cfg.colors);
       if (restart) q = 0;
       apply(); layout();
+      if (colorsChanged) refreshEnvironment();
     },
     destroy() {
       alive = false; el.classList.remove("pd-on"); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
