@@ -133,7 +133,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
               Email
             </a>
             <button type="button" onClick={() => onEnterPortfolio?.()} style={chipPrimary}>
-              Enter Portfolio
+              Enter macOS / iOS
             </button>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
 
       <div style={{ background: C.bg, padding: "12px 16px 20px", display: "flex", justifyContent: "center" }}>
         <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn}>
-          Enter Portfolio
+          Enter macOS / iOS Portfolio
         </button>
       </div>
 
@@ -346,7 +346,7 @@ export default function Landing({ onEnterPortfolio }: Props) {
             <p style={para}>{P.location}</p>
             <div style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button type="button" onClick={() => onEnterPortfolio?.()} style={ctaBtn}>
-                Enter Portfolio
+                Enter macOS / iOS Portfolio
               </button>
               <a href={GITHUB} style={outlineBtn}>
                 GitHub
