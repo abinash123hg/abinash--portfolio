@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
 interface ProjectThumbnailProps {
-  /** The project's real link (GitHub repo or live demo) the thumbnail is generated from */
+  /** The project's GitHub repository URL used to generate the thumbnail */
   url: string;
   /** Project title — used for the placeholder monogram while loading / on failure */
   title: string;

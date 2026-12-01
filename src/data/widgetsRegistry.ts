@@ -75,7 +75,7 @@ export const WIDGETS_REGISTRY: WidgetDefinition[] = [
     type: 'recent_projects',
     title: 'Recent Projects',
     category: 'Portfolio',
-    description: 'Interactive launcher for DocuRAG, FastMCP Server, and NeuralRank.',
+    description: 'Interactive launcher for DocuRAG, FastMCP Server, and SemCache AI.',
     supportedSizes: ['medium', 'large'],
     defaultSize: 'medium',
     appId: 'projects'

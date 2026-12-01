@@ -149,7 +149,7 @@ export const DynamicIsland: React.FC = () => {
                       <Sparkles className="w-5 h-5 text-cyan-400" />
                     </div>
                     <div>
-                      <div className="text-xs font-semibold text-white">DocuRAG Live Engine</div>
+                      <div className="text-xs font-semibold text-white">DocuRAG project</div>
                       <div className="text-[10px] text-cyan-400">Context Precision 94.2% • &lt;580ms</div>
                     </div>
                   </div>

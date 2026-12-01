@@ -223,11 +223,54 @@
   cursor: pointer;
 }
 .pd-theme-toggle:hover { opacity: .78; }
-.portfolio-landing-page .demos,
-.portfolio-landing-page .edit-toggle,
-.portfolio-landing-page .edit {
-  display: none;
+.theme-nav {
+  position: absolute;
+  top: clamp(70px, 8.5vh, 98px);
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  background: rgba(15,18,24,.78);
+  box-shadow: 0 10px 28px -14px rgba(0,0,0,.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
+.theme-nav-label {
+  flex: none;
+  padding: 0 8px;
+  color: #b7b7b7;
+  font: 600 11px/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.theme-nav-list {
+  display: flex;
+  min-width: 0;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.theme-nav-list::-webkit-scrollbar { display: none; }
+.theme-nav button {
+  flex: none;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e7e7e7;
+  font: 600 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease;
+}
+.theme-nav button:hover { background: rgba(255,255,255,.1); }
+.theme-nav button[aria-pressed="true"] { background: #fff; color: #171717; }
 .pd-tagline {
   color: var(--pd-page-paper);
   font-size: 13px;
@@ -243,58 +286,6 @@
   text-decoration: none;
 }
 .pd-no-upper .pd-line { text-transform: none; }
-
-.demos {
-  position: fixed;
-  left: 50%;
-  top: calc(clamp(18px, 3vw, 34px) - 3px);
-  transform: translateX(-50%);
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100vw - 36px);
-  padding: 6px 6px 6px 14px;
-  border-radius: 999px;
-  background: rgba(18,18,18,.86);
-  color: #bdbdbd;
-  box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  font: 600 13px/1 system-ui, sans-serif;
-}
-.demos > span { white-space: nowrap; }
-.demos-list {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.demos-list::-webkit-scrollbar { display: none; }
-.demos button {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #e8e8e8;
-  font: inherit;
-  cursor: pointer;
-  transition: background .2s ease, color .2s ease;
-}
-.demos button::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--chip, #ff6a2b);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.25);
-}
-.demos button:hover { background: rgba(255,255,255,.08); }
-.demos button[aria-pressed="true"] { background: #fff; color: #111; }
 
 .edit-toggle {
   position: fixed;
@@ -312,7 +303,9 @@
   font: 600 14px/1 system-ui, sans-serif;
   box-shadow: 0 12px 30px -10px rgba(0,0,0,.5);
   cursor: pointer;
+  transition: transform .2s ease, background-color .2s ease;
 }
+.edit-toggle:hover { transform: translateY(-2px); background: #242424; }
 .edit-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .edit {
   position: fixed;
@@ -331,6 +324,7 @@
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   font: 13px/1.4 system-ui, sans-serif;
+  animation: edit-panel-in .2s ease-out both;
 }
 .edit > header {
   display: flex;
@@ -348,7 +342,12 @@
   line-height: 1;
   cursor: pointer;
 }
-.edit-body { overflow: auto; padding: 6px 16px 18px; }
+.edit-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 16px 18px;
+}
 .edit fieldset {
   display: grid;
   gap: 10px;
@@ -408,15 +407,31 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.swatches button {
-  aspect-ratio: 1;
-  border: 2px solid transparent;
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.theme-option {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.12);
   border-radius: 9px;
+  background: rgba(255,255,255,.04);
+  color: #cfcfcf;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
 }
-.swatches button:hover { border-color: rgba(255,255,255,.6); }
-.swatches button[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 2px; }
+.theme-option:hover { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.08); }
+.theme-option[aria-pressed="true"] { border-color: #ffb18a; color: #fff; }
+.theme-swatch {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 7px;
+}
 .reset {
   width: 100%;
   margin-top: 14px;
@@ -428,24 +443,39 @@
   font: inherit;
   cursor: pointer;
 }
-.demos button:focus-visible, .edit button:focus-visible, .edit input:focus-visible, .edit select:focus-visible, .edit textarea:focus-visible, .pd-enter:focus-visible {
+.edit button:focus-visible, .edit input:focus-visible, .edit select:focus-visible, .edit textarea:focus-visible, .pd-enter:focus-visible {
   outline: 2px solid #ffb18a;
   outline-offset: 3px;
-}
-@media (max-width: 1180px) {
-  .demos { top: 84px; }
 }
 @media (max-width: 700px) {
   .pd-mark { font-size: 17px; }
   .pd-enter { padding: 8px 13px; font-size: 13px; white-space: nowrap; }
   .pd-tagline { font-size: 11px; letter-spacing: .1em; text-wrap: balance; }
-  .edit { top: auto; height: 62vh; left: 12px; right: 12px; bottom: 70px; width: auto; }
+  .theme-nav { top: 66px; right: 12px; left: 12px; width: auto; max-width: none; transform: none; }
+  .theme-nav-label { display: none; }
+  .theme-nav-list { width: 100%; }
+  .theme-nav button { padding: 9px 11px; }
+  .edit {
+    top: auto;
+    height: min(62vh, 560px);
+    left: 12px;
+    right: 12px;
+    bottom: 70px;
+    width: auto;
+    animation-name: edit-sheet-in;
+  }
   .edit-toggle { right: 12px; bottom: 12px; }
-  .demos { top: 66px; left: 12px; right: 12px; transform: none; max-width: none; }
-  .demos > span { display: none; }
-  .demos-list { min-width: 0; }
   .pd-top { padding-top: 16px; }
 }
+@keyframes edit-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes edit-sheet-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .pd-enter, .demos button { transition: none; }
+  .pd-enter, .edit-toggle, .theme-option, .theme-nav button { transition: none; }
+  .edit { animation: none; }
 }

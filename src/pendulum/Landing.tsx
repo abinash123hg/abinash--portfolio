@@ -40,16 +40,66 @@ const FONTS: Record<FontKey, { name: string; css: string; track: string }> = {
   serif: { name: "DM Serif", css: '"DM Serif Display", Georgia, "Times New Roman", serif', track: "0em" },
 };
 
-const PRESETS: Colors[] = [
-  { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
-  { bg: "#7fbf3f", ink: "#173a0c", paper: "#f6ffe9", tile: "#123007", bg2: "#123007" },
-  { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" },
-  { bg: "#111111", ink: "#4a4a4a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
-  { bg: "#f3eee6", ink: "#c8bfb2", paper: "#1b1a18", tile: "#1b1a18", bg2: "#1b1a18" },
-  { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" },
-];
+type VisualTheme = { id: string; name: string; colors: Colors; font: FontKey; wipe: boolean };
 
-const qs = (...items: string[]): Question[] => items.map((text) => ({ text, link: "#" }));
+const THEMES: VisualTheme[] = [
+  {
+    id: "agency",
+    name: "Agency",
+    colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
+    font: "archivo",
+    wipe: false,
+  },
+  {
+    id: "coffee",
+    name: "Coffee",
+    colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" },
+    font: "anton",
+    wipe: false,
+  },
+  {
+    id: "fashion",
+    name: "Fashion",
+    colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
+    font: "anton",
+    wipe: false,
+  },
+  {
+    id: "gifts",
+    name: "Gifts",
+    colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" },
+    font: "bricolage",
+    wipe: false,
+  },
+  {
+    id: "fitness",
+    name: "Fitness",
+    colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" },
+    font: "unbounded",
+    wipe: true,
+  },
+  {
+    id: "bakery",
+    name: "Bakery",
+    colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" },
+    font: "serif",
+    wipe: false,
+  },
+  {
+    id: "software",
+    name: "Software",
+    colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" },
+    font: "archivo",
+    wipe: true,
+  },
+  {
+    id: "pets",
+    name: "Pets",
+    colors: { bg: "#ffcc4d", ink: "#9a6a00", paper: "#2b1d00", tile: "#2b1d00", bg2: "#2b1d00" },
+    font: "bricolage",
+    wipe: false,
+  },
+];
 
 function createInitialSite(): PendulumSite {
   return {
@@ -67,9 +117,9 @@ function createInitialSite(): PendulumSite {
     answerLink: "#contact",
     tagline: "AI/ML Developer · RAG · LLMs · MCP · Data Analytics",
     link: { label: "github.com/abinash123hg", href: "https://github.com/abinash123hg" },
-    colors: { bg: "#0a0e17", ink: "#ff7a1a", paper: "#f5f0e8", tile: "#1a1208", bg2: "#120c05" },
-    wipe: false,
-    font: "archivo",
+    colors: { ...THEMES[0].colors },
+    wipe: THEMES[0].wipe,
+    font: THEMES[0].font,
     uppercase: true,
     letters: "AS",
     logo: "",
@@ -78,94 +128,12 @@ function createInitialSite(): PendulumSite {
   };
 }
 
-const DEMOS: { id: string; name: string; site: Partial<PendulumSite> }[] = [
-  { id: "agency", name: "Agency", site: {} },
-  {
-    id: "coffee", name: "Coffee",
-    site: {
-      brand: "ember", brandSub: "roasters", letters: "E", answer: "Sorted.",
-      questions: qs("Running low on beans?", "Need a better morning?", "New to pour-over?", "Need a coffee gift?"),
-      tagline: "Roasted on Monday · At your door by Friday",
-      link: { label: "emberroasters.co", href: "#" }, cta: { label: "Shop coffee", href: "#" },
-      colors: { bg: "#f1e4d3", ink: "#c49a72", paper: "#2a1a10", tile: "#2a1a10", bg2: "#2a1a10" },
-      wipe: false, font: "anton",
-    },
-  },
-  {
-    id: "fashion", name: "Fashion",
-    site: {
-      brand: "maison", brandSub: "lune", letters: "ML", answer: "We got you.",
-      questions: qs("Nothing to wear?", "Need a new look?", "Need it by Friday?", "Need a bigger size?"),
-      tagline: "New in every Thursday · Free returns",
-      link: { label: "maisonlune.com", href: "#" }, cta: { label: "Shop new in", href: "#" },
-      colors: { bg: "#111111", ink: "#5a5a5a", paper: "#f5f2ea", tile: "#e8e2d6", bg2: "#e8e2d6" },
-      wipe: false, font: "anton",
-    },
-  },
-  {
-    id: "gifts", name: "Gifts",
-    site: {
-      brand: "little", brandSub: "joy", letters: "LJ", answer: "Done.",
-      questions: qs("Forgot a birthday?", "Need a gift?", "Need it wrapped?", "Need it by tomorrow?"),
-      tagline: "Gift wrap · Handwritten cards · Next-day delivery",
-      link: { label: "littlejoy.shop", href: "#" }, cta: { label: "Find a gift", href: "#" },
-      colors: { bg: "#ff4fa0", ink: "#5a0b31", paper: "#fff3f9", tile: "#3a0620", bg2: "#2b0717" },
-      wipe: false, font: "bricolage",
-    },
-  },
-  {
-    id: "fitness", name: "Fitness",
-    site: {
-      brand: "pulse", brandSub: "gym", letters: "P", answer: "We got you.",
-      questions: qs("Need a plan?", "Need motivation?", "Short on time?", "New to lifting?"),
-      tagline: "Coaching · Classes · Open 5am to midnight",
-      link: { label: "pulsegym.fit", href: "#" }, cta: { label: "Start a free week", href: "#" },
-      colors: { bg: "#c6ff3d", ink: "#4a6300", paper: "#0f1400", tile: "#0f1400", bg2: "#0f1400" },
-      wipe: true, font: "unbounded",
-    },
-  },
-  {
-    id: "bakery", name: "Bakery",
-    site: {
-      brand: "crumb", brandSub: "& co", letters: "C", answer: "On it.",
-      questions: qs("Need a birthday cake?", "Craving sourdough?", "Need it gluten-free?", "50 cookies by Friday?"),
-      tagline: "Baked at 4am · Collect or delivered",
-      link: { label: "crumbandco.com", href: "#" }, cta: { label: "Order now", href: "#" },
-      colors: { bg: "#ffd8a8", ink: "#c0752a", paper: "#4a2508", tile: "#4a2508", bg2: "#4a2508" },
-      wipe: false, font: "serif",
-    },
-  },
-  {
-    id: "software", name: "Software",
-    site: {
-      brand: "stackly", brandSub: "", letters: "S", answer: "Try Stackly.",
-      questions: qs("Drowning in tabs?", "Need fewer meetings?", "Need faster invoices?", "Need it to just work?"),
-      tagline: "One workspace for small teams · Free for 14 days",
-      link: { label: "stackly.app", href: "#" }, cta: { label: "Start free", href: "#" },
-      colors: { bg: "#2f5bff", ink: "#0b1b5c", paper: "#f2f5ff", tile: "#0d1640", bg2: "#ffd23f" },
-      wipe: true, font: "archivo",
-    },
-  },
-  {
-    id: "pets", name: "Pets",
-    site: {
-      brand: "good boy", brandSub: "supply", letters: "GB", answer: "Fetched.",
-      questions: qs("Puppy chewing everything?", "Need treats?", "Need a bigger bed?", "New puppy at home?"),
-      tagline: "Treats · Toys · Beds · Vet-approved",
-      link: { label: "goodboysupply.co", href: "#" }, cta: { label: "Shop for your dog", href: "#" },
-      colors: { bg: "#ffcc4d", ink: "#9a6a00", paper: "#2b1d00", tile: "#2b1d00", bg2: "#2b1d00" },
-      wipe: false, font: "bricolage",
-    },
-  },
-];
+type Props = { children?: ReactNode; onEnterPortfolio?: () => void };
 
-type Props = { children?: ReactNode };
-
-export default function Landing({ children }: Props) {
+export default function Landing({ children, onEnterPortfolio }: Props) {
   const ref = useRef<HTMLElement>(null);
   const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
   const [site, setSite] = useState<PendulumSite>(createInitialSite);
-  const [selectedDemo, setSelectedDemo] = useState("agency");
   const [customiseOpen, setCustomiseOpen] = useState(false);
   const [isDay, setIsDay] = useState(false);
 
@@ -191,6 +159,7 @@ export default function Landing({ children }: Props) {
     speed: site.speed,
     tileScale: site.tileScale,
     wipe: site.wipe,
+    font: site.font,
   };
 
   useEffect(() => {
@@ -215,18 +184,33 @@ export default function Landing({ children }: Props) {
   useEffect(() => {
     heroRef.current?.update(heroOptions);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [site]);
+  }, [
+    site.questions,
+    site.answer,
+    site.answerLink,
+    site.colors,
+    site.letters,
+    site.logo,
+    site.uppercase,
+    site.speed,
+    site.tileScale,
+    site.wipe,
+    site.font,
+  ]);
 
-  const applyDemo = (id: string) => {
-    const demo = DEMOS.find((item) => item.id === id) ?? DEMOS[0];
-    const base = createInitialSite();
-    setSite({
-      ...base,
-      ...demo.site,
-      colors: { ...base.colors, ...(demo.site.colors || {}) },
-      logo: "",
-    });
-    setSelectedDemo(demo.id);
+  const applyTheme = (theme: VisualTheme) => {
+    setSite((current) => ({
+      ...current,
+      colors: { ...theme.colors },
+      font: theme.font,
+      wipe: theme.wipe,
+    }));
+    setIsDay(false);
+  };
+
+  const resetToDefault = () => {
+    setSite(createInitialSite());
+    setIsDay(false);
   };
 
   const setColor = (key: keyof Colors, value: string) => {
@@ -260,25 +244,35 @@ export default function Landing({ children }: Props) {
           {isDay ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
           <span>{isDay ? "Day" : "Night"}</span>
         </button>
-        <a className="pd-enter" href="#about">
+        <a
+          className="pd-enter"
+          href="#about"
+          onClick={(event) => {
+            if (!onEnterPortfolio) return;
+            event.preventDefault();
+            onEnterPortfolio();
+          }}
+        >
           {site.cta.label}
         </a>
       </header>
 
-      <nav className="demos" aria-label="Try it for">
-        <span>Try it for</span>
-        <div className="demos-list">
-          {DEMOS.map((demo) => {
-            const chip = demo.site.colors?.bg || PRESETS[0].bg;
+      <nav className="theme-nav" aria-label="Choose portfolio theme">
+        <span className="theme-nav-label">Themes</span>
+        <div className="theme-nav-list">
+          {THEMES.map((theme) => {
+            const active =
+              JSON.stringify(site.colors) === JSON.stringify(theme.colors) &&
+              site.font === theme.font &&
+              site.wipe === theme.wipe;
             return (
               <button
-                key={demo.id}
+                key={theme.id}
                 type="button"
-                aria-pressed={selectedDemo === demo.id}
-                onClick={() => applyDemo(demo.id)}
-                style={{ "--chip": chip } as CSSProperties}
+                aria-pressed={active}
+                onClick={() => applyTheme(theme)}
               >
-                {demo.name}
+                {theme.name}
               </button>
             );
           })}
@@ -357,20 +351,30 @@ export default function Landing({ children }: Props) {
             </fieldset>
 
             <fieldset>
-              <legend>Look</legend>
-              <div className="swatches" aria-label="Colour presets">
-                {PRESETS.map((preset, index) => {
-                  const active = JSON.stringify(site.colors) === JSON.stringify(preset);
+              <legend>Themes</legend>
+              <div className="theme-grid" aria-label="Portfolio themes">
+                {THEMES.map((theme) => {
+                  const active =
+                    JSON.stringify(site.colors) === JSON.stringify(theme.colors) &&
+                    site.font === theme.font &&
+                    site.wipe === theme.wipe;
                   return (
                     <button
-                      key={index}
+                      key={theme.id}
                       type="button"
-                      title={`Use colour preset ${index + 1}`}
-                      aria-label={`Colour preset ${index + 1}`}
+                      className="theme-option"
+                      title={`Use ${theme.name} theme`}
+                      aria-label={`${theme.name} theme`}
                       aria-pressed={active}
-                      onClick={() => setSite((s) => ({ ...s, colors: { ...preset } }))}
-                      style={{ background: `linear-gradient(135deg, ${preset.bg} 0 55%, ${preset.ink} 55% 78%, ${preset.paper} 78%)` }}
-                    />
+                      onClick={() => applyTheme(theme)}
+                    >
+                      <span
+                        className="theme-swatch"
+                        aria-hidden="true"
+                        style={{ background: `linear-gradient(135deg, ${theme.colors.bg} 0 50%, ${theme.colors.ink} 50% 75%, ${theme.colors.paper} 75%)` }}
+                      />
+                      <span>{theme.name}</span>
+                    </button>
                   );
                 })}
               </div>
@@ -397,7 +401,13 @@ export default function Landing({ children }: Props) {
               <label>Swing speed <input type="range" min="0.5" max="1.8" step="0.05" value={site.speed} onChange={(event) => setSite((s) => ({ ...s, speed: Number(event.target.value) }))} /></label>
               <label>Tile size <input type="range" min="0.7" max="1.5" step="0.05" value={site.tileScale} onChange={(event) => setSite((s) => ({ ...s, tileScale: Number(event.target.value) }))} /></label>
             </fieldset>
-            <button type="button" className="reset" onClick={() => applyDemo(selectedDemo)}>Reset to default</button>
+            <button
+              type="button"
+              className="reset"
+              onClick={resetToDefault}
+            >
+              Reset to default
+            </button>
           </div>
         </aside>
       ) : null}

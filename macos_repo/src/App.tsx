@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { DeviceProvider, useDevice } from './context/DeviceContext';
 import { LandingDestination, LandingScreen } from './components/common/LandingScreen';
 import { DesktopBackground } from './components/mac/system/DesktopBackground';
+import { MacOSWelcomeScreen } from './components/mac/system/MacOSWelcomeScreen';
 import { sound } from './utils/audioHaptics';
 import { ErrorPage, getPathErrorStatus, PortfolioErrorBoundary } from './components/common/ErrorPage';
 import { getOSState, setOSState, useOSStore } from './iphone/store/useOSStore';
@@ -131,15 +132,18 @@ const skipLandingFromPendulum = () => {
   }
 };
 
-const PortfolioRoot: React.FC = () => {
+const PortfolioRoot: React.FC<{ openDirectly?: boolean }> = ({ openDirectly = false }) => {
   const { deviceMode, settings, resolvedTheme, openDesktopWindow } = useDevice();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [macOSWelcomeVisible, setMacOSWelcomeVisible] = useState(
+    () => openDirectly && deviceMode === 'desktop',
+  );
   // If visitor came from the pendulum "Enter Portfolio" button, open the OS directly
-  const [isLandingLocked, setIsLandingLocked] = useState(() => !skipLandingFromPendulum());
+  const [isLandingLocked, setIsLandingLocked] = useState(() => !(openDirectly || skipLandingFromPendulum()));
   const landingTransitionStarted = useRef(false);
 
   useEffect(() => {
-    if (skipLandingFromPendulum()) {
+    if (openDirectly || skipLandingFromPendulum()) {
       setIsLandingLocked(false);
       try {
         setOSState({
@@ -151,7 +155,7 @@ const PortfolioRoot: React.FC = () => {
         });
       } catch {}
     }
-  }, []);
+  }, [openDirectly]);
 
   useEffect(() => {
     setOSState({theme: resolvedTheme});
@@ -194,6 +198,7 @@ const PortfolioRoot: React.FC = () => {
     if (deviceMode === 'desktop') {
       if (app) openDesktopWindow(app);
       enterSystem();
+      setMacOSWelcomeVisible(true);
       return;
     }
     enterSystem((app ?? undefined) as AppId | undefined);
@@ -239,6 +244,9 @@ const PortfolioRoot: React.FC = () => {
               <DesktopWindowManager />
               <DesktopDock />
             </div>
+            {macOSWelcomeVisible && (
+              <MacOSWelcomeScreen onEnter={() => setMacOSWelcomeVisible(false)} />
+            )}
           </DesktopBackground>
         ) : deviceMode === 'tablet' ? (
           <div className="fixed inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-black md:bg-radial md:from-slate-900 md:via-neutral-950 md:to-black">
@@ -269,14 +277,14 @@ const PortfolioRoot: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({ openDirectly = false }: { openDirectly?: boolean } = {}) {
   const pathErrorStatus = getPathErrorStatus();
   if (pathErrorStatus) return <ErrorPage status={pathErrorStatus} />;
 
   return (
     <PortfolioErrorBoundary>
       <DeviceProvider>
-        <PortfolioRoot />
+        <PortfolioRoot openDirectly={openDirectly} />
       </DeviceProvider>
     </PortfolioErrorBoundary>
   );

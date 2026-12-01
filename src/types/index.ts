@@ -53,7 +53,6 @@ export interface Project {
   results?: string;
   evaluation?: string;
   githubUrl: string;
-  liveDemoUrl?: string;
   featured?: boolean;
 }
 

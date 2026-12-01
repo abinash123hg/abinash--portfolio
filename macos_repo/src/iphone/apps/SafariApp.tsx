@@ -286,7 +286,7 @@ export const SafariApp: React.FC = () => {
             {/* Start Page Greeting */}
             <div className="pt-2">
               <h2 className="text-2xl font-bold tracking-tight">Favorites</h2>
-              <p className="text-xs text-zinc-400 mt-0.5">Quick access to verified links and live demos</p>
+              <p className="text-xs text-zinc-400 mt-0.5">Quick access to saved sites and professional links</p>
             </div>
 
             {/* Favorites Icon Grid */}

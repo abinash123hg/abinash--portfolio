@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useState, type MouseEvent } from "react";
 import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail, Menu, Moon, Sun, X } from "lucide-react";
 import { PORTFOLIO_DATA } from "../data/portfolio";
 import { PendulumThemeContext } from "../pendulum/PendulumThemeContext";
@@ -6,6 +6,11 @@ import "./portfolio-landing.css";
 
 const personal = PORTFOLIO_DATA.personal;
 const featuredProjects = PORTFOLIO_DATA.projects;
+const primaryAreaDescriptions = [
+  "Grounded retrieval workflows for working with documents and knowledge.",
+  "Applied language models and assistants built around practical tasks.",
+  "Machine-learning systems and tools that turn analysis into usable outcomes.",
+];
 
 const navigation = [
   { id: "home", label: "Home" },
@@ -38,7 +43,13 @@ function SectionHeading({
   );
 }
 
-export default function PortfolioLanding({ contentOnly = false }: { contentOnly?: boolean }) {
+export default function PortfolioLanding({
+  contentOnly = false,
+  onEnterPortfolio,
+}: {
+  contentOnly?: boolean;
+  onEnterPortfolio?: () => void;
+}) {
   const [isDay, setIsDay] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const pendulumTheme = useContext(PendulumThemeContext);
@@ -47,6 +58,11 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
   const themeIsDay = contentOnly ? Boolean(pendulumTheme?.isDay) : isDay;
 
   const closeMenu = () => setMenuOpen(false);
+  const enterPortfolio = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onEnterPortfolio) return;
+    event.preventDefault();
+    onEnterPortfolio();
+  };
   const toggleTheme = () => {
     if (contentOnly && pendulumTheme) {
       pendulumTheme.toggleTheme();
@@ -81,7 +97,7 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
             {themeIsDay ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
             <span>{themeIsDay ? "Day" : "Night"}</span>
           </button>
-          <a className="site-nav-cta" href="#about">Enter portfolio <ArrowUpRight size={15} /></a>
+          <a className="site-nav-cta" href="#about" onClick={enterPortfolio}>Enter portfolio <ArrowUpRight size={15} /></a>
           <button
             className="site-menu-toggle"
             type="button"
@@ -103,7 +119,16 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
               <span>{String(index + 1).padStart(2, "0")}</span>{item.label}
             </a>
           ))}
-          <a className="site-mobile-cta" href="#about" onClick={closeMenu}>Enter portfolio <ArrowUpRight size={16} /></a>
+          <a
+            className="site-mobile-cta"
+            href="#about"
+            onClick={(event) => {
+              closeMenu();
+              enterPortfolio(event);
+            }}
+          >
+            Enter portfolio <ArrowUpRight size={16} />
+          </a>
         </nav>
       ) : null}
 
@@ -115,7 +140,7 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
             <p className="site-hero-lead">{personal.headline}</p>
             <p className="site-hero-description">{personal.bio}</p>
             <div className="site-hero-actions">
-              <a className="site-button site-button--solid" href="#about">Enter portfolio <ArrowDown size={16} /></a>
+              <a className="site-button site-button--solid" href="#about" onClick={enterPortfolio}>Enter portfolio <ArrowDown size={16} /></a>
               <a className="site-button site-button--quiet" href="/Abinash-Swain-Resume.pdf" target="_blank" rel="noreferrer">Résumé <ArrowUpRight size={15} /></a>
             </div>
             <div className="site-social-links" aria-label="Social links">
@@ -132,7 +157,7 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
               <div><dt>Based in</dt><dd>{personal.location}</dd></div>
               <div><dt>Studying</dt><dd>{personal.degree}<small>{personal.college}</small></dd></div>
               <div><dt>Experience</dt><dd>{firstExperience.role}<small>{firstExperience.company} · {firstExperience.period}</small></dd></div>
-              <div><dt>Focus</dt><dd>{personal.primaryAreas.slice(0, 4).join(", ")}</dd></div>
+              <div><dt>Focus</dt><dd>{personal.primaryAreas.slice(3, 5).join(", ")}</dd></div>
             </dl>
           </aside>
           <a className="site-scroll-cue" href="#about"><span>Scroll to explore</span><ArrowDown size={15} /></a>
@@ -163,7 +188,7 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
             <div><dt>Based in</dt><dd>{personal.location}</dd></div>
             <div><dt>Studying</dt><dd>{personal.degree}<small>{personal.college}</small></dd></div>
             <div><dt>Experience</dt><dd>{firstExperience.role}<small>{firstExperience.company} · {firstExperience.period}</small></dd></div>
-            <div><dt>Focus</dt><dd>{personal.primaryAreas.slice(0, 4).join(", ")}</dd></div>
+            <div><dt>Focus</dt><dd>{personal.primaryAreas.slice(3, 5).join(", ")}</dd></div>
           </dl>
         </section>
 
@@ -181,15 +206,6 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
               <div><dt>Based in</dt><dd>{personal.location}</dd></div>
             </dl>
           </div>
-          <div className="site-focus-list">
-            {personal.primaryAreas.slice(0, 3).map((area, index) => (
-              <div className="site-focus-row" key={area}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <h3>{area}</h3>
-                <p>{index === 0 ? "Applied language models and assistants built around practical tasks." : index === 1 ? "Grounded retrieval workflows for working with documents and knowledge." : "Machine-learning systems and tools that turn analysis into usable outcomes."}</p>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section className="site-section site-shell" id="expertise">
@@ -204,6 +220,7 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
               <div className="site-capability-row" key={area}>
                 <span className="site-row-index">{String(index + 1).padStart(2, "0")}</span>
                 <h3>{area}</h3>
+                <p>{primaryAreaDescriptions[index]}</p>
               </div>
             ))}
           </div>
@@ -225,12 +242,14 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
             <p className="site-eyebrow">Stack</p>
             <h3 className="site-subsection-title">Tools and technologies</h3>
             <div className="site-skills-list">
-              {PORTFOLIO_DATA.skillsCategorized.map((group, index) => (
-              <div className="site-skill-row" key={group.category}>
-                <span className="site-row-index">{String(index + 1).padStart(2, "0")}</span>
-                <h3>{group.category}</h3>
-                <p>{group.skills.map((skill) => skill.name).join(" · ")}</p>
-              </div>
+              {PORTFOLIO_DATA.skillsCategorized
+                .filter((group) => group.category !== "Full-Stack AI")
+                .map((group, index) => (
+                <div className="site-skill-row" key={group.category}>
+                  <span className="site-row-index">{String(index + 1).padStart(2, "0")}</span>
+                  <h3>{group.category}</h3>
+                  <p>{group.skills.map((skill) => skill.name).join(" · ")}</p>
+                </div>
               ))}
             </div>
           </div>
@@ -275,7 +294,6 @@ export default function PortfolioLanding({ contentOnly = false }: { contentOnly?
                 </div>
                 <div className="site-project-links">
                   <a href={project.githubUrl} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} /></a>
-                  {project.liveDemoUrl ? <a href={project.liveDemoUrl} target="_blank" rel="noreferrer">Live demo <ArrowUpRight size={15} /></a> : null}
                 </div>
               </article>
             ))}

@@ -50,7 +50,6 @@ export interface ProjectItem {
   metrics: { label: string; value: string }[];
   technologies: string[];
   githubUrl?: string;
-  liveDemoUrl?: string;
   featured?: boolean;
   color: string;
   iconName: string;

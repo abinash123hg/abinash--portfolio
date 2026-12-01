@@ -15,6 +15,8 @@ export const DEFAULTS = {
 };
 
 const norm = (qs) => (qs || []).map((q) => (typeof q === "string" ? { text: q, link: "" } : { text: q.text || "", link: q.link || "" })).filter((q) => q.text.trim());
+const shade = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return `#${c.getHexString()}`; };
+const lum = (hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
 
 export function createPendulum(el, options = {}) {
   let cfg = { ...DEFAULTS, ...options, colors: { ...DEFAULTS.colors, ...(options.colors || {}) } };
@@ -27,7 +29,33 @@ export function createPendulum(el, options = {}) {
   let questions = [];
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !compact, alpha: true, powerPreference: compact ? "low-power" : "high-performance" }); }
-  catch { el.classList.add("pd-still"); return { update() {}, destroy() {} }; }
+  catch (error) {
+    el.classList.add("pd-still");
+    const applyStill = (next = {}) => {
+      cfg = { ...cfg, ...next, colors: { ...cfg.colors, ...(next.colors || {}) } };
+      const { bg, bg2, ink, paper, tile: tileCol } = cfg.colors;
+      el.style.setProperty("--pd-bg", bg);
+      el.style.setProperty("--pd-bg2", bg2);
+      el.style.setProperty("--pd-ink", ink);
+      el.style.setProperty("--pd-paper", paper);
+      el.style.setProperty("--pd-tile", tileCol);
+      el.style.setProperty("--pd-cord", shade(tileCol, -0.2));
+      el.style.setProperty("--pd-qink", Math.abs(lum(paper) - lum(bg2)) > Math.abs(lum(bg) - lum(bg2)) ? paper : bg);
+      el.classList.toggle("pd-wipe-on", !!cfg.wipe);
+      el.classList.toggle("pd-upper", cfg.uppercase !== false);
+      questions = norm(cfg.questions);
+      if (!questions.length) questions = [{ text: "Need a hand?", link: "" }];
+      if (qText) qText.textContent = questions[0].text;
+      if (aText) aText.textContent = cfg.answer;
+      if (sr) sr.textContent = `${questions.map((question) => question.text).join(" ")} ${cfg.answer}`;
+    };
+    applyStill();
+    console.warn("Pendulum WebGL renderer unavailable; using static fallback.", error);
+    return {
+      update: applyStill,
+      destroy() { el.classList.remove("pd-still"); },
+    };
+  }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, compact ? 1.25 : 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
@@ -38,13 +66,21 @@ export function createPendulum(el, options = {}) {
   box(30, 10, [-10, 22, 16], 5); box(6, 30, [24, 0, 10], 2.2);
   const bounce = box(40, 14, [0, -20, 10], 1.1);
   const pmrem = compact ? null : new THREE.PMREMGenerator(renderer);
-  let envRT = null;
+  let envRT = null, envRefreshTimer = 0;
   const refreshEnvironment = () => {
     if (!pmrem) return;
     const next = pmrem.fromScene(env, 0.03);
     scene.environment = next.texture;
     envRT?.dispose();
     envRT = next;
+  };
+  const scheduleEnvironmentRefresh = () => {
+    if (!pmrem) return;
+    clearTimeout(envRefreshTimer);
+    envRefreshTimer = window.setTimeout(() => {
+      envRefreshTimer = 0;
+      if (alive) refreshEnvironment();
+    }, 160);
   };
   scene.add(new THREE.DirectionalLight(0xffffff, 1.2).translateX(-1).translateY(2).translateZ(3));
   const shape = new THREE.Shape(), h = 0.5, r = 0.24;
@@ -61,8 +97,6 @@ export function createPendulum(el, options = {}) {
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 12, 32), loopMat); loop.position.set(0, 0.6, 0);
   const tile = new THREE.Group(); tile.add(new THREE.Mesh(geo, body), face, loop); scene.add(tile);
   const loopTop = new THREE.Vector3(0, 0.67, 0);
-  const shade = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return `#${c.getHexString()}`; };
-  const lum = (hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
   let logoImg = null, logoSrc = "";
   const font = () => getComputedStyle(el).getPropertyValue("--pd-font").trim() || "sans-serif";
   function drawFace() {
@@ -233,16 +267,23 @@ export function createPendulum(el, options = {}) {
   raf = requestAnimationFrame(frame);
   return {
     update(next = {}) {
-      const restart = next.questions !== undefined;
+      const questionsChanged = next.questions !== undefined && next.questions !== cfg.questions;
+      const layoutChanged = questionsChanged ||
+        (next.answer !== undefined && next.answer !== cfg.answer) ||
+        (next.uppercase !== undefined && next.uppercase !== cfg.uppercase) ||
+        (next.tileScale !== undefined && next.tileScale !== cfg.tileScale) ||
+        (next.font !== undefined && next.font !== cfg.font);
       const previousColors = JSON.stringify(cfg.colors);
       cfg = { ...cfg, ...next, colors: { ...cfg.colors, ...(next.colors || {}) } };
       const colorsChanged = previousColors !== JSON.stringify(cfg.colors);
-      if (restart) q = 0;
-      apply(); layout();
-      if (colorsChanged) refreshEnvironment();
+      if (questionsChanged) q = 0;
+      apply();
+      if (layoutChanged) layout();
+      if (colorsChanged) scheduleEnvironmentRefresh();
     },
     destroy() {
       alive = false; el.classList.remove("pd-on"); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
+      clearTimeout(envRefreshTimer);
       document.fonts?.removeEventListener?.("loadingdone", refit);
       grab.removeEventListener("pointerdown", down); grab.removeEventListener("pointermove", move);
       grab.removeEventListener("pointerup", release); grab.removeEventListener("pointercancel", release);

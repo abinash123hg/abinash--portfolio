@@ -54,9 +54,9 @@ CORE PROJECTS:
    Technologies: LangGraph, FastAPI, pgvector, Redis, Tool Calling
    - MTTA Reduction: 68%, Tool Calling Accuracy: 96.8%.
 
-4. NeuralRank & Explain
-   Technologies: PyTorch, Faiss, XGBoost, LambdaMART, Streamlit
-   - NDCG@10: 0.892, CTR Improvement: +19.4%, Catalog: 100,000+ items.
+4. SemCache AI — Local Semantic Cache for LLMs
+   Technologies: Python, FastAPI, SQLite, Ollama, Qwen 2.5 3B, nomic-embed-text
+   - Reuses exact and semantically similar answers locally; saved 4 of 10 LLM calls in the README baseline.
 
 EXPERIENCE:
 - TutorialsPoint Academy — AI/ML Developer (RAG, Fine-Tuning & Deep Learning) (June 2026 – Present)

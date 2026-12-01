@@ -158,7 +158,7 @@ export const TerminalApp: React.FC = () => {
               <div key={p.id} className="p-2 rounded-lg bg-neutral-900/60 border border-neutral-800">
                 <div className="font-bold text-cyan-300">{p.title}</div>
                 <div className="text-neutral-400 text-[11px]">{p.description}</div>
-                <div className="text-yellow-400 font-mono text-[10px] mt-1">{p.liveDemoUrl || p.githubUrl}</div>
+                <div className="text-yellow-400 font-mono text-[10px] mt-1">{p.githubUrl}</div>
               </div>
             ))}
           </div>

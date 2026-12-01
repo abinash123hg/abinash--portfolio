@@ -56,7 +56,6 @@ export interface Project {
   results?: string;
   evaluation?: string;
   githubUrl: string;
-  liveDemoUrl?: string;
   /** Bundled cover art for the project card (e.g. /assets/projects/mlops.avif) */
   image?: string;
   featured?: boolean;

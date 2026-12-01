@@ -216,7 +216,7 @@ const DEFAULT_WINDOWS: Record<string, WindowState> = {
   },
   safari: {
     id: 'safari',
-    title: 'Safari — Abinash Live Demos',
+    title: 'Safari — Bookmarks',
     icon: 'Compass',
     isOpen: false,
     isMinimized: false,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { profile } from "@/data/portfolioData";
-import { Image } from "@/components/ui/image";
+import { profile } from "../data/portfolioData";
+import { Image } from "./ui/image";
 
 // Cinematic boot animation — macOS on desktop, iOS on mobile.
 export default function BootScreen({ isMobile, onDone }) {

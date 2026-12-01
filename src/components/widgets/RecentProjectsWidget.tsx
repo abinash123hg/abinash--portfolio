@@ -24,10 +24,10 @@ export const RecentProjectsWidget: React.FC<RecentProjectsWidgetProps> = ({ size
       badge: 'v1.4'
     },
     {
-      id: 'neuralrank',
-      name: 'NeuralRank Engine',
-      desc: 'Cross-encoder candidate scoring',
-      badge: 'PyTorch'
+      id: 'semcache-ai',
+      name: 'SemCache AI',
+      desc: 'Local semantic cache for Ollama and Qwen',
+      badge: '4 calls saved'
     }
   ];
 

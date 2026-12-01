@@ -77,7 +77,6 @@ export const PORTFOLIO_DATA = {
       results: 'Decreased manual exploratory data analysis and baseline model iteration cycles from hours to under 3 minutes.',
       evaluation: 'Benchmarked across standard UCI and Kaggle classification tabular sets with automated cross-validation and confusion matrix diagnostics.',
       githubUrl: 'https://github.com/abinash123hg/agentic-mlops-mcp-engine.git',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
     {
@@ -122,7 +121,6 @@ export const PORTFOLIO_DATA = {
       results: 'Reached 94.2% context precision and cut hallucination rates by 42% over standard naïve chunking.',
       evaluation: 'Evaluated using LlamaIndex Ragas test suites for faithfulness, answer relevancy, and context recall.',
       githubUrl: 'https://github.com/abinash123hg/Document-RAG-Agent',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
     {
@@ -167,49 +165,53 @@ export const PORTFOLIO_DATA = {
       results: 'Accelerated Mean Time to Acknowledge (MTTA) by 68% with 74.5% automated end-to-end resolution of tier-1 issues.',
       evaluation: 'Tested against simulated GitHub issue and deployment incident traces with strict tool schema assert validations.',
       githubUrl: 'https://github.com/abinash123hg/team-copilot-agent',
-      liveDemoUrl: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
       featured: true
     },
     {
-      id: 'neuralrank-explain',
-      title: 'NeuralRank & Explain',
-      category: 'ML Ranking & Search',
-      tagline: 'Two-stage search ranking system combining dense candidate retrieval, LambdaMART re-ranking, and LLM-generated explanations',
-      description: 'Two-stage search ranking system combining dense candidate retrieval, LambdaMART re-ranking, and LLM-generated explanations.',
+      id: 'semcache-ai',
+      title: 'SemCache AI — Local Semantic Cache for LLMs',
+      category: 'Semantic Caching & LLM Systems',
+      tagline: 'A local semantic cache that reuses trusted answers for Qwen-powered LLM applications',
+      description: 'Local-first caching for LLM applications. Exact matches and embedding similarity reuse answers from SQLite; cache misses are generated with Ollama.',
       technologies: [
         'Python',
-        'PyTorch',
-        'Scikit-learn',
-        'XGBoost',
-        'LightGBM',
-        'Faiss',
-        'Hugging Face Transformers',
         'FastAPI',
-        'Streamlit'
+        'SQLite',
+        'Ollama',
+        'Qwen 2.5 3B',
+        'nomic-embed-text',
+        'NumPy',
+        'Server-Sent Events',
+        'HTML',
+        'CSS',
+        'JavaScript'
       ],
       metrics: [
-        { label: 'NDCG@10', value: '0.892' },
-        { label: 'CTR Improvement', value: '+19.4%' },
-        { label: 'P95 Latency', value: '<65ms' },
-        { label: 'Catalog Scale', value: '100,000+ items' }
+        { label: 'Offline tests', value: '27' },
+        { label: 'LLM calls saved', value: '4 / 10' },
+        { label: 'Benchmark pairs', value: '102' },
+        { label: 'Semantic threshold', value: '0.90' }
       ],
       architecture: [
-        '100K+ Item Catalog Vector Store (Faiss)',
-        'Stage 1: Dense Semantic Candidate Retrieval (Top 200)',
-        'Stage 2: Learning-to-Rank Feature Scoring (LambdaMART/LightGBM)',
-        'Stage 3: LLM Explanation Engine for Top Ranked Recommendations',
-        'Real-time Streamlit & FastAPI Serving'
+        'Normalize the question and check its exact SHA-256 key',
+        'Embed with nomic-embed-text and run cosine top-1 search',
+        'Accept a semantic hit only when score and runner-up margin pass thresholds',
+        'On a miss, generate locally with qwen2.5:3b through Ollama',
+        'Store answers by namespace in a WAL-mode SQLite cache',
+        'Stream results over SSE and expose analytics and backup endpoints'
       ],
       highlights: [
-        'Two-stage production-grade ranking architecture handling 100,000+ items',
-        'Sub-65ms P95 latency via vectorized Faiss ANN search',
-        'Pairwise and listwise LambdaMART optimization over user interaction logs',
-        'Natural-language explanations detailing why each item was recommended'
+        'Exact-match and semantic cache lookups for repeated or rephrased questions',
+        'Similarity threshold and best-versus-runner-up margin checks for semantic hits',
+        'Per-namespace threshold, margin, and TTL configuration',
+        'SQLite WAL storage with expiry, entry cap, LRU eviction, and near-duplicate merge',
+        'Streaming chat, analytics, feedback, and JSON backup/restore endpoints',
+        'Runs locally with Ollama and no cloud calls at runtime'
       ],
-      challenges: 'Balancing the sub-100ms real-time latency budget while running two ranking stages and dynamic explanation generation.',
-      results: 'Delivered +19.4% click-through rate lift with 0.892 NDCG@10 on benchmark test sets.',
-      evaluation: 'Evaluated with offline NDCG, MAP, and MRR ranking metrics on multi-class clickstream logs.',
-      githubUrl: 'https://github.com/abinash123hg/neuralrank-explain',
+      challenges: 'Avoiding unsafe cache hits for unrelated or look-alike questions while still reusing answers for genuine paraphrases.',
+      results: 'In the repository README baseline of 10 questions, semantic caching used 6 LLM calls versus 10 without caching or with exact-match-only caching, saving 4 calls.',
+      evaluation: 'The repository documents 102 labeled pairs and 27 offline unit tests. Its default semantic-hit thresholds are tau 0.90 and margin delta 0.02.',
+      githubUrl: 'https://github.com/abinash123hg/SemCache-AI-A-Local-Semantic-Caching-System-for-Qwen-Powered-LLM-Applications.',
       featured: false
     }
   ] as Project[],
@@ -716,16 +718,6 @@ export const PORTFOLIO_DATA = {
       posterBg: 'from-purple-900 via-violet-950 to-black'
     },
     {
-      id: 'vid-3',
-      title: 'NeuralRank: Sub-65ms Search Ranking Performance',
-      filename: '178501-860033423_medium.mp4',
-      url: '/assets/video/178501-860033423_medium.mp4',
-      duration: '0:22',
-      category: 'Machine Learning',
-      description: 'Benchmarking Faiss candidate retrieval against LambdaMART gradient boosted decision trees across 100,000 product records.',
-      posterBg: 'from-emerald-900 via-teal-950 to-black'
-    },
-    {
       id: 'vid-4',
       title: 'TeamCopilot Autonomous Multi-Turn Incident Resolution',
       filename: '34301-400974283_medium.mp4',
@@ -761,13 +753,6 @@ export const PORTFOLIO_DATA = {
       category: 'Agent System',
       caption: 'Claude Desktop client invoking local automated training tools',
       badge: 'MCP Protocol'
-    },
-    {
-      id: 'arch-rank',
-      title: 'NeuralRank Two-Stage Architecture',
-      category: 'Machine Learning',
-      caption: 'Faiss ANN semantic retrieval + LambdaMART decision forest',
-      badge: 'ML Ranking'
     },
     {
       id: 'cert-oracle',

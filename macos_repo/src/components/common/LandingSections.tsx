@@ -11,7 +11,6 @@ import {
   Bot,
   BrainCircuit,
   Download,
-  ExternalLink,
   Github,
   Mail,
   SearchCode,
@@ -72,7 +71,6 @@ const projects = portfolioData.projects.map((project, index) => ({
   description: `${project.subtitle}. ${project.description}`,
   technologies: project.technologies,
   githubUrl: project.githubUrl ?? '',
-  projectUrl: project.liveDemoUrl ?? '',
 }));
 
 const experience = portfolioData.experience.map((item) => ({
@@ -227,11 +225,6 @@ export const LandingSections: React.FC = () => {
                 </div>
               </div>
               <div className="portfolio-work-item__links">
-                {project.projectUrl && (
-                  <a className="portfolio-textlink" href={project.projectUrl}>
-                    <span>View project</span><ExternalLink size={14} />
-                  </a>
-                )}
                 {project.githubUrl && (
                   <a
                     className="portfolio-textlink"

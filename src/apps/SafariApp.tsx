@@ -9,11 +9,8 @@ import {
   ShieldCheck,
   Lock,
   Search,
-  ExternalLink,
   Github,
   Linkedin,
-  Layers,
-  Sparkles,
   CheckCircle2
 } from 'lucide-react';
 import { AppHeader } from '../components/ui/AppHeader';
@@ -25,7 +22,7 @@ interface BookmarkItem {
   url: string;
   category: string;
   badge: string;
-  type: 'github' | 'linkedin' | 'demo' | 'web';
+  type: 'github' | 'linkedin' | 'web';
 }
 
 export const SafariApp: React.FC = () => {
@@ -58,13 +55,6 @@ export const SafariApp: React.FC = () => {
       category: 'Professional Network',
       badge: 'LinkedIn',
       type: 'linkedin'
-    },
-    {
-      title: 'DocuRAG & MCP Agent Live Engine',
-      url: 'https://ais-dev-clxhguavorwiqmygvyflld-888038745886.asia-east1.run.app',
-      category: 'Cloud Run Deployment',
-      badge: 'Live Run',
-      type: 'demo'
     },
     {
       title: 'Centurion University CUTM',
@@ -100,7 +90,6 @@ export const SafariApp: React.FC = () => {
 
   const isGitHub = currentUrl.toLowerCase().includes('github.com');
   const isLinkedIn = currentUrl.toLowerCase().includes('linkedin.com');
-  const isDemo = currentUrl.toLowerCase().includes('run.app');
 
   return (
     <div className="flex-1 min-h-0 w-full flex flex-col justify-between overflow-hidden pb-16 select-none bg-zinc-950 text-white">
@@ -216,24 +205,6 @@ export const SafariApp: React.FC = () => {
               <div className="p-2.5 rounded-xl bg-zinc-800/70 border border-white/10 text-[11px] text-zinc-400">
                 B.Tech in Computer Science & Engineering • CUTM (CGPA 8.32/10.0)
               </div>
-            </div>
-          </div>
-        )}
-
-        {isDemo && (
-          <div className="rounded-3xl border border-white/15 bg-zinc-900/90 p-4 shadow-xl space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Layers className="w-5 h-5 text-emerald-400" />
-                <span className="text-xs font-bold text-white">DocuRAG Cloud Run Live Demo</span>
-              </div>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            </div>
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              Google Cloud Run deployment serving DocuRAG hybrid semantic search with fast sub-120ms token streaming.
-            </p>
-            <div className="p-3 rounded-2xl bg-zinc-800 text-xs font-mono text-zinc-300">
-              STATUS: 200 OK • Region: asia-east1 • Model: Ollama / Llama-3.2
             </div>
           </div>
         )}

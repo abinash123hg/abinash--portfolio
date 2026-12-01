@@ -4,7 +4,6 @@ import {
   Boxes,
   ExternalLink,
   Github,
-  Sparkles,
   ArrowRight,
   CheckCircle2,
   ChevronRight,
@@ -174,11 +173,6 @@ export const ProjectsApp: React.FC = () => {
                 <span>View Full Architecture & Metrics</span>
                 <ArrowRight className="w-3 h-3" />
               </span>
-              {project.liveDemoUrl && (
-                <span className="text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full">
-                  Live Demo
-                </span>
-              )}
             </div>
           </motion.div>
         ))}
@@ -223,7 +217,7 @@ export const ProjectsApp: React.FC = () => {
                 </p>
               </div>
 
-              {/* Action Buttons: GitHub & Live Demo */}
+              {/* GitHub repository */}
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => openSafari(activeProject.githubUrl, `${activeProject.title} — GitHub`)}
@@ -234,16 +228,6 @@ export const ProjectsApp: React.FC = () => {
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
 
-                {activeProject.liveDemoUrl && (
-                  <button
-                    onClick={() => openSafari(activeProject.liveDemoUrl!, `${activeProject.title} — Live Engine`)}
-                    className="flex-1 p-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white flex items-center justify-center gap-2 text-xs font-semibold shadow-lg transition-all cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Live Demo</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
 
               {/* Key Metrics Grid */}

@@ -71,12 +71,12 @@ export const ChatbotApp: React.FC = () => {
       };
     }
 
-    // 5. Ranking / NeuralRank / Search
-    if (q.includes('rank') || q.includes('neuralrank') || q.includes('lambdamart') || q.includes('search')) {
-      const rank = PORTFOLIO_DATA.projects.find((p) => p.id === 'neuralrank-explain')!;
+    // 5. SemCache AI / semantic caching
+    if (q.includes('semcache') || q.includes('semantic cache') || q.includes('cache') || q.includes('ollama') || q.includes('qwen')) {
+      const cache = PORTFOLIO_DATA.projects.find((p) => p.id === 'semcache-ai')!;
       return {
-        text: `Abinash engineered "${rank.title}" — a two-stage search ranking system combining dense Faiss candidate retrieval with LambdaMART LightGBM scoring and LLM explanations for a catalog of 100,000+ items with <65ms P95 latency and +19.4% CTR lift.`,
-        action: { label: 'View NeuralRank', appId: 'projects', projectId: 'neuralrank-explain' }
+        text: `Abinash built "${cache.title}" — ${cache.description} ${cache.results}`,
+        action: { label: 'Explore SemCache AI', appId: 'projects', projectId: 'semcache-ai' }
       };
     }
 
