@@ -1,5 +1,10 @@
+import Landing from "./pendulum/Landing";
 import PortfolioLanding from "./pages/PortfolioLanding";
 
 export default function App() {
-  return <PortfolioLanding />;
+  return (
+    <Landing>
+      <PortfolioLanding contentOnly />
+    </Landing>
+  );
 }

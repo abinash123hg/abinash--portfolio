@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Moon, Sun } from "lucide-react";
 import { createPendulum } from "./engine.js";
 import "./pendulum.css";
 import { PORTFOLIO_DATA } from "../data/portfolio";
+import { PendulumThemeContext } from "./PendulumThemeContext";
 
 const P = PORTFOLIO_DATA.personal;
 
@@ -55,15 +57,15 @@ function createInitialSite(): PendulumSite {
     brandSub: "swain",
     cta: { label: "Enter Portfolio", href: "#portfolio" },
     questions: [
-      { text: "Need an AI model?", link: "#projects" },
-      { text: "Need data insights?", link: "#projects" },
-      { text: "Need computer vision?", link: "#projects" },
-      { text: "Need a Streamlit app?", link: "#projects" },
-      { text: "Need RAG / agents?", link: "#projects" },
+      { text: "Building practical AI?", link: "#about" },
+      { text: "Exploring RAG & LLMs?", link: "#expertise" },
+      { text: "Turning data into decisions?", link: "#work" },
+      { text: "Making AI tools useful?", link: "#work" },
+      { text: "Connecting models to tools?", link: "#expertise" },
     ],
-    answer: "I got you.",
+    answer: "Let's build it.",
     answerLink: "#contact",
-    tagline: "AI · ML · Data Analytics",
+    tagline: "AI/ML Developer · RAG · LLMs · MCP · Data Analytics",
     link: { label: "github.com/abinash123hg", href: "https://github.com/abinash123hg" },
     colors: { bg: "#0a0e17", ink: "#ff7a1a", paper: "#f5f0e8", tile: "#1a1208", bg2: "#120c05" },
     wipe: false,
@@ -157,14 +159,26 @@ const DEMOS: { id: string; name: string; site: Partial<PendulumSite> }[] = [
   },
 ];
 
-type Props = { onEnterPortfolio?: () => void };
+type Props = { children?: ReactNode };
 
-export default function Landing({ onEnterPortfolio }: Props) {
+export default function Landing({ children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const heroRef = useRef<ReturnType<typeof createPendulum> | null>(null);
   const [site, setSite] = useState<PendulumSite>(createInitialSite);
   const [selectedDemo, setSelectedDemo] = useState("agency");
   const [customiseOpen, setCustomiseOpen] = useState(false);
+  const [isDay, setIsDay] = useState(false);
+
+  const toggleTheme = () => {
+    const nextIsDay = !isDay;
+    setIsDay(nextIsDay);
+    setSite((current) => ({
+      ...current,
+      colors: nextIsDay
+        ? { bg: "#f3eee6", ink: "#c8bfb2", paper: "#1b1a18", tile: "#1b1a18", bg2: "#1b1a18" }
+        : createInitialSite().colors,
+    }));
+  };
 
   const heroOptions = {
     questions: site.questions,
@@ -234,16 +248,21 @@ export default function Landing({ onEnterPortfolio }: Props) {
   } as CSSProperties;
 
   return (
-    <div className="pendulum-page" style={headerVars}>
+    <PendulumThemeContext.Provider value={{ isDay, toggleTheme }}>
+    <div className="pendulum-page portfolio-landing-page" style={headerVars}>
       <header className="pd-top">
         <a className="pd-mark" href="#" aria-label={site.brand + " " + site.brandSub}>
           <span className="pd-mark-dot" aria-hidden="true" />
           <span>{site.brand}</span>
           {site.brandSub ? <b>{site.brandSub}</b> : null}
         </a>
-        <button className="pd-enter" type="button" onClick={() => onEnterPortfolio?.()}>
-          {site.cta.label}
+        <button className="pd-theme-toggle" type="button" onClick={toggleTheme} aria-pressed={isDay}>
+          {isDay ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+          <span>{isDay ? "Day" : "Night"}</span>
         </button>
+        <a className="pd-enter" href="#about">
+          {site.cta.label}
+        </a>
       </header>
 
       <nav className="demos" aria-label="Try it for">
@@ -382,6 +401,8 @@ export default function Landing({ onEnterPortfolio }: Props) {
           </div>
         </aside>
       ) : null}
+      {children}
     </div>
+    </PendulumThemeContext.Provider>
   );
 }

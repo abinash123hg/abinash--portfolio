@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail, Menu, Moon, Sun, X } from "lucide-react";
 import { PORTFOLIO_DATA } from "../data/portfolio";
+import { PendulumThemeContext } from "../pendulum/PendulumThemeContext";
 import "./portfolio-landing.css";
 
 const personal = PORTFOLIO_DATA.personal;
@@ -37,16 +38,25 @@ function SectionHeading({
   );
 }
 
-export default function PortfolioLanding() {
+export default function PortfolioLanding({ contentOnly = false }: { contentOnly?: boolean }) {
   const [isDay, setIsDay] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pendulumTheme = useContext(PendulumThemeContext);
   const firstExperience = PORTFOLIO_DATA.experience[0];
   const education = PORTFOLIO_DATA.education[0];
+  const themeIsDay = contentOnly ? Boolean(pendulumTheme?.isDay) : isDay;
 
   const closeMenu = () => setMenuOpen(false);
+  const toggleTheme = () => {
+    if (contentOnly && pendulumTheme) {
+      pendulumTheme.toggleTheme();
+    } else {
+      setIsDay((day) => !day);
+    }
+  };
 
   return (
-    <div className={`portfolio-site ${isDay ? "portfolio-site--day" : "portfolio-site--night"}`}>
+    <div className={`portfolio-site ${contentOnly ? "portfolio-site--content-only" : isDay ? "portfolio-site--day" : "portfolio-site--night"}`}>
       <a className="site-skip-link" href="#main">Skip to content</a>
 
       <header className="site-nav">
@@ -65,11 +75,11 @@ export default function PortfolioLanding() {
           <button
             className="site-theme-toggle"
             type="button"
-            onClick={() => setIsDay((day) => !day)}
-            aria-label={`Switch to ${isDay ? "night" : "day"} theme`}
+            onClick={toggleTheme}
+            aria-label={`Switch to ${themeIsDay ? "night" : "day"} theme`}
           >
-            {isDay ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
-            <span>{isDay ? "Day" : "Night"}</span>
+            {themeIsDay ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+            <span>{themeIsDay ? "Day" : "Night"}</span>
           </button>
           <a className="site-nav-cta" href="#about">Enter portfolio <ArrowUpRight size={15} /></a>
           <button
@@ -126,6 +136,35 @@ export default function PortfolioLanding() {
             </dl>
           </aside>
           <a className="site-scroll-cue" href="#about"><span>Scroll to explore</span><ArrowDown size={15} /></a>
+        </section>
+
+        <section className="site-intro site-shell" id="home">
+          <div className="site-intro-copy">
+            <p className="site-eyebrow">{personal.title}</p>
+            <h1>{personal.name}</h1>
+            <p className="site-intro-lead">{personal.headline}</p>
+            <p className="site-intro-description">{personal.bio}</p>
+            <div className="site-hero-actions">
+              <a className="site-button site-button--solid" href="#work">Explore selected work <ArrowDown size={16} /></a>
+              <a className="site-button site-button--quiet" href="/Abinash-Swain-Resume.pdf" target="_blank" rel="noreferrer">Résumé <ArrowUpRight size={15} /></a>
+            </div>
+            <div className="site-social-links" aria-label="Social links">
+              <a href={personal.github} target="_blank" rel="noreferrer"><Github size={16} /> GitHub</a>
+              <a href={personal.linkedin} target="_blank" rel="noreferrer"><Linkedin size={16} /> LinkedIn</a>
+              <a href={`mailto:${personal.email}`}><Mail size={16} /> Email</a>
+            </div>
+            <p className="site-open-note"><span /> {personal.status}</p>
+          </div>
+        </section>
+
+        <section className="site-profile-strip site-shell" aria-label="Profile at a glance">
+          <p className="site-eyebrow">Profile at a glance</p>
+          <dl>
+            <div><dt>Based in</dt><dd>{personal.location}</dd></div>
+            <div><dt>Studying</dt><dd>{personal.degree}<small>{personal.college}</small></dd></div>
+            <div><dt>Experience</dt><dd>{firstExperience.role}<small>{firstExperience.company} · {firstExperience.period}</small></dd></div>
+            <div><dt>Focus</dt><dd>{personal.primaryAreas.slice(0, 4).join(", ")}</dd></div>
+          </dl>
         </section>
 
         <section className="site-section site-shell" id="about">
