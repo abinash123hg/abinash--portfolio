@@ -52,7 +52,7 @@ export function Navigation() {
             </button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

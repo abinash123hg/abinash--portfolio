@@ -36,6 +36,8 @@ export function Expertise() {
               Tool-using AI systems built with MCP, structured tool calling, and agent-based workflows.
             </div>
           </div>
+        </div>
+
         <div className="ml-data-section">
           <h3 className="ml-data-title">ML & data</h3>
           <p className="ml-data-subtitle">From raw data to models people can use</p>
